@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* Design tokens from docs/ui-guide.md §12. Dark values apply under .dark. */
+:root {
+  --primary-600: #0b6e73;
+  --primary-700: #095a5e;
+  --primary-50: #e6f4f4;
+  --accent-500: #e9a23b;
+  --neutral-900: #16202a;
+  --neutral-600: #55616e;
+  --neutral-200: #dde3e9;
+  --neutral-100: #eef1f4;
+  --neutral-50: #f6f8fa;
+  --surface: #ffffff;
+  --success-600: #1f8a4c;
+  --success-50: #e8f5ee;
+  --warning-600: #b7791f;
+  --warning-50: #fbf3e6;
+  --danger-600: #c2410c;
+  --danger-50: #fbede6;
+  --info-600: #3b5ccc;
+  --info-50: #eceffb;
+  --muted-400: #9aa5b1;
+}
+
+.dark {
+  --primary-600: #3fb6b8;
+  --primary-700: #5cc5c7;
+  --primary-50: #0e2e30;
+  --accent-500: #f0b65e;
+  --neutral-900: #e8edf2;
+  --neutral-600: #a3afbc;
+  --neutral-200: #2a3540;
+  --neutral-100: #1d2832;
+  --neutral-50: #10171e;
+  --surface: #17212b;
+  --success-600: #4cc07f;
+  --success-50: #12291d;
+  --warning-600: #e3a94b;
+  --warning-50: #2b2213;
+  --danger-600: #f07a4b;
+  --danger-50: #2e1a12;
+  --info-600: #7f9cf5;
+  --info-50: #171e36;
+  --muted-400: #5f6b77;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-primary: var(--primary-600);
+  --color-primary-strong: var(--primary-700);
+  --color-primary-soft: var(--primary-50);
+  --color-accent: var(--accent-500);
+  --color-fg: var(--neutral-900);
+  --color-fg-muted: var(--neutral-600);
+  --color-border: var(--neutral-200);
+  --color-subtle: var(--neutral-100);
+  --color-app: var(--neutral-50);
+  --color-surface: var(--surface);
+  --color-success: var(--success-600);
+  --color-success-soft: var(--success-50);
+  --color-warning: var(--warning-600);
+  --color-warning-soft: var(--warning-50);
+  --color-danger: var(--danger-600);
+  --color-danger-soft: var(--danger-50);
+  --color-info: var(--info-600);
+  --color-info-soft: var(--info-50);
+  --color-muted: var(--muted-400);
+
+  --font-sans: "Inter Variable", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-input: 8px;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--neutral-50);
+  color: var(--neutral-900);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+@media (min-width: 1024px) {
+  body {
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+.tnum {
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe-area padding for the mobile bottom tab bar */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

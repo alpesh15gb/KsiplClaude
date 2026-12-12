@@ -1,0 +1,5 @@
+# /etc/cron.d/hrms-jobs: only when the app runs with JOBS_SCHEDULER=off.
+# Fill in the address and the secret, then: sudo cp deploy/hrms-jobs.cron /etc/cron.d/hrms-jobs
+HRMS_URL=http://127.0.0.1:3000
+JOBS_SECRET=put-the-same-secret-as-the-app-here
+* * * * * www-data /bin/bash /opt/hrms/deploy/run-jobs.sh >/dev/null 2>>/var/log/hrms-jobs.log

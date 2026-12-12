@@ -1,0 +1,455 @@
+// MODULE: payroll (owner: payroll thread). Spec §9.
+// Money is integer paise (BigInt). Every table carries tenantId and an index starting with it.
+// Employee, user and approval ids are plain strings (no relations to core models), so the
+// module needs no back-relation lines in core schema files.
+
+enum PayrollComponentKind {
+  EARNING
+  DEDUCTION
+  EMPLOYER
+  REIMBURSEMENT
+}
+
+enum PayrollCalcType {
+  /// value = percent of monthly CTC/12 (annual CTC / 12)
+  PERCENT_OF_CTC
+  /// value = percent of another component (baseComponentCode)
+  PERCENT_OF_COMPONENT
+  /// value = fixed rupees a month
+  FIXED
+  /// whatever is left of the monthly gross after the other lines
+  BALANCING
+}
+
+enum PayrollRevisionType {
+  JOINING
+  ANNUAL
+  PROMOTION
+  CORRECTION
+  OTHER
+}
+
+enum PayrollSalaryStatus {
+  ACTIVE
+  PENDING_APPROVAL
+  REJECTED
+}
+
+enum PayrollRunType {
+  REGULAR
+  OFF_CYCLE
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  ATTENDANCE_LOCKED
+  COMPUTED
+  IN_APPROVAL
+  APPROVED
+  PUBLISHED
+  PAID
+  LOCKED
+}
+
+enum PayrollAttendanceSource {
+  LEAVE
+  ATTENDANCE
+  MANUAL
+  IMPORT
+}
+
+enum PayrollInputType {
+  EARNING
+  DEDUCTION
+  REIMBURSEMENT
+  ARREAR
+}
+
+enum PayrollPayAction {
+  PAY
+  HOLD_PROCESSING
+  HOLD_PAYOUT
+  PAID_OUTSIDE
+}
+
+enum PayrollArrearStatus {
+  PENDING
+  INCLUDED
+  CANCELLED
+}
+
+enum PayrollLoanKind {
+  LOAN
+  ADVANCE
+}
+
+enum PayrollLoanStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum PayrollTaxRegime {
+  NEW
+  OLD
+}
+
+enum PayrollDeclarationStatus {
+  DRAFT
+  SUBMITTED
+  VERIFIED
+}
+
+enum PayrollFilingStatus {
+  GENERATED
+  FILED
+}
+
+/// The company's pay components. Codes match the payroll engine catalogue; custom codes are passed
+/// to the engine as component overrides.
+model PayrollComponent {
+  id              String               @id @default(cuid())
+  tenantId        String
+  code            String
+  name            String
+  nameInPayslip   String
+  kind            PayrollComponentKind
+  /// Engine labour-code class: WAGE, EXCL_ADDBACK, EXCL_NEVER, NOT_REMUNERATION ...
+  labourCodeClass String               @default("WAGE")
+  prorate         Boolean              @default(true)
+  partOfGross     Boolean              @default(true)
+  taxable         Boolean              @default(true)
+  isStatutory     Boolean              @default(false)
+  isCustom        Boolean              @default(false)
+  payslipOrder    Int                  @default(100)
+  active          Boolean              @default(true)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@unique([tenantId, code])
+  @@index([tenantId, active])
+}
+
+/// A salary structure: how an annual CTC splits into monthly components.
+model PayrollSalaryTemplate {
+  id          String                      @id @default(cuid())
+  tenantId    String
+  name        String
+  description String?
+  active      Boolean                     @default(true)
+  createdById String?
+  createdAt   DateTime                    @default(now())
+  updatedAt   DateTime                    @updatedAt
+  lines       PayrollSalaryTemplateLine[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, active])
+}
+
+model PayrollSalaryTemplateLine {
+  id                String                @id @default(cuid())
+  tenantId          String
+  templateId        String
+  template          PayrollSalaryTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  componentCode     String
+  calcType          PayrollCalcType
+  /// Percent (PERCENT_*) or rupees a month (FIXED). Ignored for BALANCING.
+  value             Decimal               @default(0) @db.Decimal(12, 4)
+  baseComponentCode String?
+  sortOrder         Int                   @default(0)
+
+  @@index([tenantId, templateId])
+}
+
+/// An employee's salary from a date. The row in force on a day is the latest ACTIVE row with
+/// effectiveFrom on or before it. Revisions above the approval threshold wait for the MD.
+model PayrollEmployeeSalary {
+  id                String                      @id @default(cuid())
+  tenantId          String
+  employeeId        String
+  effectiveFrom     DateTime                    @db.Date
+  templateId        String?
+  annualCtcPaise    BigInt
+  monthlyGrossPaise BigInt
+  revisionType      PayrollRevisionType         @default(JOINING)
+  reason            String?
+  status            PayrollSalaryStatus         @default(ACTIVE)
+  approvalRequestId String?
+  /// Percent change in monthly gross against the salary it replaces.
+  changePct         Decimal?                    @db.Decimal(8, 2)
+  createdById       String?
+  approvedAt        DateTime?
+  createdAt         DateTime                    @default(now())
+  lines             PayrollEmployeeSalaryLine[]
+
+  @@index([tenantId, employeeId, effectiveFrom])
+  @@index([tenantId, status])
+}
+
+model PayrollEmployeeSalaryLine {
+  id            String                @id @default(cuid())
+  tenantId      String
+  salaryId      String
+  salary        PayrollEmployeeSalary @relation(fields: [salaryId], references: [id], onDelete: Cascade)
+  componentCode String
+  monthlyPaise  BigInt
+
+  @@index([tenantId, salaryId])
+}
+
+/// One payroll run for a month (spec §9.7): lock attendance, inputs, compute, review,
+/// MD approval, publish, paid, lock.
+model PayrollRun {
+  id                 String           @id @default(cuid())
+  tenantId           String
+  month              String // "YYYY-MM"
+  runType            PayrollRunType   @default(REGULAR)
+  status             PayrollRunStatus @default(DRAFT)
+  /// Run alongside the current payroll (go-live month): payslips are not published to employees.
+  isParallel         Boolean          @default(false)
+  payDate            DateTime?        @db.Date
+  attendanceLockedAt DateTime?
+  attendanceLockedBy String?
+  computedAt         DateTime?
+  computedBy         String?
+  submittedAt        DateTime?
+  submittedBy        String?
+  approvedAt         DateTime?
+  approvedBy         String?
+  publishedAt        DateTime?
+  publishedBy        String?
+  paidAt             DateTime?
+  paidBy             String?
+  lockedAt           DateTime?
+  lockedBy           String?
+  approvalRequestId  String?
+  paymentRef         String?
+  note               String?
+  /// PayrollSummary totals (rupees) at the last compute
+  totals             Json             @default("{}")
+  /// [{at, by, byName, action, note}]
+  stepLog            Json             @default("[]")
+  version            Int              @default(0)
+  createdById        String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  attendance   PayrollAttendanceEntry[]
+  inputs       PayrollInput[]
+  results      PayrollResult[]
+  bankFiles    PayrollBankFile[]
+  parallelRows PayrollParallelEntry[]
+
+  @@unique([tenantId, month, runType])
+  @@index([tenantId, status])
+}
+
+/// Loss-of-pay and overtime per person for a run. Rows from leave/attendance are refreshed until
+/// attendance is locked; MANUAL and IMPORT rows are HR's and are never overwritten.
+model PayrollAttendanceEntry {
+  id              String                  @id @default(cuid())
+  tenantId        String
+  runId           String
+  run             PayrollRun              @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employeeId      String
+  lopDays         Decimal                 @default(0) @db.Decimal(6, 2)
+  lopReversalDays Decimal                 @default(0) @db.Decimal(6, 2)
+  overtimeHours   Decimal                 @default(0) @db.Decimal(7, 2)
+  daysWorked      Decimal?                @db.Decimal(6, 2)
+  source          PayrollAttendanceSource @default(LEAVE)
+  note            String?
+  updatedById     String?
+  updatedAt       DateTime                @updatedAt
+
+  @@unique([runId, employeeId])
+  @@index([tenantId, runId])
+}
+
+/// One-off pay items for a run: incentive, bonus, deduction, reimbursement, arrear.
+model PayrollInput {
+  id            String           @id @default(cuid())
+  tenantId      String
+  runId         String
+  run           PayrollRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employeeId    String
+  type          PayrollInputType
+  componentCode String
+  label         String?
+  amountPaise   BigInt
+  note          String?
+  /// "arrear:<id>", "loan:<id>" when created by the system
+  sourceRef     String?
+  createdById   String?
+  createdAt     DateTime         @default(now())
+
+  @@index([tenantId, runId, employeeId])
+}
+
+/// One person's computed pay in a run. `result` is the engine's MonthlyPayResult (rupees).
+model PayrollResult {
+  id                String           @id @default(cuid())
+  tenantId          String
+  runId             String
+  run               PayrollRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employeeId        String
+  employeeCode      String
+  employeeName      String
+  department        String?
+  branch            String?
+  stateCode         String?
+  legalEntityId     String?
+  grossPaise        BigInt
+  deductionsPaise   BigInt
+  netPaise          BigInt
+  employerCostPaise BigInt
+  /// Statutory figures kept as columns for YTD sums (TDS projection, PT caps, payslip YTD)
+  pfEePaise         BigInt           @default(0)
+  esiEePaise        BigInt           @default(0)
+  ptPaise           BigInt           @default(0)
+  tdsPaise          BigInt           @default(0)
+  lwfEePaise        BigInt           @default(0)
+  /// Deductions held back by the 50% cap, carried to next month (engine OtherDeduction[])
+  carryForward      Json             @default("[]")
+  paidDays          Decimal          @db.Decimal(6, 2)
+  lopDays           Decimal          @db.Decimal(6, 2)
+  payAction         PayrollPayAction @default(PAY)
+  flags             String[]         @default([])
+  dismissedFlags    String[]         @default([])
+  result            Json
+  input             Json
+  payslipVersion    Int              @default(1)
+  firstViewedAt     DateTime?
+  note              String?
+  computedAt        DateTime         @default(now())
+
+  @@unique([runId, employeeId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, runId])
+}
+
+/// A generated bank transfer file. Regenerating supersedes the earlier file.
+model PayrollBankFile {
+  id           String     @id @default(cuid())
+  tenantId     String
+  runId        String
+  run          PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  fileName     String
+  sha256       String
+  recordCount  Int
+  totalPaise   BigInt
+  excluded     Int        @default(0)
+  createdById  String?
+  createdAt    DateTime   @default(now())
+  supersededAt DateTime?
+
+  @@index([tenantId, runId])
+}
+
+/// Arrears of a back-dated revision, paid in a later run.
+model PayrollArrear {
+  id          String              @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  salaryId    String
+  fromMonth   String
+  toMonth     String
+  totalPaise  BigInt
+  /// engine ArrearsResult (rupees)
+  detail      Json
+  status      PayrollArrearStatus @default(PENDING)
+  runId       String?
+  createdAt   DateTime            @default(now())
+
+  @@index([tenantId, employeeId])
+  @@index([tenantId, status])
+}
+
+/// Figures from the current (legacy) payroll for the parallel-run comparison.
+model PayrollParallelEntry {
+  id           String     @id @default(cuid())
+  tenantId     String
+  runId        String
+  run          PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employeeId   String
+  grossPaise   BigInt
+  netPaise     BigInt
+  pfEePaise    BigInt     @default(0)
+  esiEePaise   BigInt     @default(0)
+  ptPaise      BigInt     @default(0)
+  tdsPaise     BigInt     @default(0)
+  importedById String?
+  importedAt   DateTime   @default(now())
+
+  @@unique([runId, employeeId])
+  @@index([tenantId, runId])
+}
+
+/// Pay and tax already handled by the earlier payroll in this financial year (mid-year go-live).
+model PayrollOpeningYtd {
+  id                String   @id @default(cuid())
+  tenantId          String
+  employeeId        String
+  fiscalYear        String // "2026-27"
+  throughMonth      String // last month the earlier payroll paid, "YYYY-MM"
+  taxableGrossPaise BigInt   @default(0)
+  tdsPaise          BigInt   @default(0)
+  ptPaise           BigInt   @default(0)
+  pfEePaise         BigInt   @default(0)
+  updatedById       String?
+  updatedAt         DateTime @updatedAt
+
+  @@unique([tenantId, employeeId, fiscalYear])
+}
+
+/// Employee's tax regime and investment declarations for a financial year.
+model PayrollTaxDeclaration {
+  id          String                   @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  fiscalYear  String
+  regime      PayrollTaxRegime         @default(NEW)
+  /// [{code, declared, approved, status}] in rupees
+  items       Json                     @default("[]")
+  rentMonthly BigInt                   @default(0)
+  metro       Boolean                  @default(false)
+  status      PayrollDeclarationStatus @default(DRAFT)
+  submittedAt DateTime?
+  verifiedAt  DateTime?
+  verifiedBy  String?
+  updatedAt   DateTime                 @updatedAt
+
+  @@unique([tenantId, employeeId, fiscalYear])
+}
+
+/// Salary loans and advances, recovered by EMI in each run.
+model PayrollLoan {
+  id             String            @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  kind           PayrollLoanKind   @default(LOAN)
+  principalPaise BigInt
+  emiPaise       BigInt
+  balancePaise   BigInt
+  startMonth     String
+  status         PayrollLoanStatus @default(ACTIVE)
+  note           String?
+  createdById    String?
+  createdAt      DateTime          @default(now())
+
+  @@index([tenantId, employeeId, status])
+}
+
+/// Statutory outputs generated for a month and whether HR marked them filed.
+model PayrollFiling {
+  id          String              @id @default(cuid())
+  tenantId    String
+  month       String
+  kind        String // ECR, ESI, PT, LWF, TDS
+  stateCode   String              @default("")
+  status      PayrollFilingStatus @default(GENERATED)
+  generatedAt DateTime            @default(now())
+  filedAt     DateTime?
+  filedById   String?
+  reference   String?
+
+  @@unique([tenantId, month, kind, stateCode])
+}

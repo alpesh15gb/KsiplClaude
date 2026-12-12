@@ -1,0 +1,175 @@
+// ─── Assets module (docs/spec.md §10) ────────────────────────────────────────
+// Owned by the assets thread. References to core tables (Tenant, Employee,
+// Branch, User, ApprovalRequest) are plain id columns so this module never
+// edits core models; the services join them.
+//
+// One holder per asset at a time: Asset.holderEmployeeId is the current holder
+// and exactly one AssetAssignment row with returnedAt = null exists while the
+// asset is ISSUED (the issue/return services lock the asset row to keep it so).
+
+enum AssetStatus {
+  IN_STOCK
+  ISSUED
+  IN_REPAIR
+  LOST
+  RETIRED
+}
+
+enum AssetCondition {
+  NEW
+  GOOD
+  FAIR
+  DAMAGED
+  NOT_WORKING
+}
+
+enum AssetEventType {
+  ADDED
+  EDITED
+  ISSUED
+  RETURNED
+  SENT_TO_REPAIR
+  BACK_FROM_REPAIR
+  MARKED_LOST
+  FOUND
+  RETIRED
+}
+
+enum AssetRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  FULFILLED
+}
+
+/// Configurable kinds of asset (laptop, phone, SIM, vehicle, tools, PPE…).
+model AssetCategory {
+  id               String   @id @default(cuid())
+  tenantId         String
+  /// Tag prefix, e.g. LAP → LAP-0042.
+  code             String
+  name             String
+  /// lucide icon name used on cards (laptop, smartphone, car, wrench, hard-hat…).
+  icon             String   @default("box")
+  description      String?
+  usefulLifeMonths Int?
+  /// Employees can ask for one from "Request an asset".
+  requestable      Boolean  @default(true)
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  assets           Asset[]
+  requests         AssetRequest[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive])
+}
+
+model Asset {
+  id                String            @id @default(cuid())
+  tenantId          String
+  /// Unique per company, e.g. LAP-0042.
+  tag               String
+  categoryId        String
+  category          AssetCategory     @relation(fields: [categoryId], references: [id])
+  name              String
+  serialNumber      String?
+  make              String?
+  model             String?
+  purchaseDate      DateTime?         @db.Date
+  /// Purchase cost in paise.
+  purchaseCostPaise Int?
+  warrantyEnd       DateTime?         @db.Date
+  condition         AssetCondition    @default(GOOD)
+  status            AssetStatus       @default(IN_STOCK)
+  /// Branch or site where it is kept (core Branch id).
+  branchId          String?
+  /// Free-text spot, e.g. "Site office, Block C".
+  locationNote      String?
+  notes             String?
+  /// Current holder while ISSUED (core Employee id).
+  holderEmployeeId  String?
+  retiredAt         DateTime?
+  retiredReason     String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  assignments       AssetAssignment[]
+  events            AssetEvent[]
+
+  @@unique([tenantId, tag])
+  @@index([tenantId, status])
+  @@index([tenantId, categoryId])
+  @@index([tenantId, holderEmployeeId])
+  @@index([tenantId, branchId])
+}
+
+/// One stretch of time an employee held an asset. Open while returnedAt is null.
+model AssetAssignment {
+  id                String          @id @default(cuid())
+  tenantId          String
+  assetId           String
+  asset             Asset           @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  employeeId        String
+  issuedAt          DateTime        @default(now())
+  issuedByUserId    String?
+  conditionAtIssue  AssetCondition
+  issueNote         String?
+  expectedReturn    DateTime?       @db.Date
+  /// The request this issue fulfilled, if any.
+  requestId         String?
+  returnedAt        DateTime?
+  returnedByUserId  String?
+  conditionAtReturn AssetCondition?
+  returnNote        String?
+
+  @@index([tenantId, employeeId, returnedAt])
+  @@index([tenantId, assetId, issuedAt])
+}
+
+/// History timeline of an asset (added, issued, returned, repaired, lost, retired…).
+model AssetEvent {
+  id         String         @id @default(cuid())
+  tenantId   String
+  assetId    String
+  asset      Asset          @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  type       AssetEventType
+  at         DateTime       @default(now())
+  byUserId   String?
+  /// The person the event is about (holder issued to / returned by).
+  employeeId String?
+  note       String?
+  details    Json           @default("{}")
+
+  @@index([tenantId, assetId, at])
+  @@index([tenantId, employeeId])
+}
+
+/// An employee asking for an asset of a category. Goes to approval
+/// (ApprovalRequest module "assets", requestType "ASSET_REQUEST"): the
+/// requester's manager, then HR. HR then issues one from stock.
+model AssetRequest {
+  id                String             @id @default(cuid())
+  tenantId          String
+  employeeId        String
+  categoryId        String
+  category          AssetCategory      @relation(fields: [categoryId], references: [id])
+  /// NEW_JOINER, REPLACEMENT, PROJECT_NEED or OTHER.
+  reasonKind        String             @default("OTHER")
+  reason            String
+  neededBy          DateTime?          @db.Date
+  status            AssetRequestStatus @default(PENDING)
+  approvalRequestId String?
+  decidedAt         DateTime?
+  decisionComment   String?
+  fulfilledAssetId  String?
+  fulfilledAt       DateTime?
+  fulfilledByUserId String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([tenantId, employeeId, status])
+  @@index([tenantId, status])
+}

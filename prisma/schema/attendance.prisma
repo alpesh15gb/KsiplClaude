@@ -1,0 +1,587 @@
+// MODULE (owner: attendance module thread, see MODULES.md). Attendance sources, geofences,
+// eBioServer integration and punch intake (docs/attendance-integration.md Part D).
+
+enum AttendanceSource {
+  BIOMETRIC // device punches only
+  MOBILE // selfie + GPS punch from the app only
+  BOTH // either; device punch wins when both are within the duplicate gap
+}
+
+enum GeofenceOutsidePolicy {
+  BLOCK
+  FLAG
+}
+
+/// Spec 14.2.4: a fence belongs to a branch or a project/site (exactly one).
+model Geofence {
+  id                String                  @id @default(cuid())
+  tenantId          String
+  branchId          String?
+  branch            Branch?                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  projectId         String?
+  project           Project?                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name              String
+  lat               Decimal                 @db.Decimal(9, 6)
+  lng               Decimal                 @db.Decimal(9, 6)
+  radiusM           Int                     @default(200)
+  isActive          Boolean                 @default(true)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  createdById       String?
+  assignedEmployees EmployeePunchLocation[]
+
+  @@index([tenantId, branchId])
+  @@index([tenantId, projectId])
+}
+
+/// Spec 14.2.4. One per RawPunch with source MOBILE.
+model MobilePunchDetail {
+  id                String   @id @default(cuid())
+  tenantId          String
+  rawPunchId        String   @unique
+  selfieDocumentId  String?
+  lat               Decimal  @db.Decimal(9, 6)
+  lng               Decimal  @db.Decimal(9, 6)
+  accuracyM         Int?
+  insideGeofence    Boolean
+  geofenceId        String?
+  isMockLocation    Boolean  @default(false)
+  clientAt          DateTime @db.Timestamptz(0)
+  approvalRequestId String?
+  createdAt         DateTime @default(now())
+
+  @@index([tenantId, geofenceId])
+}
+
+model BiometricIntegration {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  name               String    @default("Main")
+  provider           String    @default("ebioserver")
+  baseUrl            String
+  apiUsername        String
+  apiPasswordEnc     String
+  webhookPathToken   String    @unique
+  webhookAesKeyEnc   String?
+  webhookSuccessText String    @default("Success")
+  allowedSourceIps   String[]
+  deviceTimezone     String    @default("Asia/Kolkata")
+  pollEnabled        Boolean   @default(true)
+  pollIntervalMin    Int       @default(10)
+  backfillFrom       DateTime? @db.Date
+  apiDateFormat      String    @default("yyyy-MM-dd")
+  /// RELAY: an on-site relay agent talks to eBioServer over the LAN and forwards over HTTPS (cloud SOAP jobs skip it).
+  connectionMode     AttendanceConnectionMode @default(RELAY)
+  lastManualSyncAt   DateTime?
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  createdById        String?
+
+  @@unique([tenantId, name])
+}
+
+model BiometricLocation {
+  id            String            @id @default(cuid())
+  tenantId      String
+  integrationId String
+  code          String
+  description   String?
+  branchId      String?
+  syncedAt      DateTime?
+  devices       BiometricDevice[]
+
+  @@unique([tenantId, integrationId, code])
+}
+
+model BiometricDevice {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  integrationId      String
+  serialNumber       String
+  name               String?
+  locationId         String?
+  location           BiometricLocation? @relation(fields: [locationId], references: [id])
+  direction          String?
+  deviceType         String?
+  timezone           String?
+  isAttendanceDevice Boolean            @default(true)
+  lastPingAt         DateTime?
+  lastPunchAt        DateTime?
+  offlineSince       DateTime?
+  offlineAlertedAt   DateTime?
+  status             DeviceStatus       @default(UNKNOWN)
+  firstSeenAt        DateTime           @default(now())
+
+  @@unique([tenantId, serialNumber])
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  UNKNOWN
+  RETIRED
+}
+
+model EmployeeBiometricIdentity {
+  id               String    @id @default(cuid())
+  tenantId         String
+  employeeId       String
+  employee         Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  ebioCode         String
+  validFrom        DateTime  @db.Date
+  validTo          DateTime? @db.Date
+  cardNumber       String?
+  verificationType Int?
+  isDeviceAdmin    Boolean   @default(false)
+  lastPushedAt     DateTime?
+  lastPushError    String?
+
+  @@unique([tenantId, ebioCode, validFrom])
+  @@index([tenantId, employeeId])
+}
+
+model WebhookDelivery {
+  id             String          @id @default(cuid())
+  tenantId       String?
+  integrationId  String?
+  receivedAt     DateTime        @default(now())
+  remoteIp       String?
+  encrypted      Boolean
+  bodyBytes      Int
+  rawBody        String?
+  recordCount    Int             @default(0)
+  insertedCount  Int             @default(0)
+  duplicateCount Int             @default(0)
+  outcome        DeliveryOutcome
+  error          String?
+
+  @@index([tenantId, receivedAt])
+}
+
+enum DeliveryOutcome {
+  ACCEPTED
+  PARTIAL
+  REJECTED_AUTH
+  REJECTED_PARSE
+  REJECTED_DECRYPT
+  ERROR
+}
+
+model RawPunch {
+  id               String      @id @default(cuid())
+  tenantId         String
+  dedupeKey        String
+  source           PunchSource
+  ebioCode         String?
+  employeeId       String?
+  deviceSerial     String?
+  deviceId         String?
+  deviceName       String?
+  punchLocal       DateTime    @db.Timestamp(0)
+  punchUtc         DateTime    @db.Timestamptz(0)
+  downloadLocal    DateTime?   @db.Timestamp(0)
+  direction        String?
+  deviceDirection  String?
+  workCode         String?
+  verificationType String?
+  gpsLat           Decimal?    @db.Decimal(9, 6)
+  gpsLng           Decimal?    @db.Decimal(9, 6)
+  ebioLogId        BigInt?
+  isIllegal        Boolean     @default(false)
+  flags            String[]
+  payload          Json
+  receivedAt       DateTime    @default(now())
+  createdAt        DateTime    @default(now())
+  deliveryId       String?
+
+  @@unique([tenantId, dedupeKey])
+  @@index([tenantId, employeeId, punchLocal])
+  @@index([tenantId, ebioCode, punchLocal])
+  @@index([tenantId, ebioLogId])
+  @@index([tenantId, punchLocal])
+}
+
+enum PunchSource {
+  WEBHOOK
+  API_CURSOR
+  API_DAILY
+  API_EMPLOYEE_DAY
+  MANUAL_IMPORT
+  MOBILE
+}
+
+model ManualPunch {
+  id                      String   @id @default(cuid())
+  tenantId                String
+  employeeId              String
+  punchLocal              DateTime @db.Timestamp(0)
+  direction               String
+  regularisationRequestId String
+  createdAt               DateTime @default(now())
+  createdById             String?
+
+  @@index([tenantId, employeeId, punchLocal])
+}
+
+model PunchOverride {
+  id                      String   @id @default(cuid())
+  tenantId                String
+  rawPunchId              String   @unique
+  ignore                  Boolean  @default(true)
+  directionOverride       String?
+  regularisationRequestId String
+  createdAt               DateTime @default(now())
+  createdById             String?
+}
+
+model SyncCursor {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  integrationId       String?
+  kind                String
+  cursorValue         String?
+  lastRunAt           DateTime?
+  lastSuccessAt       DateTime?
+  lastError           String?
+  consecutiveFailures Int       @default(0)
+
+  @@unique([tenantId, integrationId, kind])
+}
+
+model SyncRunLog {
+  id            String    @id @default(cuid())
+  tenantId      String
+  integrationId String?
+  kind          String
+  params        Json
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  outcome       String?
+  stats         Json?
+  error         String?
+
+  @@index([tenantId, kind, startedAt])
+}
+
+model AttendanceRecomputeJob {
+  id             String   @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  attendanceDate DateTime @db.Date
+  reason         String
+  notBefore      DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, employeeId, attendanceDate])
+}
+
+enum OutsidePunchApproval {
+  ANY_ONE
+  BOTH
+}
+
+/// Locations an employee may punch from on the phone. Inside one = auto-approved; outside all = approval by manager and HR.
+/// No rows = the employee's branch geofences.
+model EmployeePunchLocation {
+  id          String    @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  geofenceId  String
+  geofence    Geofence  @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+  validFrom   DateTime  @db.Date
+  validTo     DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+  createdById String?
+
+  @@unique([tenantId, employeeId, geofenceId, validFrom])
+  @@index([tenantId, geofenceId])
+}
+
+// ───────────── Added by the attendance module thread (10 Dec 2026) ─────────────
+
+enum AttendanceConnectionMode {
+  DIRECT // the cloud calls eBioServer itself (needs HTTPS with a valid certificate)
+  RELAY // on-site relay agent forwards punches over HTTPS
+}
+
+/// Engine status (packages/attendance-engine Status).
+enum AttendanceDayStatus {
+  PRESENT
+  HALF_DAY
+  ABSENT
+  MISSED_PUNCH
+  WEEKLY_OFF
+  HOLIDAY
+  WEEKLY_OFF_WORKED
+  HOLIDAY_WORKED
+  ON_LEAVE
+  ON_DUTY
+  WORK_FROM_HOME
+  NOT_JOINED
+  SEPARATED
+}
+
+/// One computed status per employee per attendance date (the date the shift starts). Written only by the engine
+/// worker (src/lib/services/attendance/compute.ts); people change it through regularisations.
+model AttendanceDay {
+  id                     String              @id @default(cuid())
+  tenantId               String
+  employeeId             String
+  attendanceDate         DateTime            @db.Date
+  shiftId                String?
+  shiftSource            String              @default("NONE")
+  dayType                String              @default("WORKING")
+  status                 AttendanceDayStatus
+  firstHalfStatus        AttendanceDayStatus?
+  secondHalfStatus       AttendanceDayStatus?
+  statusCode             String
+  payableValue           Decimal             @db.Decimal(6, 2)
+  lopValue               Decimal             @db.Decimal(6, 2)
+  firstInLocal           DateTime?           @db.Timestamp(0)
+  lastOutLocal           DateTime?           @db.Timestamp(0)
+  firstInSource          String?
+  lastOutSource          String?
+  punchCount             Int                 @default(0)
+  workedMinutes          Int                 @default(0)
+  workedMinutesGross     Int                 @default(0)
+  workedMinutesEffective Int                 @default(0)
+  breakMinutes           Int                 @default(0)
+  lateInMinutes          Int                 @default(0)
+  earlyOutMinutes        Int                 @default(0)
+  otMinutes              Int                 @default(0)
+  otKind                 String?
+  otApprovedMinutes      Int?
+  compOffDays            Decimal             @default(0) @db.Decimal(4, 2)
+  isLate                 Boolean             @default(false)
+  isVeryLate             Boolean             @default(false)
+  isEarlyOut             Boolean             @default(false)
+  isMissedPunch          Boolean             @default(false)
+  isRegularised          Boolean             @default(false)
+  isSandwich             Boolean             @default(false)
+  isInProgress           Boolean             @default(false)
+  leaveRequestId         String?
+  leaveTypeCode          String?
+  holidayId              String?
+  markedByUserId         String?
+  remarks                String[]
+  policyId               String              @default("__default__")
+  isLocked               Boolean             @default(false)
+  computedAt             DateTime            @default(now())
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  @@unique([tenantId, employeeId, attendanceDate])
+  @@index([tenantId, attendanceDate, status])
+}
+
+enum AttendanceRegularisationKind {
+  FIX_PUNCH // add a missing IN and/or OUT time
+  ON_DUTY // worked away from the usual place (site visit, client)
+  WFH
+  EXEMPT // count the day as present with a reason
+  MARK_STATUS // manager or HR marks a status for field staff
+}
+
+enum AttendanceRegularisationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// Regularisation / on-duty / WFH request (spec 5, attendance-integration Part C 6). Approved through the core
+/// ApprovalRequest (module "attendance", requestType "REGULARISATION").
+model AttendanceRegularisation {
+  id                String                         @id @default(cuid())
+  tenantId          String
+  employeeId        String
+  kind              AttendanceRegularisationKind
+  fromDate          DateTime                       @db.Date
+  toDate            DateTime                       @db.Date
+  halfDay           String                         @default("FULL") // FULL, FIRST, SECOND
+  requestedInLocal  DateTime?                      @db.Timestamp(0)
+  requestedOutLocal DateTime?                      @db.Timestamp(0)
+  requestedStatus   String? // PRESENT, HALF_DAY, ABSENT, ON_DUTY
+  reason            String
+  note              String?
+  source            String                         @default("EMPLOYEE") // EMPLOYEE, MANAGER_MARK, HR_CORRECTION
+  status            AttendanceRegularisationStatus @default(PENDING)
+  approvalRequestId String?
+  raisedByUserId    String?
+  decidedAt         DateTime?
+  decidedByUserId   String?
+  decisionComment   String?
+  createdAt         DateTime                       @default(now())
+  updatedAt         DateTime                       @updatedAt
+
+  @@index([tenantId, employeeId, fromDate])
+  @@index([tenantId, status])
+}
+
+enum AttendancePeriodStatus {
+  LOCKED
+  REOPENED
+}
+
+/// Attendance cut-off before payroll. Locked days are never recomputed.
+model AttendancePeriodLock {
+  id           String                 @id @default(cuid())
+  tenantId     String
+  periodStart  DateTime               @db.Date
+  periodEnd    DateTime               @db.Date
+  status       AttendancePeriodStatus @default(LOCKED)
+  lockedAt     DateTime               @default(now())
+  lockedById   String?
+  reopenedAt   DateTime?
+  reopenedById String?
+  reopenReason String?
+  employees    Int                    @default(0)
+  summaries    AttendancePayrollSummary[]
+
+  @@unique([tenantId, periodStart])
+}
+
+/// What payroll reads for one employee and one locked period (payroll never recalculates attendance).
+model AttendancePayrollSummary {
+  id                String               @id @default(cuid())
+  tenantId          String
+  lockId            String
+  lock              AttendancePeriodLock @relation(fields: [lockId], references: [id], onDelete: Cascade)
+  employeeId        String
+  periodStart       DateTime             @db.Date
+  periodEnd         DateTime             @db.Date
+  daysInPeriod      Int
+  payableDays       Decimal              @db.Decimal(6, 2)
+  lopDays           Decimal              @db.Decimal(6, 2)
+  daysWorked        Decimal              @db.Decimal(6, 2)
+  lateCount         Int                  @default(0)
+  lateDeductionDays Decimal              @default(0) @db.Decimal(6, 2)
+  otWorkingMinutes  Int                  @default(0)
+  otOffDayMinutes   Int                  @default(0)
+  compOffDays       Decimal              @default(0) @db.Decimal(6, 2)
+  openMissedPunch   Int                  @default(0)
+  countsByCode      Json
+  netPayableDays    Decimal              @db.Decimal(6, 2)
+  netLopDays        Decimal              @db.Decimal(6, 2)
+  createdAt         DateTime             @default(now())
+
+  @@unique([tenantId, periodStart, employeeId])
+  @@index([tenantId, lockId])
+}
+
+enum AttendanceMockLocationAction {
+  REFUSE_AND_ALERT // refuse the punch and alert HR (default, Alpesh 10 Dec 2026)
+  RECORD_FOR_APPROVAL // keep the punch and send it to the manager and HR
+}
+
+/// Company-wide attendance rules the engine and the punch route read (one row per tenant; absent = defaults).
+model AttendanceSettings {
+  id                         String                       @id @default(cuid())
+  tenantId                   String                       @unique
+  mockLocationAction         AttendanceMockLocationAction @default(REFUSE_AND_ALERT)
+  regularisationWindowDays   Int                          @default(7)
+  regularisationMonthlyLimit Int                          @default(3)
+  lateEveryN                 Int                          @default(3) // every Nth late mark costs half a day
+  hoursMode                  String                       @default("GROSS") // GROSS or EFFECTIVE
+  otEnabled                  Boolean                      @default(true)
+  otRoundingMin              Int                          @default(15)
+  offDayWorkEarns            String                       @default("COMP_OFF") // COMP_OFF, OT, NONE
+  unresolvedMpAtLock         String                       @default("A") // A, HD, P
+  updatedAt                  DateTime                     @updatedAt
+  updatedById                String?
+}
+
+enum AttendanceAlertKind {
+  MOCK_LOCATION
+  DEVICE_OFFLINE
+  RELAY_SILENT
+  WEBHOOK_REJECTED
+  LOCKED_PERIOD_PUNCH
+  OTHER
+}
+
+/// Things HR should look at (faked phone location, device offline, relay silent ...).
+model AttendanceAlert {
+  id           String              @id @default(cuid())
+  tenantId     String
+  kind         AttendanceAlertKind
+  employeeId   String?
+  title        String
+  message      String
+  details      Json?
+  occurredAt   DateTime            @default(now())
+  resolvedAt   DateTime?
+  resolvedById String?
+  resolution   String?
+
+  @@index([tenantId, resolvedAt, occurredAt])
+}
+
+/// On-site relay agent registration (packages/attendance-engine docs/relay.md). Secret stored encrypted.
+model AttendanceRelay {
+  id                      String    @id @default(cuid())
+  tenantId                String
+  relayId                 String    @unique
+  integrationId           String
+  secretEnc               String
+  previousSecretEnc       String?
+  previousSecretExpiresAt DateTime?
+  isActive                Boolean   @default(true)
+  lastSeenAt              DateTime?
+  lastHeartbeat           Json?
+  createdAt               DateTime  @default(now())
+  createdById             String?
+
+  @@index([tenantId, integrationId])
+}
+
+/// Idempotency for relay envelopes: one stored answer per (relayId, seq).
+model AttendanceRelayAck {
+  id        String   @id @default(cuid())
+  tenantId  String
+  relayId   String
+  seq       Int
+  bodyHash  String
+  ack       Json
+  createdAt DateTime @default(now())
+
+  @@unique([relayId, seq])
+  @@index([tenantId, createdAt])
+}
+
+/// Engine exceptions HR clears (punch outside every shift window, no shift, punched on leave ...).
+model AttendanceException {
+  id             String    @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  type           String
+  attendanceDate DateTime? @db.Date
+  rawPunchId     String?
+  details        Json
+  createdAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+
+  @@unique([tenantId, employeeId, type, attendanceDate])
+  @@index([tenantId, resolvedAt])
+}
+
+/// Selfie taken with a phone punch. The app uploads it first (POST /api/v1/attendance/selfies), then sends its id
+/// with the punch (MobilePunchDetail.selfieDocumentId). The bytes live in the row (a compressed photo, at most 1.5 MB)
+/// until the Document module lands. Selfies never linked to a punch are deleted after a day by the nightly job.
+model AttendancePunchSelfie {
+  id               String    @id @default(cuid())
+  tenantId         String
+  employeeId       String
+  uploadedByUserId String?
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  data             Bytes
+  capturedAt       DateTime? @db.Timestamptz(0)
+  rawPunchId       String?   @unique
+  createdAt        DateTime  @default(now())
+
+  @@index([tenantId, employeeId, createdAt])
+}

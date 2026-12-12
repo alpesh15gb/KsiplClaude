@@ -1,0 +1,518 @@
+// ───────────── Leave and holidays (spec §6, §14.2.5) ─────────────
+// Owner: leave module. Core models (Tenant, Employee, Branch, User) are
+// referenced by id only, so this file never edits the core schema.
+// Balances are never edited in place: LeaveLedgerEntry is the append-only
+// source of truth and LeaveBalance is a cache rebuilt from it.
+
+enum LeaveCategory {
+  CASUAL
+  SICK
+  EARNED
+  COMP_OFF
+  LOP
+  MATERNITY
+  PATERNITY
+  BEREAVEMENT
+  MARRIAGE
+  OPTIONAL_HOLIDAY
+  OTHER
+}
+
+enum LeaveAccrualMethod {
+  YEARLY_UPFRONT
+  MONTHLY
+  QUARTERLY
+  PER_DAYS_WORKED
+  ON_EVENT
+  NONE
+}
+
+enum LeavePolicyStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum LeaveLedgerType {
+  OPENING
+  ACCRUAL
+  DEBIT
+  REVERSAL
+  CARRY_FORWARD
+  LAPSE
+  ENCASH
+  ADJUSTMENT
+  COMP_OFF_CREDIT
+  COMP_OFF_EXPIRY
+  EXIT_RECOVERY
+}
+
+enum LeaveRequestKind {
+  APPLY
+  CANCEL
+}
+
+enum LeavePortion {
+  FULL
+  FIRST_HALF
+  SECOND_HALF
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  CANCELLED
+  PARTIALLY_CANCELLED
+}
+
+enum LeaveDayStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum LeaveEncashReason {
+  YEAR_END
+  EXIT
+  ON_REQUEST
+}
+
+enum LeaveEncashStatus {
+  PROPOSED
+  POSTED
+  PAID
+  REVERSED
+}
+
+enum LeaveYearEndStatus {
+  PREVIEW
+  CLOSED
+  REVERSED
+}
+
+enum HolidayCalendarStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum HolidayType {
+  NATIONAL
+  STATE
+  FESTIVAL
+  COMPANY
+  OPTIONAL
+}
+
+enum HolidaySubstituteRule {
+  NONE
+  COMP_OFF
+  NEXT_WORKING_DAY
+}
+
+enum OptionalHolidayChoiceStatus {
+  PICKED
+  CANCELLED
+}
+
+enum CompOffStatus {
+  PENDING
+  CREDITED
+  REJECTED
+  PARTLY_USED
+  USED
+  EXPIRED
+  REVERSED
+}
+
+/// One row per tenant. The leave year itself lives on Tenant.leaveYearStartMonth.
+model LeaveSetting {
+  tenantId                    String   @id
+  backdateDaysDefault         Int      @default(3)
+  /// Minimum share of a manager's direct reports present; below it the approval card turns amber
+  coverageMinPercent          Int      @default(75)
+  /// Before payroll cut-off, adjust absences against CL then EL (default off)
+  autoAdjustAbsence           Boolean  @default(false)
+  /// Cancelling approved future leave needs the approver's yes (default: immediate)
+  cancelApprovedNeedsApproval Boolean  @default(false)
+  /// Optional holiday picks are auto-approved unless this is on
+  optionalHolidayNeedsApproval Boolean @default(false)
+  /// Holiday falling on a weekly off: nothing, comp-off credit, or next working day
+  holidayOnWeekOffRule        HolidaySubstituteRule @default(NONE)
+  /// Adjustments above this many days need the MD (null = never)
+  adjustmentMdApprovalAbove   Decimal? @db.Decimal(6, 2)
+  updatedAt                   DateTime @updatedAt
+}
+
+model LeaveType {
+  id          String        @id @default(cuid())
+  tenantId    String
+  code        String
+  name        String
+  category    LeaveCategory
+  isPaid      Boolean       @default(true)
+  colour      String        @default("#3B5CCC")
+  description String?
+  isSystem    Boolean       @default(false)
+  sortOrder   Int           @default(100)
+  isActive    Boolean       @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+
+  policyItems LeavePolicyItem[]
+  requests    LeaveRequest[]
+  ledger      LeaveLedgerEntry[]
+  balances    LeaveBalance[]
+
+  @@unique([tenantId, code])
+}
+
+model LeavePolicy {
+  id          String            @id @default(cuid())
+  tenantId    String
+  name        String
+  description String?
+  version     Int               @default(1)
+  validFrom   DateTime          @db.Date
+  validTo     DateTime?         @db.Date
+  status      LeavePolicyStatus @default(ACTIVE)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  createdById String?
+
+  items       LeavePolicyItem[]
+  assignments LeavePolicyAssignment[]
+
+  @@unique([tenantId, name])
+}
+
+model LeavePolicyItem {
+  id                         String             @id @default(cuid())
+  tenantId                   String
+  policyId                   String
+  policy                     LeavePolicy        @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  leaveTypeId                String
+  leaveType                  LeaveType          @relation(fields: [leaveTypeId], references: [id])
+  isActive                   Boolean            @default(true)
+  accrualMethod              LeaveAccrualMethod @default(YEARLY_UPFRONT)
+  /// Days per year (upfront), per month (monthly), per quarter, or X in "X per Y days worked"
+  accrualDays                Decimal            @default(0) @db.Decimal(5, 2)
+  perDaysWorked              Int?
+  minDaysWorkedBeforeAccrual Int?
+  maxBalance                 Decimal?           @db.Decimal(6, 2)
+  carryForwardMax            Decimal?           @db.Decimal(6, 2)
+  lapseAtYearEnd             Boolean            @default(true)
+  encashOnExit               Boolean            @default(false)
+  encashOnExitMax            Decimal?           @db.Decimal(6, 2)
+  encashYearly               Boolean            @default(false)
+  encashAboveDays            Decimal?           @db.Decimal(6, 2)
+  encashMaxPerYear           Decimal?           @db.Decimal(6, 2)
+  halfDayAllowed             Boolean            @default(true)
+  minPerRequest              Decimal?           @db.Decimal(5, 2)
+  maxPerRequest              Decimal?           @db.Decimal(5, 2)
+  maxRequestsPerMonth        Int?
+  noticeDays                 Int                @default(0)
+  noticeAppliesAboveDays     Decimal?           @db.Decimal(5, 2)
+  backdateDays               Int                @default(3)
+  /// Days after return that a request may still be filed (SL "up to 7 days after return")
+  postFactoDays              Int?
+  docRequiredAboveDays       Decimal?           @db.Decimal(5, 2)
+  docRequiredAlways          Boolean            @default(false)
+  docGraceDays               Int                @default(3)
+  reasonRequired             Boolean            @default(true)
+  genders                    String[]           @default([])
+  employmentTypeIds          String[]           @default([])
+  allowedInProbation         Boolean            @default(true)
+  branchIds                  String[]           @default([])
+  minServiceDays             Int                @default(0)
+  sandwichRule               Boolean            @default(false)
+  cannotClubWith             String[]           @default([])
+  advanceAllowedDays         Decimal            @default(0) @db.Decimal(5, 2)
+  useUpcomingAccrual         Boolean            @default(false)
+  proRataJoiners             Boolean            @default(true)
+  recoverOnExit              Boolean            @default(false)
+  longLeaveThresholdDays     Decimal?           @db.Decimal(5, 2)
+  /// Comp-off: the single source of credit expiry (days after the worked date)
+  expiryDays                 Int?
+  /// Optional holiday: how many of the branch's optional list an employee may pick
+  optionalQuota              Int?
+  /// Fixed days per event (maternity weeks*7, paternity, bereavement, marriage)
+  perEventDays               Decimal?           @db.Decimal(6, 2)
+  /// Once per employment (marriage leave)
+  oncePerEmployment          Boolean            @default(false)
+  /// Count weekly offs and holidays inside the range (maternity runs in calendar weeks)
+  countsOffDays              Boolean            @default(false)
+  /// HR is a second approver after the reporting manager (maternity, paternity)
+  hrApproves                 Boolean            @default(false)
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
+
+  @@unique([policyId, leaveTypeId])
+  @@index([tenantId])
+}
+
+model LeavePolicyAssignment {
+  id                String      @id @default(cuid())
+  tenantId          String
+  policyId          String
+  policy            LeavePolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  /// Lowest number that matches wins
+  priority          Int         @default(100)
+  label             String?
+  employmentTypeIds String[]    @default([])
+  branchIds         String[]    @default([])
+  departmentIds     String[]    @default([])
+  designationLevels Int[]       @default([])
+  gradeIds          String[]    @default([])
+  /// Single-person exceptions, kept as a visible rule
+  employeeIds       String[]    @default([])
+  validFrom         DateTime    @db.Date
+  validTo           DateTime?   @db.Date
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  createdById       String?
+
+  @@index([tenantId, priority])
+}
+
+/// Cache rebuilt from the ledger after every write. Never the source of truth.
+model LeaveBalance {
+  id              String    @id @default(cuid())
+  tenantId        String
+  employeeId      String
+  leaveTypeId     String
+  leaveType       LeaveType @relation(fields: [leaveTypeId], references: [id])
+  leaveYear       Int
+  opening         Decimal   @default(0) @db.Decimal(6, 2)
+  accrued         Decimal   @default(0) @db.Decimal(6, 2)
+  used            Decimal   @default(0) @db.Decimal(6, 2)
+  pending         Decimal   @default(0) @db.Decimal(6, 2)
+  lapsed          Decimal   @default(0) @db.Decimal(6, 2)
+  encashed        Decimal   @default(0) @db.Decimal(6, 2)
+  /// Carried into the next leave year at year end
+  carriedOut      Decimal   @default(0) @db.Decimal(6, 2)
+  adjusted        Decimal   @default(0) @db.Decimal(6, 2)
+  available       Decimal   @default(0) @db.Decimal(6, 2)
+  nextAccrualDate DateTime? @db.Date
+  nextAccrualDays Decimal?  @db.Decimal(6, 2)
+  frozen          Boolean   @default(false)
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([tenantId, employeeId, leaveTypeId, leaveYear])
+  @@index([tenantId, leaveYear])
+}
+
+/// Append-only. Signed days: credits positive, debits negative.
+model LeaveLedgerEntry {
+  id            String          @id @default(cuid())
+  tenantId      String
+  employeeId    String
+  leaveTypeId   String
+  leaveType     LeaveType       @relation(fields: [leaveTypeId], references: [id])
+  leaveYear     Int
+  entryType     LeaveLedgerType
+  days          Decimal         @db.Decimal(6, 2)
+  effectiveDate DateTime        @db.Date
+  sourceType    String
+  sourceId      String?
+  reason        String?
+  /// Idempotency key for jobs (accrual month, year-end) so re-runs never double-post
+  dedupeKey     String?
+  createdById   String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([tenantId, dedupeKey])
+  @@index([tenantId, employeeId, leaveTypeId, leaveYear])
+  @@index([tenantId, sourceType, sourceId])
+}
+
+model LeaveRequest {
+  id                String             @id @default(cuid())
+  tenantId          String
+  employeeId        String
+  leaveTypeId       String
+  leaveType         LeaveType          @relation(fields: [leaveTypeId], references: [id])
+  kind              LeaveRequestKind   @default(APPLY)
+  parentRequestId   String?
+  parent            LeaveRequest?      @relation("LeaveCancel", fields: [parentRequestId], references: [id])
+  children          LeaveRequest[]     @relation("LeaveCancel")
+  fromDate          DateTime           @db.Date
+  toDate            DateTime           @db.Date
+  fromPortion       LeavePortion       @default(FULL)
+  toPortion         LeavePortion       @default(FULL)
+  days              Decimal            @db.Decimal(6, 2)
+  status            LeaveRequestStatus @default(PENDING)
+  reason            String?
+  documentIds       String[]           @default([])
+  docDueDate        DateTime?          @db.Date
+  appliedByUserId   String
+  appliedByHr       Boolean            @default(false)
+  approvalRequestId String?
+  decidedAt         DateTime?
+  decisionComment   String?
+  /// Who covers my approvals while I'm away (optional, captured on apply)
+  delegateEmployeeId String?
+  /// Optional holiday pick
+  holidayId         String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  dayRows           LeaveRequestDay[]
+
+  @@index([tenantId, employeeId, fromDate])
+  @@index([tenantId, status])
+}
+
+model LeaveRequestDay {
+  id             String         @id @default(cuid())
+  tenantId       String
+  leaveRequestId String
+  request        LeaveRequest   @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  employeeId     String
+  leaveTypeId    String
+  date           DateTime       @db.Date
+  portion        LeavePortion   @default(FULL)
+  countedDays    Decimal        @db.Decimal(3, 1)
+  isSandwich     Boolean        @default(false)
+  /// Weekly off or holiday inside the range that doesn't count (shown, not charged)
+  isOff          Boolean        @default(false)
+  status         LeaveDayStatus @default(ACTIVE)
+  leaveYear      Int
+  /// Pending until the request is approved; approved days drive attendance
+  approved       Boolean        @default(false)
+
+  @@index([tenantId, employeeId, date])
+  @@index([tenantId, date])
+}
+
+model LeaveEncashment {
+  id             String            @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  leaveTypeId    String
+  leaveYear      Int
+  days           Decimal           @db.Decimal(6, 2)
+  dailyRatePaise BigInt?
+  amountPaise    BigInt?
+  reason         LeaveEncashReason
+  payrollRunId   String?
+  fnfSettlementId String?
+  yearEndRunId   String?
+  status         LeaveEncashStatus @default(PROPOSED)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  createdById    String?
+
+  @@index([tenantId, status])
+  @@index([tenantId, employeeId])
+}
+
+model LeaveYearEndRun {
+  id          String             @id @default(cuid())
+  tenantId    String
+  leaveYear   Int
+  status      LeaveYearEndStatus @default(PREVIEW)
+  startedById String?
+  closedAt    DateTime?
+  closedById  String?
+  reversedAt  DateTime?
+  summary     Json               @default("{}")
+  rows        Json               @default("[]")
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([tenantId, leaveYear])
+}
+
+model HolidayCalendar {
+  id            String                @id @default(cuid())
+  tenantId      String
+  name          String
+  year          Int
+  stateCode     String
+  optionalQuota Int                   @default(2)
+  status        HolidayCalendarStatus @default(DRAFT)
+  publishedAt   DateTime?
+  copiedFromId  String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  createdById   String?
+
+  holidays Holiday[]
+  branches HolidayCalendarBranch[]
+
+  @@unique([tenantId, name, year])
+  @@index([tenantId, year, stateCode])
+}
+
+model HolidayCalendarBranch {
+  id         String          @id @default(cuid())
+  tenantId   String
+  calendarId String
+  calendar   HolidayCalendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+  branchId   String
+  validFrom  DateTime        @db.Date
+  validTo    DateTime?       @db.Date
+
+  @@index([tenantId, branchId])
+}
+
+model Holiday {
+  id             String                @id @default(cuid())
+  tenantId       String
+  calendarId     String
+  calendar       HolidayCalendar       @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+  date           DateTime              @db.Date
+  name           String
+  type           HolidayType
+  dateToConfirm  Boolean               @default(false)
+  substituteRule HolidaySubstituteRule @default(NONE)
+  movedReason    String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  choices OptionalHolidayChoice[]
+
+  @@unique([calendarId, date, name])
+  @@index([tenantId, date])
+}
+
+model OptionalHolidayChoice {
+  id             String                      @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  holidayId      String
+  holiday        Holiday                     @relation(fields: [holidayId], references: [id], onDelete: Cascade)
+  leaveRequestId String?
+  status         OptionalHolidayChoiceStatus @default(PICKED)
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+
+  @@unique([employeeId, holidayId])
+  @@index([tenantId, employeeId])
+}
+
+model CompOffCredit {
+  id                String        @id @default(cuid())
+  tenantId          String
+  employeeId        String
+  workedDate        DateTime      @db.Date
+  attendanceDayId   String?
+  workedMinutes     Int?
+  days              Decimal       @db.Decimal(3, 1)
+  usedDays          Decimal       @default(0) @db.Decimal(3, 1)
+  status            CompOffStatus @default(PENDING)
+  expiresOn         DateTime      @db.Date
+  approvalRequestId String?
+  note              String?
+  decidedAt         DateTime?
+  decidedByUserId   String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  createdById       String?
+
+  @@index([tenantId, employeeId, status])
+  @@index([tenantId, expiresOn])
+}

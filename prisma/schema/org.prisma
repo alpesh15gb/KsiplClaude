@@ -1,0 +1,310 @@
+// CORE (owner: integrator). Tenant (company), legal entities, branches, masters.
+
+enum BranchType {
+  OFFICE
+  FACTORY
+  PROJECT_SITE
+  WAREHOUSE
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  CLOSED
+}
+
+enum GratuityRule {
+  STANDARD
+  FIXED_TERM_PRO_RATA
+  NONE
+}
+
+enum ExitCategory {
+  VOLUNTARY
+  INVOLUNTARY
+  OTHER
+}
+
+enum RegistrationType {
+  PT
+  LWF
+  SE
+}
+
+model Tenant {
+  id                    String               @id @default(cuid())
+  name                  String // company name shown in the app
+  // Settings (spec §4 TenantSetting). Financial year is fixed April–March.
+  leaveYearStartMonth   Int                  @default(1) // 1 = Jan–Dec, 4 = Apr–Mar
+  workingWeek           Json                 @default("{\"weekOff\":[0],\"alternateSaturdaysOff\":[]}")
+  payDayOfMonth         Int                  @default(7)
+  employeeCodePrefix    String               @default("EMP")
+  nextEmployeeSeq       Int                  @default(1)
+  storeFullAadhaar      Boolean              @default(false)
+  retentionYears        Int                  @default(8)
+  retirementAge         Int                  @default(58)
+  timezone              String               @default("Asia/Kolkata")
+  /// Supervisors always open on their direct reports. true = a supervisor with managers under them
+  /// may switch to everyone below them (any depth); false = direct reports only.
+  managerScopeAllLevels Boolean              @default(true)
+  /// Mobile punch outside the assigned location goes to the reporting manager and HR: ANY_ONE of them decides, or BOTH must approve
+  outsidePunchApproval  OutsidePunchApproval @default(ANY_ONE)
+  setupCompletedAt      DateTime?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  legalEntities      LegalEntity[]
+  stateRegistrations StateRegistration[]
+  branches           Branch[]
+  departments        Department[]
+  designations       Designation[]
+  grades             Grade[]
+  costCentres        CostCentre[]
+  projects           Project[]
+  employmentTypes    EmploymentType[]
+  exitReasons        ExitReason[]
+  employees          Employee[]
+  users              User[]
+  userRoles          UserRole[]
+  accessGrants       AccessGrant[]
+  lineChanges        ReportingLineChange[]
+  jobs               EmployeeJob[]
+  auditLogs          AuditLog[]
+
+  // ── module back-relations ──
+}
+
+model LegalEntity {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name                String // legal name
+  tradeName           String?
+  pan                 String?
+  tan                 String?
+  gstin               String?
+  cin                 String?
+  pfEstablishmentCode String?
+  esicCode            String?
+  addressLine1        String?
+  addressLine2        String?
+  city                String?
+  stateCode           String?
+  pincode             String?
+  logoUrl             String?
+  isDefault           Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  branches           Branch[]
+  costCentres        CostCentre[]
+  stateRegistrations StateRegistration[]
+  employees          Employee[]
+  jobs               EmployeeJob[]
+}
+
+model StateRegistration {
+  id            String           @id @default(cuid())
+  tenantId      String
+  tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  legalEntityId String
+  legalEntity   LegalEntity      @relation(fields: [legalEntityId], references: [id], onDelete: Cascade)
+  stateCode     String
+  type          RegistrationType
+  number        String
+  validUntil    DateTime?        @db.Date
+  createdAt     DateTime         @default(now())
+
+  @@unique([legalEntityId, stateCode, type])
+}
+
+model Branch {
+  id               String                @id @default(cuid())
+  tenantId         String
+  tenant           Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  legalEntityId    String
+  legalEntity      LegalEntity           @relation(fields: [legalEntityId], references: [id])
+  code             String
+  name             String
+  type             BranchType            @default(OFFICE)
+  addressLine1     String?
+  addressLine2     String?
+  city             String?
+  stateCode        String // drives PT, LWF, holidays
+  pincode          String?
+  latitude         Float?
+  longitude        Float?
+  geofenceRadiusM  Int?
+  /// How people at this branch mark attendance (employee setting overrides it)
+  attendanceSource AttendanceSource      @default(BIOMETRIC)
+  /// Mobile punch outside every geofence: BLOCK refuses it, FLAG sends it to the manager
+  geofenceOutside  GeofenceOutsidePolicy @default(BLOCK)
+  selfieRequired   Boolean               @default(true)
+  isActive         Boolean               @default(true)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  employees Employee[]
+  projects  Project[]
+  jobs      EmployeeJob[]
+  geofences Geofence[]
+
+  // ── module back-relations ──
+
+  @@unique([tenantId, code])
+}
+
+model Department {
+  id           String       @id @default(cuid())
+  tenantId     String
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code         String
+  name         String
+  description  String?
+  parentId     String?
+  parent       Department?  @relation("DeptTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Department[] @relation("DeptTree")
+  headId       String?
+  head         Employee?    @relation("DeptHead", fields: [headId], references: [id], onDelete: SetNull)
+  costCentreId String?
+  costCentre   CostCentre?  @relation(fields: [costCentreId], references: [id], onDelete: SetNull)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  employees Employee[]    @relation("EmpDept")
+  jobs      EmployeeJob[]
+
+  // ── module back-relations ──
+
+  @@unique([tenantId, code])
+}
+
+/// level 1 = top. Drives org chart ordering and approval thresholds, never permissions.
+model Designation {
+  id             String        @id @default(cuid())
+  tenantId       String
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code           String?
+  name           String
+  level          Int
+  defaultGradeId String?
+  defaultGrade   Grade?        @relation(fields: [defaultGradeId], references: [id], onDelete: SetNull)
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  employees      Employee[]
+  jobs           EmployeeJob[]
+
+  @@unique([tenantId, name])
+}
+
+model Grade {
+  id           String        @id @default(cuid())
+  tenantId     String
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name         String
+  rank         Int
+  ctcMinPaise  BigInt?
+  ctcMaxPaise  BigInt?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  designations Designation[]
+  employees    Employee[]
+  jobs         EmployeeJob[]
+
+  @@unique([tenantId, name])
+}
+
+model CostCentre {
+  id            String        @id @default(cuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  legalEntityId String
+  legalEntity   LegalEntity   @relation(fields: [legalEntityId], references: [id])
+  code          String
+  name          String
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  departments   Department[]
+  projects      Project[]
+  employees     Employee[]
+  jobs          EmployeeJob[]
+
+  @@unique([tenantId, code])
+}
+
+model Project {
+  id                String          @id @default(cuid())
+  tenantId          String
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code              String
+  name              String
+  clientName        String?
+  branchId          String?
+  branch            Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  managerEmployeeId String?
+  manager           Employee?       @relation("ProjectManager", fields: [managerEmployeeId], references: [id], onDelete: SetNull)
+  costCentreId      String?
+  costCentre        CostCentre?     @relation(fields: [costCentreId], references: [id], onDelete: SetNull)
+  startDate         DateTime?       @db.Date
+  endDate           DateTime?       @db.Date
+  status            ProjectStatus   @default(ACTIVE)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  members           ProjectMember[]
+  geofences         Geofence[]
+
+  // ── module back-relations ──
+
+  @@unique([tenantId, code])
+}
+
+model ProjectMember {
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  fromDate   DateTime  @db.Date
+  toDate     DateTime? @db.Date
+
+  @@id([projectId, employeeId, fromDate])
+}
+
+model EmploymentType {
+  id                     String        @id @default(cuid())
+  tenantId               String
+  tenant                 Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code                   String
+  name                   String
+  defaultProbationMonths Int           @default(0)
+  noticeDays             Int           @default(30)
+  probationNoticeDays    Int           @default(15)
+  endDateRequired        Boolean       @default(false)
+  gratuityRule           GratuityRule  @default(STANDARD)
+  pfDefault              Boolean       @default(true)
+  esiDefault             Boolean       @default(true)
+  isActive               Boolean       @default(true)
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  employees              Employee[]
+  jobs                   EmployeeJob[]
+
+  @@unique([tenantId, code])
+}
+
+model ExitReason {
+  id          String       @id @default(cuid())
+  tenantId    String
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  category    ExitCategory
+  regrettable Boolean      @default(false)
+  isActive    Boolean      @default(true)
+
+  @@unique([tenantId, name])
+}

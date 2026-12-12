@@ -1,0 +1,42 @@
+// CORE (owner: integrator). Company payroll interpretation settings read by packages/payroll-engine.
+
+enum UnnamedAllowancesAs {
+  WAGE
+  EXCLUSION
+}
+
+enum EsiWageBasis {
+  LABOUR_CODE_WAGES
+  GROSS
+}
+
+enum PfWageBasis {
+  CAPPED
+  FULL
+}
+
+enum TransferStateRule {
+  MONTH_END
+  MOST_DAYS
+}
+
+/// One row per tenant. The first five fields are the interpretation points pending CA confirmation.
+model PayrollSetting {
+  tenantId                           String              @id
+  unnamedAllowancesAs                UnnamedAllowancesAs @default(WAGE)
+  includeGratuityInTotalFor50PctTest Boolean             @default(false)
+  esiWageBasis                       EsiWageBasis        @default(LABOUR_CODE_WAGES)
+  dailyRateDivisor                   Int                 @default(26)
+  noticeRecoveryWithin50PctCap       Boolean             @default(true)
+  pfWageBasis                        PfWageBasis         @default(CAPPED)
+  pfEmployerOnFullWagesToo           Boolean             @default(true)
+  transferStateRule                  TransferStateRule   @default(MONTH_END)
+  esiCoverageFromPeriodStart         Boolean             @default(true)
+  /// Remaining engine settings (proration, rounding, PT months ...) as CompanySettings JSON overrides
+  otherSettings                      Json                @default("{}")
+  /// Parallel run: first payroll is run alongside the current payroll for this many months before going live
+  parallelRunMonths                  Int                 @default(1)
+  confirmedByCaAt                    DateTime?
+  updatedAt                          DateTime            @updatedAt
+  updatedById                        String?
+}

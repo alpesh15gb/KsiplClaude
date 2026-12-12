@@ -1,0 +1,538 @@
+// ─── Tasks & timesheets module (docs/spec.md §7, §8) ─────────────────────────
+// Owned by the tasks thread. References to core tables (Tenant, Employee,
+// Department, Project, ApprovalRequest) are plain id columns so this module
+// never edits core models; the services join them.
+
+enum TaskOrigin {
+  ASSIGNED
+  PERSONAL
+  PROPOSED
+  RECURRING
+  IMPORTED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+  VERIFIED
+  CANCELLED
+}
+
+enum TaskBlockedReason {
+  WAITING_MATERIAL
+  WAITING_DRAWING
+  WAITING_CLIENT
+  SITE_NOT_ACCESSIBLE
+  NEED_HELP
+  OTHER
+}
+
+enum TaskCancelReason {
+  NOT_NEEDED
+  DUPLICATE
+  WRONG_PERSON
+  MISSED
+  OTHER
+}
+
+enum TaskProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TaskHistoryEvent {
+  CREATED
+  STATUS_CHANGED
+  REASSIGNED
+  DUE_CHANGED
+  CARRIED_FORWARD
+  EDITED
+  VERIFIED
+  REOPENED
+  CANCELLED
+  RESTORED
+  PROPOSAL_APPROVED
+  PROPOSAL_REJECTED
+}
+
+enum TaskCommentKind {
+  COMMENT
+  PROOF_NOTE
+  BLOCK_NOTE
+  REOPEN_NOTE
+}
+
+enum TaskAttachmentPurpose {
+  REFERENCE
+  PROOF
+}
+
+enum TaskTemplateScope {
+  PERSONAL
+  DEPARTMENT
+  COMPANY
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum RecurrenceOnLeave {
+  SKIP_NOTIFY
+  ASSIGN_BACKUP
+  CREATE_ANYWAY
+}
+
+enum RecurrenceIfPreviousOpen {
+  KEEP_OPEN
+  MARK_MISSED
+}
+
+enum TaskVerificationMode {
+  OFF
+  OPTIONAL
+  REQUIRED
+}
+
+enum TaskSummaryKind {
+  MANAGER_EOD
+  MD_DAILY
+  MD_WEEKLY
+}
+
+enum TimesheetMode {
+  OFF
+  TASK
+  DAILY_SUMMARY
+  SITE
+}
+
+enum TimesheetPeriod {
+  WEEKLY
+  DAILY
+}
+
+enum TimesheetStatus {
+  DRAFT
+  SUBMITTED
+  RETURNED
+  APPROVED
+  WITHDRAWN
+}
+
+enum TimesheetEntrySource {
+  MANUAL
+  TASK_DONE
+  SUGGESTED
+  COPIED
+  TEAM_ENTRY
+  ADJUSTMENT
+}
+
+model TaskCategory {
+  id                   String                @id @default(cuid())
+  tenantId             String
+  name                 String
+  departmentId         String?
+  colour               String                @default("#0B6E73")
+  defaultProofRequired Boolean               @default(false)
+  verificationMode     TaskVerificationMode?
+  isActive             Boolean               @default(true)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  tasks                Task[]
+
+  @@unique([tenantId, name])
+}
+
+model Task {
+  id                    String              @id @default(cuid())
+  tenantId              String
+  title                 String
+  description           String?
+  origin                TaskOrigin          @default(ASSIGNED)
+  assigneeEmployeeId    String
+  assignedByEmployeeId  String
+  verifierEmployeeId    String?
+  /// Assignee's reporting manager at create or reassign (history never shifts).
+  teamManagerIdSnapshot String?
+  departmentIdSnapshot  String?
+  projectId             String?
+  categoryId            String?
+  category              TaskCategory?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  priority              TaskPriority        @default(NORMAL)
+  startDate             DateTime?           @db.Date
+  dueAt                 DateTime?
+  /// Never changes after create: on-time % and delay are measured against it.
+  originalDueAt         DateTime?
+  estimatedMinutes      Int?
+  loggedMinutes         Int                 @default(0)
+  status                TaskStatus          @default(TODO)
+  blockedReason         TaskBlockedReason?
+  blockedNote           String?
+  blockedAt             DateTime?
+  cancelReason          TaskCancelReason?
+  cancelNote            String?
+  statusBeforeCancel    TaskStatus?
+  proofRequired         Boolean             @default(false)
+  checklistRequired     Boolean             @default(false)
+  verificationRequired  Boolean             @default(false)
+  proposalStatus        TaskProposalStatus?
+  proposalNote          String?
+  approvalRequestId     String?
+  isPrivate             Boolean             @default(false)
+  batchId               String?
+  templateId            String?
+  template              TaskTemplate?       @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  recurrenceRuleId      String?
+  recurrenceRule        RecurrenceRule?     @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
+  occurrenceDate        DateTime?           @db.Date
+  carryForwardCount     Int                 @default(0)
+  reopenCount           Int                 @default(0)
+  /// Set when the assignee first opens it ("New" section in My tasks).
+  seenAt                DateTime?
+  startedAt             DateTime?
+  doneAt                DateTime?
+  verifiedAt            DateTime?
+  verifiedById          String?
+  cancelledAt           DateTime?
+  cancelledById         String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  checklist             TaskChecklistItem[]
+  comments              TaskComment[]
+  attachments           TaskAttachment[]
+  history               TaskStatusHistory[]
+  timesheetEntries      TimesheetEntry[]
+
+  @@unique([recurrenceRuleId, assigneeEmployeeId, occurrenceDate])
+  @@index([tenantId, assigneeEmployeeId, status, dueAt])
+  @@index([tenantId, teamManagerIdSnapshot, originalDueAt])
+  @@index([tenantId, projectId, originalDueAt])
+  @@index([tenantId, assignedByEmployeeId, originalDueAt])
+  @@index([tenantId, batchId])
+  @@index([tenantId, status, dueAt])
+}
+
+model TaskChecklistItem {
+  id       String    @id @default(cuid())
+  taskId   String
+  task     Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  position Int
+  text     String
+  isDone   Boolean   @default(false)
+  doneAt   DateTime?
+  doneById String?
+
+  @@index([taskId, position])
+}
+
+model TaskComment {
+  id                   String           @id @default(cuid())
+  tenantId             String
+  taskId               String
+  task                 Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  authorEmployeeId     String
+  kind                 TaskCommentKind  @default(COMMENT)
+  body                 String
+  mentionedEmployeeIds String[]         @default([])
+  editedAt             DateTime?
+  clientAt             DateTime?
+  createdAt            DateTime         @default(now())
+  attachments          TaskAttachment[]
+
+  @@index([taskId, createdAt])
+}
+
+/// Files live in object storage in production; locally the bytes are kept in
+/// the row (small, compressed photos) until the Document module lands.
+model TaskAttachment {
+  id           String                @id @default(cuid())
+  tenantId     String
+  taskId       String
+  task         Task                  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  commentId    String?
+  comment      TaskComment?          @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  documentId   String?
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  data         Bytes?
+  purpose      TaskAttachmentPurpose @default(REFERENCE)
+  capturedAt   DateTime?
+  gpsLat       Decimal?              @db.Decimal(9, 6)
+  gpsLng       Decimal?              @db.Decimal(9, 6)
+  fromCamera   Boolean               @default(false)
+  uploadedById String
+  createdAt    DateTime              @default(now())
+
+  @@index([taskId])
+}
+
+model TaskStatusHistory {
+  id              String           @id @default(cuid())
+  tenantId        String
+  taskId          String
+  task            Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  event           TaskHistoryEvent
+  fromStatus      TaskStatus?
+  toStatus        TaskStatus?
+  fromAssigneeId  String?
+  toAssigneeId    String?
+  fromDueAt       DateTime?
+  toDueAt         DateTime?
+  reason          String?
+  actorEmployeeId String?
+  at              DateTime         @default(now())
+  clientAt        DateTime?
+
+  @@index([taskId, at])
+  @@index([tenantId, event, at])
+}
+
+model TaskTemplate {
+  id                   String            @id @default(cuid())
+  tenantId             String
+  name                 String
+  scope                TaskTemplateScope @default(PERSONAL)
+  ownerEmployeeId      String?
+  departmentId         String?
+  title                String
+  description          String?
+  categoryId           String?
+  priority             TaskPriority      @default(NORMAL)
+  /// {dayOffset: Int, time: "HH:mm"} or {shiftEnd: true, dayOffset}
+  dueRule              Json              @default("{\"dayOffset\":0,\"time\":\"18:30\"}")
+  estimatedMinutes     Int?
+  checklist            Json              @default("[]")
+  proofRequired        Boolean           @default(false)
+  verificationRequired Boolean           @default(false)
+  defaultProjectId     String?
+  defaultAssigneeIds   String[]          @default([])
+  useCount             Int               @default(0)
+  isActive             Boolean           @default(true)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  tasks                Task[]
+  recurrenceRules      RecurrenceRule[]
+
+  @@index([tenantId, scope, isActive])
+}
+
+model RecurrenceRule {
+  id                  String                   @id @default(cuid())
+  tenantId            String
+  templateId          String
+  template            TaskTemplate             @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  createdById         String
+  assigneeEmployeeIds String[]
+  backupEmployeeId    String?
+  projectId           String?
+  frequency           RecurrenceFrequency
+  interval            Int                      @default(1)
+  byWeekdays          Int[]                    @default([])
+  byMonthDay          Int?
+  dueTime             String                   @default("18:30")
+  startDate           DateTime                 @db.Date
+  endDate             DateTime?                @db.Date
+  maxOccurrences      Int?
+  skipNonWorkingDays  Boolean                  @default(true)
+  onLeave             RecurrenceOnLeave        @default(SKIP_NOTIFY)
+  ifPreviousOpen      RecurrenceIfPreviousOpen @default(KEEP_OPEN)
+  pausedAt            DateTime?
+  lastGeneratedOn     DateTime?                @db.Date
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  tasks               Task[]
+
+  @@index([tenantId, pausedAt])
+}
+
+/// One row per tenant (departmentId null) plus optional department overrides.
+model TaskSettings {
+  id                          String               @id @default(cuid())
+  tenantId                    String
+  departmentId                String?
+  verificationMode            TaskVerificationMode @default(OPTIONAL)
+  countOnlyVerified           Boolean              @default(false)
+  peerAssignment              String               @default("OFF")
+  functionalManagersCanAssign Boolean              @default(false)
+  hrCanAssignCompanyWide      Boolean              @default(false)
+  projectRequired             Boolean              @default(false)
+  proofCameraOnly             Boolean              @default(true)
+  managersSeePersonalTasks    Boolean              @default(false)
+  autoCarryForward            Boolean              @default(false)
+  excludeLeaveDaysFromOnTime  Boolean              @default(true)
+  dueSoonMinutes              Int                  @default(120)
+  defaultDueTime              String               @default("18:30")
+  eodSummaryTime              String               @default("19:00")
+  eodEmailCopy                Boolean              @default(false)
+  mdDailyDigestTime           String?              @default("08:30")
+  mdWeeklyDigestDay           Int?                 @default(1)
+  quietHoursStart             String               @default("21:00")
+  quietHoursEnd               String               @default("08:00")
+  attachmentRetentionDays     Int                  @default(1095)
+  createdAt                   DateTime             @default(now())
+  updatedAt                   DateTime             @updatedAt
+
+  @@unique([tenantId, departmentId])
+}
+
+model TaskSummarySnapshot {
+  id                  String          @id @default(cuid())
+  tenantId            String
+  kind                TaskSummaryKind
+  recipientEmployeeId String
+  scopeManagerId      String?
+  periodStart         DateTime        @db.Date
+  periodEnd           DateTime        @db.Date
+  headline            String
+  metrics             Json
+  pendingTaskIds      String[]        @default([])
+  generatedAt         DateTime        @default(now())
+  sentAt              DateTime?
+  emailedAt           DateTime?
+  readAt              DateTime?
+  actedAt             DateTime?
+
+  @@unique([tenantId, kind, recipientEmployeeId, periodStart])
+  @@index([tenantId, recipientEmployeeId, generatedAt])
+}
+
+/// In-app bell items for task and timesheet events (spec §7.10, §12). Kept in
+/// this module until a shared notification centre exists.
+model WorkNotification {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  recipientEmployeeId String
+  kind                String
+  title               String
+  body                String?
+  href                String?
+  taskId              String?
+  actorEmployeeId     String?
+  /// Merge key: several "assigned" pings from one person within 5 minutes collapse.
+  groupKey            String?
+  count               Int       @default(1)
+  holdUntil           DateTime?
+  readAt              DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([tenantId, recipientEmployeeId, readAt, createdAt])
+  @@index([tenantId, groupKey])
+}
+
+model ActivityType {
+  id           String           @id @default(cuid())
+  tenantId     String
+  code         String
+  name         String
+  departmentId String?
+  billable     Boolean          @default(true)
+  unit         String?
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  entries      TimesheetEntry[]
+
+  @@unique([tenantId, code])
+}
+
+model TimesheetPolicy {
+  id                    String          @id @default(cuid())
+  tenantId              String
+  departmentId          String?
+  mode                  TimesheetMode   @default(TASK)
+  period                TimesheetPeriod @default(WEEKLY)
+  weekStartDay          Int             @default(1)
+  amberGapMinutes       Int             @default(60)
+  redOverMinutes        Int             @default(15)
+  requireNoteOnRed      Boolean         @default(false)
+  maxMinutesPerDay      Int             @default(1440)
+  reminders             Json            @default("{\"friday\":\"17:00\",\"monday\":\"10:00\"}")
+  costBasis             String          @default("CTC")
+  standardHoursPerMonth Decimal         @default(208) @db.Decimal(6, 2)
+  billableEnabled       Boolean         @default(false)
+  teamEntryAutoApprove  Boolean         @default(true)
+  otRequiresTimesheet   Boolean         @default(false)
+  managersSeeCost       Boolean         @default(false)
+  includeOtCost         Boolean         @default(false)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@unique([tenantId, departmentId])
+}
+
+model Timesheet {
+  id                 String           @id @default(cuid())
+  tenantId           String
+  employeeId         String
+  mode               TimesheetMode    @default(TASK)
+  periodStart        DateTime         @db.Date
+  periodEnd          DateTime         @db.Date
+  status             TimesheetStatus  @default(DRAFT)
+  totalMinutes       Int              @default(0)
+  deviceMinutes      Int?
+  flags              Json             @default("{}")
+  employeeNote       String?
+  approverComment    String?
+  submittedAt        DateTime?
+  approvedAt         DateTime?
+  approvedById       String?
+  approverEmployeeId String?
+  approvalRequestId  String?
+  lockedAt           DateTime?
+  unlockedAt         DateTime?
+  unlockReason       String?
+  round              Int              @default(1)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  entries            TimesheetEntry[]
+
+  @@unique([tenantId, employeeId, periodStart])
+  @@index([tenantId, status, periodStart])
+  @@index([tenantId, approverEmployeeId, status])
+}
+
+model TimesheetEntry {
+  id                   String               @id @default(cuid())
+  tenantId             String
+  timesheetId          String
+  timesheet            Timesheet            @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+  employeeId           String
+  workDate             DateTime             @db.Date
+  taskId               String?
+  task                 Task?                @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  projectId            String?
+  activityTypeId       String?
+  activityType         ActivityType?        @relation(fields: [activityTypeId], references: [id], onDelete: SetNull)
+  minutes              Int
+  note                 String?
+  summaryText          String?
+  quantity             Decimal?             @db.Decimal(12, 2)
+  billable             Boolean?
+  source               TimesheetEntrySource @default(MANUAL)
+  enteredById          String
+  approverComment      String?
+  costRatePaisePerHour BigInt?
+  costPaise            BigInt?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@index([tenantId, projectId, workDate])
+  @@index([tenantId, employeeId, workDate])
+  @@index([timesheetId])
+  @@index([taskId])
+}

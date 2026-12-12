@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { CheckCheck, Inbox, History } from "lucide-react";
+import { requirePermission } from "@/lib/auth/session";
+import { PageHeader, EmptyState } from "@/components/ui/misc";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  APPROVAL_TABS,
+  canManageApprovalSettings,
+  canSeeAllApprovals,
+  countWaiting,
+  listApprovals,
+  type ApprovalTab,
+} from "@/lib/services/approvals";
+import { ApprovalCard } from "./_components/approval-card";
+import { OutsidePunchRuleForm } from "./_components/rule-form";
+
+export const metadata = { title: "Approvals" };
+
+const EMPTY: Record<ApprovalTab, { icon: typeof Inbox; text: string }> = {
+  waiting: { icon: CheckCheck, text: "You're all caught up." },
+  done: { icon: History, text: "Requests you approve or reject will show here." },
+  all: { icon: Inbox, text: "No requests are waiting for anyone right now." },
+};
+
+export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const ctx = await requirePermission("approvals.inbox");
+  const sp = await searchParams;
+  const canSeeAll = canSeeAllApprovals(ctx);
+  const rawTab = typeof sp.tab === "string" ? sp.tab : "waiting";
+  const tab: ApprovalTab = (APPROVAL_TABS as readonly string[]).includes(rawTab) && (rawTab !== "all" || canSeeAll) ? (rawTab as ApprovalTab) : "waiting";
+  const page = Math.max(1, Number(typeof sp.page === "string" ? sp.page : 1) || 1);
+
+  const [res, waiting] = await Promise.all([listApprovals(ctx, { tab, page }), countWaiting(ctx)]);
+  const list = res.ok ? res.data : null;
+
+  const tabs: { key: ApprovalTab; label: string; count?: number }[] = [
+    { key: "waiting", label: "Waiting", count: waiting },
+    { key: "done", label: "Done by me" },
+    ...(canSeeAll ? [{ key: "all" as const, label: "All open" }] : []),
+  ];
+  const href = (t: ApprovalTab, p = 1) => `/approvals?tab=${t}${p > 1 ? `&page=${p}` : ""}`;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Approvals"
+        description={waiting === 0 ? "Nothing is waiting for you." : `${waiting} ${waiting === 1 ? "request is" : "requests are"} waiting for your decision.`}
+      />
+
+      <nav aria-label="Approval lists" className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
+        {tabs.map((t) => (
+          <Link
+            key={t.key}
+            href={href(t.key)}
+            aria-current={t.key === tab ? "page" : undefined}
+            className={cn(
+              "-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium",
+              t.key === tab ? "border-primary text-primary" : "border-transparent text-fg-muted hover:text-fg",
+            )}
+          >
+            {t.label}
+            {t.count ? <span className="rounded-full bg-danger px-1.5 text-[11px] leading-5 font-semibold text-white tnum">{t.count}</span> : null}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "all" && <OutsidePunchRuleForm value={ctx.tenant.outsidePunchApproval} canManage={canManageApprovalSettings(ctx)} />}
+
+      {!list ? (
+        <Card>
+          <EmptyState icon={Inbox} title={res.ok ? "" : res.error} />
+        </Card>
+      ) : list.items.length === 0 ? (
+        <Card>
+          <EmptyState icon={EMPTY[tab].icon} title={!ctx.employee && tab !== "all" ? "Approvals come to people with an employee record." : EMPTY[tab].text} />
+        </Card>
+      ) : (
+        <>
+          <p className="text-xs text-fg-muted">
+            {list.total} {list.total === 1 ? "request" : "requests"}
+            {list.total > list.pageSize && ` · page ${list.page} of ${Math.ceil(list.total / list.pageSize)}`}
+          </p>
+          <div className="grid items-start gap-3 lg:grid-cols-2">
+            {list.items.map((c) => (
+              <ApprovalCard key={c.id} card={c} />
+            ))}
+          </div>
+          {(list.page > 1 || list.hasMore) && (
+            <div className="flex justify-between gap-2">
+              {list.page > 1 ? (
+                <Button variant="secondary" asChild>
+                  <Link href={href(tab, list.page - 1)}>Previous</Link>
+                </Button>
+              ) : (
+                <span />
+              )}
+              {list.hasMore && (
+                <Button variant="secondary" asChild>
+                  <Link href={href(tab, list.page + 1)}>Next</Link>
+                </Button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

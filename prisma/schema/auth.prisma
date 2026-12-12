@@ -1,0 +1,152 @@
+// CORE (owner: integrator). Users, roles, sessions, OTP, audit.
+
+/// Stored roles (spec §3.1). Manager and Employee are derived, never stored:
+/// Manager = has ≥1 active direct report; Employee = has an Employee record.
+enum RoleKey {
+  MD
+  HR_ADMIN
+  PAYROLL_ADMIN
+  AUDITOR
+}
+
+enum ScopeType {
+  COMPANY
+  BRANCH
+  DEPARTMENT
+  EMPLOYEES
+}
+
+enum GrantAction {
+  APPROVE_LEAVE
+  APPROVE_ATTENDANCE
+  APPROVE_TIMESHEETS
+  VIEW_ATTENDANCE
+  VIEW_LEAVE_CALENDAR
+  ASSIGN_TASKS
+  VIEW_TASK_BOARD
+  VIEW_REPORTS
+  MANAGE_ASSETS
+}
+
+enum Channel {
+  WEB
+  API
+  JOB
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  tenant             Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name               String
+  email              String?   @unique // lower-case
+  phone              String?   @unique // 10-digit Indian mobile
+  passwordHash       String? // null = OTP-only account
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  lastLoginAt        DateTime?
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  employeeId         String?   @unique
+  employee           Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  roles        UserRole[]    @relation("RoleHolder")
+  grantedRoles UserRole[]    @relation("RoleGrantedBy")
+  accessGrants AccessGrant[] @relation("Grantee")
+  sessions     Session[]
+  auditLogs    AuditLog[]
+
+  // ── module back-relations ──
+}
+
+model UserRole {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User      @relation("RoleHolder", fields: [userId], references: [id], onDelete: Cascade)
+  role         RoleKey
+  scopeType    ScopeType @default(COMPANY) // COMPANY or BRANCH
+  scopeIds     String[]  @default([])
+  canSeeSalary Boolean   @default(true) // HR_ADMIN switch (spec §3.5)
+  grantedById  String?
+  grantedBy    User?     @relation("RoleGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedAt    DateTime  @default(now())
+  revokedAt    DateTime?
+
+  @@index([userId, revokedAt])
+}
+
+/// "[Person] can [action] for [who] until [date]" (spec §3.11).
+model AccessGrant {
+  id            String      @id @default(cuid())
+  tenantId      String
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  granteeUserId String
+  grantee       User        @relation("Grantee", fields: [granteeUserId], references: [id], onDelete: Cascade)
+  action        GrantAction
+  scopeType     ScopeType
+  scopeIds      String[]    @default([])
+  validFrom     DateTime    @default(now()) @db.Date
+  validTo       DateTime?   @db.Date
+  createdById   String?
+  createdAt     DateTime    @default(now())
+  revokedAt     DateTime?
+}
+
+/// One row per signed-in device. The same opaque token works as the web
+/// cookie or as `Authorization: Bearer <token>` for the mobile app.
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique // sha256 of the token
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel    Channel   @default(WEB)
+  deviceName String?
+  userAgent  String?
+  ip         String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([userId])
+}
+
+/// Mobile OTP sign-in. SMS delivery is stubbed until a provider is chosen.
+model OtpRequest {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  purpose    String    @default("login")
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+/// Append-only (spec §3.12). Sensitive values are masked before writing.
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String?
+  tenant     Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String // e.g. "employee.update", "auth.login.failed"
+  entityType String?
+  entityId   String?
+  beforeJson Json?
+  afterJson  Json?
+  reason     String?
+  ip         String?
+  userAgent  String?
+  channel    Channel  @default(WEB)
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([entityType, entityId])
+}

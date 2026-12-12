@@ -1,0 +1,11 @@
+// Prisma multi-file schema (prisma/schema/*.prisma). Generator and datasource live here.
+// Conventions for module files: see MODULES.md at the repo root.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

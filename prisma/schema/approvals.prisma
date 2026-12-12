@@ -1,0 +1,68 @@
+// CORE (owner: integrator). Generic approval requests used by every module (spec 3.9).
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  CANCELLED
+  AUTO_APPROVED
+}
+
+enum ApprovalStepSource {
+  RULE
+  GRANT
+  FALLBACK
+  ESCALATION
+  REASSIGN
+}
+
+enum ApprovalStepStatus {
+  WAITING
+  APPROVED
+  REJECTED
+  SKIPPED
+  ESCALATED
+  REASSIGNED
+}
+
+model ApprovalRequest {
+  id                  String         @id @default(cuid())
+  tenantId            String
+  module              String // "attendance", "leave", ...
+  requestType         String // "MOBILE_PUNCH_OUTSIDE", ...
+  entityType          String
+  entityId            String
+  requesterEmployeeId String
+  ruleId              String?
+  ruleVersion         Int?
+  chainSnapshot       Json           @default("{}")
+  status              ApprovalStatus @default(PENDING)
+  currentStepOrder    Int            @default(1)
+  summary             Json           @default("{}")
+  createdAt           DateTime       @default(now())
+  decidedAt           DateTime?
+  steps               ApprovalStep[]
+
+  @@index([tenantId, status, module])
+  @@index([tenantId, entityType, entityId])
+}
+
+model ApprovalStep {
+  id                      String             @id @default(cuid())
+  tenantId                String
+  requestId               String
+  request                 ApprovalRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  order                   Int
+  approverEmployeeId      String
+  actedByUserId           String?
+  delegatedFromEmployeeId String?
+  source                  ApprovalStepSource @default(RULE)
+  status                  ApprovalStepStatus @default(WAITING)
+  dueAt                   DateTime?
+  remindedAt              DateTime?
+  decidedAt               DateTime?
+  comment                 String?
+
+  @@index([tenantId, approverEmployeeId, status])
+}

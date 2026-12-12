@@ -1,0 +1,282 @@
+// CORE (owner: integrator). Employee record, job history, reporting lines, statutory inputs.
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  DIVORCED
+  WIDOWED
+}
+
+enum EmployeeStatus {
+  DRAFT
+  INVITED
+  ACTIVE
+  ON_NOTICE
+  EXITED
+}
+
+enum ProbationStatus {
+  NOT_APPLICABLE
+  ON_PROBATION
+  CONFIRMED
+  EXTENDED
+}
+
+enum WorkMode {
+  OFFICE
+  ON_SITE
+  FIELD
+}
+
+enum PaymentMode {
+  BANK_TRANSFER
+  CHEQUE
+  CASH
+}
+
+enum BankAccountType {
+  SAVINGS
+  CURRENT
+  SALARY
+}
+
+enum JobChangeType {
+  JOIN
+  TRANSFER
+  PROMOTION
+  MANAGER_CHANGE
+  TYPE_CHANGE
+  REDESIGNATION
+  REHIRE
+}
+
+enum LineType {
+  REPORTING
+  DOTTED
+}
+
+enum LineChangeStatus {
+  SCHEDULED
+  APPLIED
+  CANCELLED
+  UNDONE
+}
+
+model Employee {
+  id               String            @id @default(cuid())
+  tenantId         String
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code             String // e.g. EMP0012, never reused
+  /// Current eBioServer EmployeeCode (cache of the open EmployeeBiometricIdentity row; history lives there)
+  biometricCode    String?
+  /// null = follow the branch's attendance source
+  attendanceSource AttendanceSource?
+
+  // Personal
+  fullName           String // as per PAN
+  preferredName      String?
+  photoUrl           String?
+  dateOfBirth        DateTime?      @db.Date
+  gender             Gender?
+  maritalStatus      MaritalStatus?
+  bloodGroup         String?
+  nationality        String         @default("Indian")
+  fatherOrSpouseName String?
+  disabilityCategory String?
+
+  // Contact
+  mobile           String? // 10 digits, 6-9 start
+  altMobile        String?
+  personalEmail    String?
+  workEmail        String?
+  whatsappOptIn    Boolean @default(false)
+  currentAddress   Json? // {line1,line2,city,district,stateCode,pincode}
+  permanentAddress Json?
+
+  // Statutory (spec §4.4, §3.5). PAN is encrypted; Aadhaar last 4 only.
+  panEnc              String?
+  panLast4            String?
+  aadhaarLast4        String?
+  uan                 String?
+  prevPfMemberId      String?
+  esicIp              String?
+  pfApplicable        Boolean  @default(true)
+  esiApplicable       Boolean  @default(false)
+  ptApplicable        Boolean  @default(true)
+  vpfPercent          Int?
+  vpfAmountPaise      BigInt?
+  /// PF basis for this person (payroll engine pfOption)
+  pfOption            PfOption @default(CEILING)
+  internationalWorker Boolean  @default(false)
+  higherPension       Boolean  @default(false)
+  epsMember           Boolean  @default(true)
+
+  // Employment (current values; history in EmployeeJob)
+  legalEntityId       String
+  legalEntity         LegalEntity     @relation(fields: [legalEntityId], references: [id])
+  branchId            String?
+  branch              Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  departmentId        String?
+  department          Department?     @relation("EmpDept", fields: [departmentId], references: [id], onDelete: SetNull)
+  designationId       String?
+  designation         Designation?    @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  gradeId             String?
+  grade               Grade?          @relation(fields: [gradeId], references: [id], onDelete: SetNull)
+  employmentTypeId    String?
+  employmentType      EmploymentType? @relation(fields: [employmentTypeId], references: [id], onDelete: SetNull)
+  contractorName      String?
+  costCentreId        String?
+  costCentre          CostCentre?     @relation(fields: [costCentreId], references: [id], onDelete: SetNull)
+  workMode            WorkMode        @default(OFFICE)
+  reportingManagerId  String?
+  reportingManager    Employee?       @relation("ReportsTo", fields: [reportingManagerId], references: [id], onDelete: SetNull)
+  directReports       Employee[]      @relation("ReportsTo")
+  dottedLineManagerId String?
+  dottedLineManager   Employee?       @relation("DottedLine", fields: [dottedLineManagerId], references: [id], onDelete: SetNull)
+  dottedReports       Employee[]      @relation("DottedLine")
+  dateOfJoining       DateTime?       @db.Date
+  confirmationDueDate DateTime?       @db.Date
+  confirmationDate    DateTime?       @db.Date
+  probationStatus     ProbationStatus @default(NOT_APPLICABLE)
+  noticeDays          Int?
+  dateOfExit          DateTime?       @db.Date
+  status              EmployeeStatus  @default(ACTIVE)
+  rehireEligible      Boolean         @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user                User?
+  bankAccounts        EmployeeBankAccount[]
+  emergencyContacts   EmergencyContact[]
+  jobs                EmployeeJob[]               @relation("JobOf")
+  headOfDepartments   Department[]                @relation("DeptHead")
+  managedProjects     Project[]                   @relation("ProjectManager")
+  projectMemberships  ProjectMember[]
+  lineChanges         ReportingLineChange[]       @relation("LineChangeEmployee")
+  biometricIdentities EmployeeBiometricIdentity[]
+  esiCoverages        EsiCoverage[]
+  punchLocations      EmployeePunchLocation[]
+  shiftPlans          EmployeeShiftPlan[]
+
+  // ── module back-relations ──
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, biometricCode])
+  @@index([tenantId, reportingManagerId])
+  @@index([tenantId, departmentId])
+  @@index([tenantId, status])
+}
+
+model EmployeeBankAccount {
+  id               String          @id @default(cuid())
+  employeeId       String
+  employee         Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  holderName       String
+  accountNumberEnc String
+  accountLast4     String
+  ifsc             String
+  bankName         String?
+  branchName       String?
+  accountType      BankAccountType @default(SAVINGS)
+  paymentMode      PaymentMode     @default(BANK_TRANSFER)
+  effectiveFrom    DateTime        @db.Date
+  isCurrent        Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+
+  @@index([employeeId, isCurrent])
+}
+
+model EmergencyContact {
+  id           String   @id @default(cuid())
+  employeeId   String
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  name         String
+  relationship String
+  mobile       String
+}
+
+/// Effective-dated job history. No overlaps per employee.
+model EmployeeJob {
+  id                  String          @id @default(cuid())
+  tenantId            String
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employeeId          String
+  employee            Employee        @relation("JobOf", fields: [employeeId], references: [id], onDelete: Cascade)
+  effectiveFrom       DateTime        @db.Date
+  effectiveTo         DateTime?       @db.Date
+  changeType          JobChangeType
+  legalEntityId       String
+  legalEntity         LegalEntity     @relation(fields: [legalEntityId], references: [id])
+  branchId            String?
+  branch              Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  departmentId        String?
+  department          Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  designationId       String?
+  designation         Designation?    @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  gradeId             String?
+  grade               Grade?          @relation(fields: [gradeId], references: [id], onDelete: SetNull)
+  employmentTypeId    String?
+  employmentType      EmploymentType? @relation(fields: [employmentTypeId], references: [id], onDelete: SetNull)
+  costCentreId        String?
+  costCentre          CostCentre?     @relation(fields: [costCentreId], references: [id], onDelete: SetNull)
+  reportingManagerId  String?
+  functionalManagerId String?
+  workMode            WorkMode        @default(OFFICE)
+  /// Work state snapshot from the branch at the time (drives PT/LWF; payroll reads state history from here)
+  workStateCode       String?
+  reason              String?
+  createdById         String?
+  createdAt           DateTime        @default(now())
+
+  @@index([employeeId, effectiveFrom])
+}
+
+model ReportingLineChange {
+  id            String           @id @default(cuid())
+  tenantId      String
+  tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employeeId    String
+  employee      Employee         @relation("LineChangeEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  lineType      LineType
+  oldManagerId  String?
+  newManagerId  String?
+  effectiveFrom DateTime         @db.Date
+  status        LineChangeStatus @default(APPLIED)
+  batchId       String?
+  reason        String?
+  createdById   String?
+  createdAt     DateTime         @default(now())
+
+  @@index([tenantId, status, effectiveFrom])
+  @@index([employeeId])
+}
+
+enum PfOption {
+  CEILING // PF on wages up to the ceiling
+  FULL_WAGES // employee and employer both on full wages
+  FULL_WAGES_EMPLOYEE_ONLY // employee on full wages, employer matches only up to the ceiling
+  EXCLUDED // excluded employee (para 2(f)), no PF
+}
+
+/// ESI coverage is fixed for a contribution period (1 Apr - 30 Sep, 1 Oct - 31 Mar) or decided at joining.
+model EsiCoverage {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  employeeId            String
+  employee              Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  periodStart           DateTime @db.Date // 1 Apr or 1 Oct (or the joining date)
+  covered               Boolean
+  periodStartWagesPaise BigInt?
+  decidedById           String?
+  reason                String?
+  createdAt             DateTime @default(now())
+
+  @@unique([tenantId, employeeId, periodStart])
+}

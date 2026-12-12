@@ -1,0 +1,12 @@
+# systemd alternative to cron (only when the app runs with JOBS_SCHEDULER=off).
+# sudo cp deploy/hrms-jobs.service deploy/hrms-jobs.timer /etc/systemd/system/
+# sudo systemctl enable --now hrms-jobs.timer
+[Unit]
+Description=HRMS scheduled jobs (one tick)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# A file with two lines: HRMS_URL=... and JOBS_SECRET=...
+EnvironmentFile=/etc/hrms/jobs.env
+ExecStart=/bin/bash /opt/hrms/deploy/run-jobs.sh

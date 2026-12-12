@@ -1,0 +1,113 @@
+// MODULE (owner: attendance module thread, see MODULES.md). Was core; handed over 10 Dec 2026.
+
+enum ShiftType {
+  FIXED
+  FLEXIBLE
+}
+
+model Shift {
+  id                String              @id @default(cuid())
+  tenantId          String
+  code              String
+  name              String
+  type              ShiftType           @default(FIXED)
+  startTime         String // "09:30" IST wall clock
+  endTime           String // "18:30"
+  crossesMidnight   Boolean             @default(false)
+  breakMinutes      Int                 @default(30)
+  requiredMinutes   Int? // flexible shifts
+  bandStart         String?
+  bandEnd           String?
+  coreStart         String?
+  coreEnd           String?
+  graceInMin        Int                 @default(10)
+  graceOutMin       Int                 @default(10)
+  fullDayMinMinutes Int                 @default(450)
+  halfDayMinMinutes Int                 @default(240)
+  veryLateAfterMin  Int? // e.g. 120 = first half absent
+  otAfterMin        Int?
+  windowBeforeMin   Int                 @default(240)
+  windowAfterMin    Int                 @default(360)
+  colour            String?
+  isActive          Boolean             @default(true)
+  deletedAt         DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  createdById       String?
+  plans             EmployeeShiftPlan[]
+
+  @@unique([tenantId, code])
+}
+
+model ShiftRotation {
+  id        String              @id @default(cuid())
+  tenantId  String
+  name      String
+  cycleDays Int
+  steps     Json // [{day: 0, shiftId: "..."} | {day: 1, weeklyOff: true}]
+  isActive  Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  plans     EmployeeShiftPlan[]
+
+  @@unique([tenantId, name])
+}
+
+model WeeklyOffPattern {
+  id          String              @id @default(cuid())
+  tenantId    String
+  name        String
+  rule        Json // {days:[0], saturdays:[2,4]} = every Sunday + 2nd and 4th Saturday
+  halfDayOffs Json?
+  isDefault   Boolean             @default(false)
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  plans       EmployeeShiftPlan[]
+
+  @@unique([tenantId, name])
+}
+
+/// Standing assignment used to generate the roster (ShiftAssignment rows).
+model EmployeeShiftPlan {
+  id                 String            @id @default(cuid())
+  tenantId           String
+  employeeId         String
+  employee           Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  validFrom          DateTime          @db.Date
+  validTo            DateTime?         @db.Date
+  shiftId            String?
+  shift              Shift?            @relation(fields: [shiftId], references: [id])
+  rotationId         String?
+  rotation           ShiftRotation?    @relation(fields: [rotationId], references: [id])
+  rotationStartDate  DateTime?         @db.Date
+  weeklyOffPatternId String?
+  weeklyOffPattern   WeeklyOffPattern? @relation(fields: [weeklyOffPatternId], references: [id])
+  autoDetectShift    Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+  createdById        String?
+
+  @@index([tenantId, employeeId, validFrom])
+}
+
+/// Day-by-day roster generated from EmployeeShiftPlan, editable by managers or HR (attendance-integration Part D).
+model ShiftAssignment {
+  id          String       @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  date        DateTime     @db.Date
+  shiftId     String?
+  isWeeklyOff Boolean      @default(false)
+  source      RosterSource @default(PLAN)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  createdById String?
+
+  @@unique([tenantId, employeeId, date])
+}
+
+enum RosterSource {
+  PLAN
+  MANUAL
+  CSV
+}
