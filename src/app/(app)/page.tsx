@@ -18,7 +18,7 @@ import { greeting, formatWeekdayDate, formatINR } from "@/lib/utils";
 import { getHomeData } from "@/lib/services/home";
 import { StatTile } from "@/components/ui/stat";
 import { ManagerCard, QuickActionsRow } from "@/components/home/common";
-import { AttendanceTodayCard, AttendanceTrendCard, HeadcountCard, WelcomeBanner, type BannerAction } from "@/components/home/dashboard";
+import { AttendanceTodayCard, AttendanceTrendCard, HeadcountCard, RecentChangesCard, WelcomeBanner, type BannerAction } from "@/components/home/dashboard";
 import {
   HolidaysCard,
   MyAssetsCard,
@@ -85,12 +85,15 @@ export default async function HomePage() {
     tiles.push(<StatTile key="gap" icon={FileWarning} tone="warning" label="Missing PAN or bank" value={data.payroll.missingPan + data.payroll.missingBank} href="/payroll" />);
     tiles.push(<StatTile key="ap" icon={Inbox} tone="success" label="Waiting for approval" value={data.approvalsWaiting} href="/approvals" />);
   } else if (data.auditor) {
+    const run = m.payrollRun?.latest;
     tiles.push(<StatTile key="au" icon={ScrollText} tone="navy" label="Changes logged this week" value={data.auditor.recentEntries} href="/audit" />);
+    tiles.push(<StatTile key="hc" icon={Users} tone="info" label="People on the rolls" value={data.auditor.headcount} href="/people" />);
+    if (run) tiles.push(<StatTile key="net" icon={IndianRupee} tone="primary" label={`Net pay, ${run.monthLabel}`} value={formatINR(run.net)} hint={run.statusLabel} href="/payroll" />);
   } else if (data.team && roles.includes("MANAGER")) {
     tiles.push(<StatTile key="tm" icon={UsersRound} tone="navy" label="Reporting to you" value={data.team.headcount} href="/team" />);
     if (m.trend) {
       const t = m.trend.days[m.trend.days.length - 1];
-      tiles.push(<StatTile key="in" icon={CalendarCheck} tone="success" label="Punched in today" value={`${t.present}/${t.headcount}`} href="/team/attendance" />);
+      tiles.push(<StatTile key="in" icon={CalendarCheck} tone="success" label="Team in today" value={`${t.present}/${t.headcount}`} hint={`Everyone under you, ${t.headcount} people`} href="/team/attendance" />);
     }
     tiles.push(<StatTile key="ap" icon={Inbox} tone="primary" label="Waiting for approval" value={data.approvalsWaiting} href="/approvals" />);
     if (m.teamWork) tiles.push(<StatTile key="od" icon={AlertTriangle} tone="danger" label="Team tasks overdue" value={m.teamWork.overdue} hint={`${m.teamWork.pending} still open`} href="/tasks/report" />);
@@ -172,6 +175,9 @@ export default async function HomePage() {
 
       {data.auditor && (
         <section aria-label="Audit" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <RecentChangesCard items={data.auditor.latest} />
+          </div>
           <AuditorLinksCard recentEntries={data.auditor.recentEntries} canSeeReports={data.canSeeReports} />
         </section>
       )}

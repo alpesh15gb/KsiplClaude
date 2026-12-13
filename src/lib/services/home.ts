@@ -233,8 +233,22 @@ async function payrollSection(ctx: AppContext) {
 
 async function auditorSection(ctx: AppContext) {
   const since = new Date(Date.now() - 7 * 86_400_000);
-  const recent = await prisma.auditLog.count({ where: { tenantId: ctx.tenant.id, createdAt: { gte: since } } });
-  return { recentEntries: recent };
+  const where = { tenantId: ctx.tenant.id, createdAt: { gte: since } };
+  const [recent, headcount, latest] = await Promise.all([
+    prisma.auditLog.count({ where }),
+    prisma.employee.count({ where: { tenantId: ctx.tenant.id, status: { in: [...EMPLOYED] } } }),
+    prisma.auditLog.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 6,
+      select: { id: true, action: true, entityType: true, createdAt: true, user: { select: { name: true } } },
+    }),
+  ]);
+  return {
+    recentEntries: recent,
+    headcount,
+    latest: latest.map((l) => ({ id: l.id, action: l.action, entityType: l.entityType, at: l.createdAt, who: l.user?.name ?? "System" })),
+  };
 }
 
 // ─── Loader ────────────────────────────────────────────────────────────────

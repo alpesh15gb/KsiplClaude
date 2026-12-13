@@ -1,6 +1,6 @@
 // Dashboard building blocks for Home: welcome banner, KPI tiles and chart cards.
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, ChevronRight } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronRight, History } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -148,5 +148,39 @@ export function NextHolidayChip({ holidays }: { holidays: HomeModuleData["holida
       <CalendarCheck className="size-4 text-primary" aria-hidden />
       Next holiday: <span className="font-medium text-fg">{next.name}</span>, {next.weekday} {next.date.slice(8, 10)}
     </Link>
+  );
+}
+
+/** "employee.update" -> "Employee update" for the recent-changes list. */
+function actionLabel(action: string) {
+  const t = action.replace(/[._]+/g, " ").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** The latest entries in the audit log, for auditors. */
+export function RecentChangesCard({ items }: { items: { id: string; action: string; entityType: string | null; at: Date; who: string }[] }) {
+  const fmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" });
+  return (
+    <Card className="h-full">
+      <CardHeader title="Recent changes" description="Newest first, from the audit log" href="/audit" />
+      {items.length === 0 ? (
+        <p className="p-5 text-sm text-fg-muted">Nothing was changed in the last seven days.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {items.map((i) => (
+            <li key={i.id} className="flex items-center gap-3 px-4 py-3 lg:px-5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-navy-soft text-navy dark:text-fg">
+                <History className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{actionLabel(i.action)}</p>
+                <p className="truncate text-xs text-fg-muted">{i.who}</p>
+              </div>
+              <span className="shrink-0 text-xs text-fg-muted tnum">{fmt.format(i.at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
