@@ -45,7 +45,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       {/* Form */}
       <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-[420px] rounded-[10px] border border-border bg-surface shadow-card p-6 shadow-card sm:p-8">
+        <div className="w-full max-w-[420px] rounded-[10px] border border-border bg-surface p-6 shadow-card sm:p-8">
           <div className="mb-6 flex items-center gap-2.5 lg:hidden">
             <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-white">HR</span>
             <span className="text-lg font-semibold">HRMS</span>
