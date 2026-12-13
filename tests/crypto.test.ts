@@ -57,11 +57,27 @@ describe("encryptField / decryptField", () => {
 
   it("gives a clear error when the key is missing or malformed", () => {
     delete process.env.FIELD_ENCRYPTION_KEY;
-    expect(() => encryptField("x")).toThrow(/FIELD_ENCRYPTION_KEY must be set to 64 hex characters/);
+    expect(() => encryptField("x")).toThrow(/FIELD_ENCRYPTION_KEY must be 64 hex characters or a random passphrase/);
     process.env.FIELD_ENCRYPTION_KEY = "abc123";
     expect(() => encryptField("x")).toThrow(/FIELD_ENCRYPTION_KEY/);
-    process.env.FIELD_ENCRYPTION_KEY = "zz".repeat(32);
+    process.env.FIELD_ENCRYPTION_KEY = "z".repeat(31);
     expect(() => decryptField("v1:a:b:c")).toThrow(/FIELD_ENCRYPTION_KEY/);
+  });
+
+  it("accepts a long passphrase as the key, and a different passphrase can't decrypt", () => {
+    process.env.FIELD_ENCRYPTION_KEY = "correct horse battery staple, long enough";
+    const enc = encryptField("ABCPM1234K");
+    expect(decryptField(enc)).toBe("ABCPM1234K");
+    process.env.FIELD_ENCRYPTION_KEY = "correct horse battery staple, long enougH";
+    expect(() => decryptField(enc)).toThrow();
+  });
+
+  it("keeps treating 64 hex characters as the raw key, so existing data still decrypts", () => {
+    const hex = "ab".repeat(32);
+    process.env.FIELD_ENCRYPTION_KEY = hex;
+    const enc = encryptField("123456789012");
+    process.env.FIELD_ENCRYPTION_KEY = hex.toUpperCase();
+    expect(decryptField(enc)).toBe("123456789012");
   });
 });
 

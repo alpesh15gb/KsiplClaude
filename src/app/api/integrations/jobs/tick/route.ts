@@ -25,6 +25,6 @@ export async function POST(req: Request) {
   return Response.json(report, { status: report.locked ? 409 : 200 });
 }
 
-// Vercel Cron calls with GET and "Authorization: Bearer $CRON_SECRET"; set CRON_SECRET
-// to the same value as JOBS_SECRET. See vercel.json (free plan: once a day).
+// Vercel Cron calls with GET and "Authorization: Bearer $CRON_SECRET"; CRON_SECRET alone
+// is accepted (or set it to the same value as JOBS_SECRET). See vercel.json (free plan: once a day).
 export const GET = POST;

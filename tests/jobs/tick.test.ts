@@ -32,6 +32,21 @@ describe("jobs keys", () => {
     expect(internalJobsKey()).toBe(key);
     expect(jobsCallAllowed(`Bearer ${key}`)).toBe(true);
   });
+
+  it("accepts Vercel's CRON_SECRET on its own", () => {
+    const savedCron = process.env.CRON_SECRET;
+    try {
+      process.env.JOBS_SECRET = "";
+      process.env.ATTENDANCE_JOBS_SECRET = "";
+      process.env.CRON_SECRET = "c".repeat(40);
+      expect(jobsCallAllowed(`Bearer ${"c".repeat(40)}`)).toBe(true);
+      process.env.CRON_SECRET = "short";
+      expect(configuredJobsSecret()).toBeNull();
+    } finally {
+      process.env.CRON_SECRET = savedCron;
+      if (savedCron === undefined) delete process.env.CRON_SECRET;
+    }
+  });
 });
 
 describe("runTick", () => {

@@ -1,14 +1,16 @@
 // Column-level encryption for PAN and bank account numbers (spec §4.4).
-// AES-256-GCM; key from FIELD_ENCRYPTION_KEY (64 hex chars = 32 bytes).
+// AES-256-GCM; key from FIELD_ENCRYPTION_KEY (see key() below).
 // Stored format: v1:<iv b64>:<tag b64>:<ciphertext b64>
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
+// Either 64 hex characters (used as the key as is) or a random passphrase of 32+
+// characters (hashed with SHA-256 into the key), so it can be typed into a
+// hosting dashboard from any password generator.
 function key(): Buffer {
-  const hex = process.env.FIELD_ENCRYPTION_KEY;
-  if (!hex || !/^[0-9a-fA-F]{64}$/.test(hex)) {
-    throw new Error("FIELD_ENCRYPTION_KEY must be set to 64 hex characters (32 bytes). See .env.example.");
-  }
-  return Buffer.from(hex, "hex");
+  const raw = (process.env.FIELD_ENCRYPTION_KEY ?? "").trim();
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, "hex");
+  if (raw.length >= 32) return createHash("sha256").update(raw, "utf8").digest();
+  throw new Error("FIELD_ENCRYPTION_KEY must be 64 hex characters or a random passphrase of 32+ characters. See .env.example.");
 }
 
 export function encryptField(plain: string): string {

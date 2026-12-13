@@ -7,7 +7,8 @@ const G = globalThis as typeof globalThis & { __hrmsJobsKey?: string };
 
 /** The secret an outside scheduler (cron, systemd timer) sends as a Bearer token. */
 export function configuredJobsSecret(): string | null {
-  const s = process.env.JOBS_SECRET || process.env.ATTENDANCE_JOBS_SECRET || "";
+  // CRON_SECRET is what Vercel Cron sends, so on Vercel one variable is enough.
+  const s = process.env.JOBS_SECRET || process.env.ATTENDANCE_JOBS_SECRET || process.env.CRON_SECRET || "";
   return s.length >= 24 ? s : null;
 }
 
