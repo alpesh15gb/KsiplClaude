@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CalendarCheck, Fingerprint, IndianRupee, ShieldCheck } from "lucide-react";
 import { getContext } from "@/lib/auth/session";
+import { needsFirstRunSetup } from "@/lib/services/first-run";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in · HRMS" };
@@ -14,6 +15,8 @@ const POINTS = [
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   if (await getContext()) redirect("/");
+  // A brand-new installation has no company yet: send the first visitor to setup.
+  if (await needsFirstRunSetup()) redirect("/get-started");
   const { next } = await searchParams;
   return (
     <div className="flex min-h-dvh bg-app">
