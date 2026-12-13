@@ -187,7 +187,7 @@ function PatternFields({ cur, isFirst }: { cur: PatternRow | null; isFirst: bool
       </FormSection>
       {!cur?.isDefault && <CheckField name="isDefault" label="Make this the default pattern" defaultChecked={isFirst} />}
       {cur?.isDefault && <p className="text-sm text-fg-muted">This is the default pattern. To change the default, open another pattern and make it the default.</p>}
-      <div className="rounded-[8px] border border-border bg-subtle/60 px-3 py-2.5 text-sm" aria-live="polite">
+      <div className="rounded-[6px] border border-border bg-subtle/60 px-3 py-2.5 text-sm" aria-live="polite">
         <span className="font-medium">Off: </span>
         {describeRule(rule.days.length || rule.saturdays.length ? rule : null)}
         {withHalf && (half.days.length || half.saturdays.length) ? <span className="text-fg-muted"> · Half day off: {describeRule(half)}</span> : null}

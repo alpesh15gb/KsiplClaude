@@ -83,7 +83,7 @@ export function PersonSearch({
             pick(results[active].id);
           } else if (e.key === "Escape") setOpen(false);
         }}
-        className="h-12 w-full rounded-[8px] border border-border bg-surface pr-3 pl-9 placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none lg:h-10"
+        className="h-12 w-full rounded-[6px] border border-border bg-surface pr-3 pl-9 placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none lg:h-10"
       />
       {open && term && (
         <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-[10px] border border-border bg-surface p-1 shadow-lg">

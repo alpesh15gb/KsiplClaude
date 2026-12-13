@@ -59,11 +59,11 @@ export function PersonPicker({
           onChange={(e) => setQ(e.target.value)}
           placeholder={placeholder}
           autoFocus={autoFocus}
-          className="h-12 w-full rounded-[8px] border border-border bg-surface pr-3 pl-9 text-fg placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none lg:h-10"
+          className="h-12 w-full rounded-[6px] border border-border bg-surface pr-3 pl-9 text-fg placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none lg:h-10"
           aria-label="Search people"
         />
       </div>
-      <div role="listbox" aria-label="People" className="max-h-72 overflow-y-auto rounded-[8px] border border-border">
+      <div role="listbox" aria-label="People" className="max-h-72 overflow-y-auto rounded-[6px] border border-border">
         {emptyOption && !term && (
           <OptionRow
             selected={value === null}

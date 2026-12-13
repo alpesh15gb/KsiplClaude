@@ -94,7 +94,7 @@ export function FormSheet({
           className="flex flex-col gap-4"
         >
           {formError && (
-            <div role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2 text-sm text-danger">
+            <div role="alert" className="rounded-[6px] bg-danger-soft px-3 py-2 text-sm text-danger">
               {formError}
             </div>
           )}
@@ -159,7 +159,7 @@ export function EmergencyContactsFields({ value, onChange, errors }: { value: Co
     <div className="flex flex-col gap-4">
       {value.length === 0 && <p className="text-sm text-fg-muted">No emergency contacts yet.</p>}
       {value.map((c, i) => (
-        <fieldset key={i} className="flex flex-col gap-3 rounded-[8px] border border-border p-3">
+        <fieldset key={i} className="flex flex-col gap-3 rounded-[6px] border border-border p-3">
           <div className="flex items-center justify-between">
             <legend className="text-sm font-medium">Contact {i + 1}</legend>
             <button

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, FileText, Layers, ReceiptIndianRupee, Rocket, ShieldOff, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileText, Layers, ReceiptIndianRupee, Rocket, ShieldOff, Users, Wallet } from "lucide-react";
+import type { PayrollRunStatus } from "@prisma/client";
 import { requirePermission } from "@/lib/auth/session";
 import { PageHeader, EmptyState } from "@/components/ui/misc";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { StatusPill } from "@/components/ui/badge";
 import { Figure, Money, RunStatusPill, RunStepper, SplitBar, rupees, rupeesShort } from "@/components/payroll/ui";
 import { canSeeCompanyPay, currentMonth, addMonths, monthLabel, payrollAccess, SALARY_HIDDEN } from "@/lib/services/payroll/common";
 import { getRun, listRuns, readiness, RUN_STEPS, statusIndex } from "@/lib/services/payroll/run";
@@ -73,7 +73,7 @@ export default async function PayrollHome() {
 
       {ov ? (
         <Card className="overflow-hidden">
-          <div className="bg-primary px-4 py-4 text-white sm:px-6">
+          <div className="bg-navy px-4 py-4 text-white sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs text-white/75">{ov.isParallel ? "Parallel run beside your current payroll" : "This month"}</p>
@@ -134,20 +134,22 @@ export default async function PayrollHome() {
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         {r && (
-          <Card className="lg:col-span-1">
-            <CardHeader title={`Ready for ${monthLabel(r.month)}?`} description={`${r.people} people on payroll`} />
-            <CardBody>
-              <ul className="flex flex-col divide-y divide-border text-sm">
-                <Check ok={!r.missingSalary.length} text={r.missingSalary.length ? `${r.missingSalary.length} without a salary` : "Everyone has a salary"} href="/payroll/employees?filter=missing" />
-                <Check ok={!r.pendingRevisions} text={r.pendingRevisions ? `${r.pendingRevisions} pay ${r.pendingRevisions === 1 ? "change waits" : "changes wait"} for the MD` : "No pay changes waiting"} href="/payroll/employees?filter=pending" />
-                <Check ok={!r.missingBank} text={r.missingBank ? `${r.missingBank} without a bank account` : "Bank accounts on file"} />
-                <Check ok={!r.missingPan} text={r.missingPan ? `${r.missingPan} without PAN (TDS at 20%)` : "PAN on file for all"} />
-                <Check ok={!r.missingUan} text={r.missingUan ? `${r.missingUan} without UAN` : "UAN on file for PF members"} />
-                <Check ok={r.caConfirmed} text={r.caConfirmed ? "CA has confirmed payroll settings" : "CA hasn't confirmed payroll settings yet"} href="/organization/payroll" />
-                {(r.joiners > 0 || r.exits > 0) && <li className="py-2.5 text-fg-muted">{r.joiners} joining and {r.exits} leaving this month</li>}
-              </ul>
-            </CardBody>
-          </Card>
+          <PayrollChecklist
+            monthText={monthLabel(r.month, true)}
+            people={r.people}
+            status={ov?.status ?? null}
+            runHref={ov ? `/payroll/runs/${ov.id}` : null}
+            canRun={a.run}
+            issues={[
+              { n: r.missingSalary.length, text: `${r.missingSalary.length} without a salary`, href: "/payroll/employees?filter=missing" },
+              { n: r.pendingRevisions, text: `${r.pendingRevisions} pay ${r.pendingRevisions === 1 ? "change waits" : "changes wait"} for the MD`, href: "/payroll/employees?filter=pending" },
+              { n: r.missingBank, text: `${r.missingBank} without a bank account`, href: "/payroll/employees" },
+              { n: r.missingPan, text: `${r.missingPan} without PAN (TDS at 20%)`, href: "/payroll/employees" },
+              { n: r.missingUan, text: `${r.missingUan} PF members without UAN`, href: "/payroll/employees" },
+              { n: r.caConfirmed ? 0 : 1, text: "CA hasn't confirmed payroll settings", href: "/organization/payroll" },
+            ]}
+            note={r.joiners > 0 || r.exits > 0 ? `${r.joiners} joining and ${r.exits} leaving this month` : null}
+          />
         )}
 
         <Card className="lg:col-span-2">
@@ -191,21 +193,92 @@ function delta(now: number, before: number, month: string) {
   return `${pct >= 0 ? "Up" : "Down"} ${Math.abs(pct).toFixed(1)}% from ${monthLabel(month)}`;
 }
 
-function Check({ ok, text, href }: { ok: boolean; text: string; href?: string }) {
-  const body = (
-    <span className="flex items-center gap-2.5">
-      <span className={`size-2 shrink-0 rounded-full ${ok ? "bg-success" : "bg-warning"}`} aria-hidden />
-      <span className={ok ? "text-fg-muted" : "font-medium"}>{text}</span>
-      {!ok && <StatusPill tone="warning" className="ml-auto">Check</StatusPill>}
-    </span>
+type Issue = { n: number; text: string; href: string };
+
+/**
+ * The month's payroll as four plain steps. Each step ticks itself off from the
+ * run's status, and step 2 lists exactly what still needs fixing.
+ */
+function PayrollChecklist({
+  monthText,
+  people,
+  status,
+  runHref,
+  canRun,
+  issues,
+  note,
+}: {
+  monthText: string;
+  people: number;
+  status: PayrollRunStatus | null;
+  runHref: string | null;
+  canRun: boolean;
+  issues: Issue[];
+  note: string | null;
+}) {
+  const at = status ? statusIndex(status) : -1;
+  const open = issues.filter((i) => i.n > 0);
+  const steps: { title: string; text: string; done: boolean; href?: string | null; items?: Issue[] }[] = [
+    { title: "Lock attendance", text: "Freeze the month so pay uses final attendance.", done: at >= statusIndex("ATTENDANCE_LOCKED"), href: runHref },
+    { title: "Fix what's missing", text: open.length ? "These stop pay from being right:" : "Salaries, bank, PAN and UAN are all on file.", done: open.length === 0, items: open },
+    { title: "Add one-off pay", text: "Bonus, arrears, deductions and loans for this month.", done: at >= statusIndex("COMPUTED"), href: runHref },
+    { title: "Compute, approve and pay", text: "Check the totals, send to the MD, then publish payslips.", done: at >= statusIndex("PAID"), href: runHref },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
+  const current = steps.findIndex((s) => !s.done);
+  return (
+    <Card className="lg:col-span-1">
+      <CardHeader title={`${monthText} checklist`} description={`${doneCount} of 4 done · ${people} people on payroll`} />
+      <CardBody>
+        <ol className="flex flex-col">
+          {steps.map((st, i) => (
+            <li key={st.title} className="relative flex gap-3 pb-5 last:pb-0">
+              {i < steps.length - 1 && <span aria-hidden className={`absolute top-8 bottom-0 left-[13px] w-0.5 ${st.done ? "bg-success" : "bg-border"}`} />}
+              <span
+                className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                  st.done ? "bg-success text-white" : i === current ? "bg-primary text-white ring-4 ring-primary-soft" : "bg-subtle text-fg-muted"
+                }`}
+              >
+                {st.done ? <CheckCircle2 className="size-4" aria-hidden /> : i + 1}
+              </span>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <p className={`text-sm font-semibold ${st.done ? "text-fg-muted line-through decoration-fg-muted/40" : ""}`}>
+                  {st.title}
+                  <span className="sr-only">{st.done ? " (done)" : i === current ? " (next)" : ""}</span>
+                </p>
+                <p className="mt-0.5 text-xs text-fg-muted">{st.text}</p>
+                {st.items && st.items.length > 0 && (
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {st.items.map((it) => (
+                      <li key={it.text}>
+                        <Link href={it.href} className="flex items-center gap-2 rounded-[6px] bg-warning-soft px-2.5 py-1.5 text-xs font-medium text-warning hover:underline">
+                          <AlertTriangle className="size-3.5 shrink-0" aria-hidden /> {it.text}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {i === current && st.href && canRun && (
+                  <Link href={st.href} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+                    Do this now <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+        {note && <p className="mt-4 border-t border-border pt-3 text-xs text-fg-muted">{note}</p>}
+      </CardBody>
+    </Card>
   );
-  return <li className="py-2.5">{href && !ok ? <Link href={href} className="block hover:text-primary">{body}</Link> : body}</li>;
 }
 
 function Tile({ href, icon: Icon, title, text }: { href: string; icon: typeof Layers; title: string; text: string }) {
   return (
-    <Link href={href} className="group rounded-[12px] border border-border bg-surface p-4 transition-colors hover:border-primary/40 hover:bg-primary-soft">
-      <Icon className="size-5 text-primary" aria-hidden />
+    <Link href={href} className="group rounded-[10px] border border-border bg-surface p-4 shadow-card transition-colors hover:border-primary/40">
+      <span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <Icon className="size-5" aria-hidden />
+      </span>
       <p className="mt-2 text-sm font-semibold group-hover:text-primary">{title}</p>
       <p className="mt-0.5 text-xs text-fg-muted">{text}</p>
     </Link>

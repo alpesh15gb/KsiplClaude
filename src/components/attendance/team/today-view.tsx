@@ -111,7 +111,7 @@ export function TodayView({
     <div className="flex flex-col gap-4">
       {/* Counts strip */}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        <div className="rounded-[12px] border border-border bg-surface px-3 py-2.5">
+        <div className="rounded-[10px] border border-border bg-surface shadow-card px-3 py-2.5">
           <div className="text-xs text-fg-muted">
             {data.scope === "all" ? "People" : "Team"}
           </div>
@@ -124,7 +124,7 @@ export function TodayView({
             key={g.key}
             href={`#grp-${g.key}`}
             className={cn(
-              "rounded-[12px] border border-border bg-surface px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-subtle/60",
+              "rounded-[10px] border border-border bg-surface shadow-card px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-subtle/60",
               counts[g.key] === 0 && "opacity-60",
             )}
           >
@@ -160,7 +160,7 @@ export function TodayView({
             <div
               key={g.key}
               id={`grp-${g.key}`}
-              className="flex items-center gap-2 rounded-[12px] border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted"
+              className="flex items-center gap-2 rounded-[10px] border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted"
             >
               <span className={cn("size-2 rounded-full", g.dot)} aria-hidden />
               <span className="font-medium">{g.label}</span>
@@ -176,7 +176,7 @@ export function TodayView({
             key={g.key}
             id={`grp-${g.key}`}
             open={g.key !== "OFF"}
-            className="group scroll-mt-20 rounded-[12px] border border-border bg-surface"
+            className="group scroll-mt-20 rounded-[10px] border border-border bg-surface shadow-card"
           >
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
               <span
@@ -330,7 +330,7 @@ function PersonRow({
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-[8px] text-left focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-[6px] text-left focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
         aria-label={`Open ${p.fullName}'s day`}
       >
         <Avatar name={p.fullName} src={p.photoUrl} size={40} />

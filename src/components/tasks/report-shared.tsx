@@ -98,7 +98,7 @@ export function KpiStrip({ items, className }: { items: Kpi[]; className?: strin
           </>
         );
         const cls = cn(
-          "min-w-[118px] shrink-0 snap-start rounded-[12px] border bg-surface px-3 py-2.5 text-left transition-colors lg:min-w-0",
+          "min-w-[118px] shrink-0 snap-start rounded-[10px] border bg-surface px-3 py-2.5 text-left transition-colors lg:min-w-0",
           k.active ? "border-primary ring-2 ring-primary/20" : "border-border",
           k.href && "hover:border-primary/50 hover:bg-primary-soft/40 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none",
         );

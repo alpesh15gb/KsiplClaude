@@ -8,7 +8,7 @@ import type { PersonLite } from "@/lib/services/home";
 /** Avatar + name + designation, tappable into the profile. */
 export function PersonLink({ person, meta, sub }: { person: PersonLite; meta?: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <Link href={`/people/${person.id}`} className="flex min-h-14 items-center gap-3 rounded-[8px] px-4 py-2 hover:bg-subtle">
+    <Link href={`/people/${person.id}`} className="flex min-h-14 items-center gap-3 rounded-[6px] px-4 py-2 hover:bg-subtle">
       <Avatar name={person.name} src={person.photoUrl} size={36} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">{person.name}</div>

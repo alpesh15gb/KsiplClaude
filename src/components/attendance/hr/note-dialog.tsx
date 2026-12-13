@@ -39,7 +39,7 @@ export function NoteDialog({
       <A.Trigger asChild>{trigger}</A.Trigger>
       <A.Portal>
         <A.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <A.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] bg-surface p-6 shadow-xl">
+        <A.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-surface p-6 shadow-xl">
           <A.Title className="text-lg font-semibold">{title}</A.Title>
           <A.Description asChild>
             <div className="mt-2 text-sm text-fg-muted">{description}</div>

@@ -49,7 +49,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         description="Every sign-in and change, newest first. Times are in IST. Entries can't be edited or deleted."
       />
 
-      <details className="mb-4 rounded-[12px] border border-border bg-surface open:pb-2 lg:open:pb-0" open={filtered}>
+      <details className="mb-4 rounded-[10px] border border-border bg-surface shadow-card open:pb-2 lg:open:pb-0" open={filtered}>
         <summary className="flex min-h-12 cursor-pointer items-center justify-between px-4 text-sm font-medium">
           Filters{filtered ? " (on)" : ""}
           <span className="text-xs font-normal text-fg-muted">Tap to {filtered ? "change" : "show"}</span>

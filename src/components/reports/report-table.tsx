@@ -23,7 +23,7 @@ export function ReportTableCard({ table, csvHref, emptyAction }: { table: Report
         <div className="flex items-center gap-3">
           {table.rows.length > 0 && <span className="text-xs text-fg-muted tnum">{table.rows.length.toLocaleString("en-IN")} {table.rows.length === 1 ? "row" : "rows"}</span>}
           {csvHref && table.rows.length > 0 && (
-            <a href={csvHref} className="inline-flex min-h-9 items-center gap-1 rounded-[8px] px-2 text-xs font-medium text-primary hover:bg-primary-soft" aria-label={`Download ${table.title} as CSV`}>
+            <a href={csvHref} className="inline-flex min-h-9 items-center gap-1 rounded-[6px] px-2 text-xs font-medium text-primary hover:bg-primary-soft" aria-label={`Download ${table.title} as CSV`}>
               <Download className="size-3.5" aria-hidden /> CSV
             </a>
           )}
@@ -108,7 +108,7 @@ export function ReportTiles({ tiles }: { tiles: ReportTile[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {tiles.map((t, i) => (
-        <div key={t.label} className={cn("rounded-[12px] border border-border bg-surface p-4", t.tone === "primary" && TILE_TONE.primary, i === 0 && tiles.length % 2 === 1 && "col-span-2 sm:col-span-1")}>
+        <div key={t.label} className={cn("rounded-[10px] border border-border bg-surface shadow-card p-4", t.tone === "primary" && TILE_TONE.primary, i === 0 && tiles.length % 2 === 1 && "col-span-2 sm:col-span-1")}>
           <p className="text-xs text-fg-muted">{t.label}</p>
           <p className={cn("mt-1 text-[22px] leading-7 font-semibold tnum", t.tone && t.tone !== "primary" && TILE_TONE[t.tone])}>{t.value}</p>
           {t.hint && <p className="mt-0.5 text-xs text-fg-muted">{t.hint}</p>}

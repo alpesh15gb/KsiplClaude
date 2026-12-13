@@ -15,7 +15,7 @@ export function DeviceBanner({
   return (
     <div
       role="status"
-      className="mb-4 flex items-start gap-3 rounded-[12px] border border-warning/40 bg-warning-soft px-4 py-3 text-sm"
+      className="mb-4 flex items-start gap-3 rounded-[10px] border border-warning/40 bg-warning-soft px-4 py-3 text-sm"
     >
       <WifiOff className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">

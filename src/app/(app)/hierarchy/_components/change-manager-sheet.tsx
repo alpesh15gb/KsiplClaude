@@ -119,7 +119,7 @@ function ChangeForm({
                 setError(null);
               }}
               className={cn(
-                "min-h-12 rounded-[8px] border px-3 py-2 text-left text-sm",
+                "min-h-12 rounded-[6px] border px-3 py-2 text-left text-sm",
                 lineType === t ? "border-primary bg-primary-soft font-medium text-primary" : "border-border hover:bg-subtle",
               )}
             >
@@ -130,7 +130,7 @@ function ChangeForm({
         </div>
       </fieldset>
 
-      <div className="rounded-[8px] bg-subtle px-3 py-2.5 text-sm">
+      <div className="rounded-[6px] bg-subtle px-3 py-2.5 text-sm">
         <span className="text-fg-muted">Now: </span>
         {current ? (
           <span className="font-medium">
@@ -182,7 +182,7 @@ function ChangeForm({
       </Field>
 
       {scheduled.length > 0 && (
-        <div className="flex gap-2 rounded-[8px] border border-warning/40 bg-warning-soft px-3 py-2.5 text-sm text-warning">
+        <div className="flex gap-2 rounded-[6px] border border-warning/40 bg-warning-soft px-3 py-2.5 text-sm text-warning">
           <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div>
             Already scheduled:{" "}
@@ -197,7 +197,7 @@ function ChangeForm({
       </Field>
 
       {error && (
-        <p role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[6px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {error}
         </p>
       )}

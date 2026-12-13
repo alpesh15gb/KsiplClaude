@@ -15,7 +15,7 @@ export function Segmented({ items, value, label, className }: { items: Segmented
       {items.map((it) => {
         const active = it.key === value;
         const cls = cn(
-          "inline-flex min-h-11 lg:min-h-9 flex-1 items-center justify-center rounded-[8px] px-3 text-sm font-medium whitespace-nowrap transition-colors sm:flex-none",
+          "inline-flex min-h-11 lg:min-h-9 flex-1 items-center justify-center rounded-[6px] px-3 text-sm font-medium whitespace-nowrap transition-colors sm:flex-none",
           active ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
         );
         return it.href ? (

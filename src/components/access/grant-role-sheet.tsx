@@ -132,7 +132,7 @@ function GrantRoleForm({
           </Field>
         )}
         {!allowedRoles.includes("HR_ADMIN") && (
-          <p className="rounded-[8px] bg-subtle p-3 text-xs text-fg-muted">
+          <p className="rounded-[6px] bg-subtle p-3 text-xs text-fg-muted">
             Only the MD can give the MD or HR Admin role.
           </p>
         )}
@@ -165,7 +165,7 @@ function GrantRoleForm({
         {error && (
           <p
             role="alert"
-            className="rounded-[8px] bg-danger-soft p-3 text-sm text-danger"
+            className="rounded-[6px] bg-danger-soft p-3 text-sm text-danger"
           >
             {error}
           </p>

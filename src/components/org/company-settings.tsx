@@ -176,7 +176,7 @@ function WorkingWeekField({
                 <label
                   key={d}
                   className={cn(
-                    "flex h-11 min-w-12 cursor-pointer items-center justify-center rounded-[8px] border px-3 text-sm font-medium select-none",
+                    "flex h-11 min-w-12 cursor-pointer items-center justify-center rounded-[6px] border px-3 text-sm font-medium select-none",
                     on ? "border-primary bg-primary-soft text-primary" : "border-border text-fg-muted",
                     readOnly && "cursor-default opacity-70",
                   )}
@@ -198,7 +198,7 @@ function WorkingWeekField({
                   <label
                     key={n}
                     className={cn(
-                      "flex h-11 cursor-pointer items-center justify-center rounded-[8px] border px-3 text-sm font-medium select-none",
+                      "flex h-11 cursor-pointer items-center justify-center rounded-[6px] border px-3 text-sm font-medium select-none",
                       on ? "border-primary bg-primary-soft text-primary" : "border-border text-fg-muted",
                       readOnly && "cursor-default opacity-70",
                     )}
@@ -231,7 +231,7 @@ function ManagerScopeField({ defaultAll }: { defaultAll: boolean }) {
           <label
             key={o.value}
             className={cn(
-              "flex cursor-pointer gap-3 rounded-[12px] border p-4",
+              "flex cursor-pointer gap-3 rounded-[10px] border p-4",
               o.on ? "border-primary bg-primary-soft" : "border-border hover:bg-subtle/60",
               readOnly && "cursor-default",
             )}

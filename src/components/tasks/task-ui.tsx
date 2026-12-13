@@ -89,7 +89,7 @@ export function Callout({ tone = "info", icon, title, children, action, classNam
   };
   const iconTone = { info: "text-info", warning: "text-warning", danger: "text-danger", success: "text-success", neutral: "text-fg-muted" };
   return (
-    <div className={cn("flex gap-3 rounded-[12px] border px-4 py-3 text-sm", tones[tone], className)}>
+    <div className={cn("flex gap-3 rounded-[10px] border px-4 py-3 text-sm", tones[tone], className)}>
       {icon && <span className={cn("mt-0.5 shrink-0 [&_svg]:size-[18px]", iconTone[tone])}>{icon}</span>}
       <div className="min-w-0 flex-1">
         {title && <div className="font-medium">{title}</div>}

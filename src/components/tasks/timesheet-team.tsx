@@ -203,7 +203,7 @@ export function TeamTimesheets({
                             <Check /> {busy === r.sheetId ? "Approving…" : "Approve"}
                           </Button>
                         ) : r.canApprove ? (
-                          <Link href={open(r)} className="inline-flex h-9 items-center rounded-[8px] px-3 text-sm font-medium text-primary hover:bg-primary-soft">
+                          <Link href={open(r)} className="inline-flex h-9 items-center rounded-[6px] px-3 text-sm font-medium text-primary hover:bg-primary-soft">
                             Review
                           </Link>
                         ) : null}

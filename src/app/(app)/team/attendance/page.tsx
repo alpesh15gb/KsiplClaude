@@ -283,7 +283,7 @@ export default async function TeamAttendancePage({
     body = (
       <div className="flex flex-col gap-4">
         {r.data.locked && (
-          <div className="flex items-center gap-2 rounded-[12px] border border-border bg-info-soft px-4 py-2.5 text-sm text-info">
+          <div className="flex items-center gap-2 rounded-[10px] border border-border bg-info-soft px-4 py-2.5 text-sm text-info">
             <Lock className="size-4 shrink-0" aria-hidden />{" "}
             {fmtMonth(filters.month)} is locked for payroll.{" "}
             {isManage

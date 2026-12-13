@@ -28,7 +28,7 @@ function BalanceTile({ c }: { c: BalanceCard }) {
     <Link
       href={c.eligible ? `/leave/apply?type=${c.leaveTypeId}` : "#"}
       aria-disabled={!c.eligible}
-      className="group flex min-h-[124px] flex-col justify-between rounded-[12px] border border-border bg-surface p-4 transition hover:border-primary/40 hover:shadow-sm aria-disabled:pointer-events-none aria-disabled:opacity-60"
+      className="group flex min-h-[124px] flex-col justify-between rounded-[10px] border border-border bg-surface shadow-card p-4 transition hover:border-primary/40 hover:shadow-sm aria-disabled:pointer-events-none aria-disabled:opacity-60"
     >
       <div className="flex items-center gap-2 text-sm font-medium">
         <TypeDot colour={c.colour} />
@@ -85,7 +85,7 @@ export default async function LeavePage() {
       ) : (
         <>
           {tabs.waiting > 0 && (
-            <Link href="/leave/approvals" className="flex items-center gap-3 rounded-[12px] border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
+            <Link href="/leave/approvals" className="flex items-center gap-3 rounded-[10px] border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
               <Inbox className="size-5 text-warning" aria-hidden />
               <span className="flex-1"><span className="font-semibold">{tabs.waiting} {tabs.waiting === 1 ? "request is" : "requests are"} waiting for you.</span> Your team sees your decision straight away.</span>
               <span className="font-medium text-primary">Review</span>

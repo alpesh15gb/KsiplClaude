@@ -120,7 +120,7 @@ export function SaveBar({ dirty, count, pending, onSave, onReset }: { dirty: boo
   return (
     <div
       className={cn(
-        "sticky bottom-20 z-20 mt-4 flex items-center gap-3 rounded-[12px] border border-border bg-surface/95 px-4 py-3 shadow-lg backdrop-blur transition-all lg:bottom-4",
+        "sticky bottom-20 z-20 mt-4 flex items-center gap-3 rounded-[10px] border border-border bg-surface shadow-card/95 px-4 py-3 shadow-lg backdrop-blur transition-all lg:bottom-4",
         dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
       )}
       aria-hidden={!dirty}

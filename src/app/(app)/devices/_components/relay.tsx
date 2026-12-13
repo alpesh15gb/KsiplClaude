@@ -68,7 +68,7 @@ export function ConnectionModeChoice({ c }: { c: ConnectionView }) {
         {options.map((o) => (
           <label
             key={o.value}
-            className={`flex min-h-11 cursor-pointer gap-3 rounded-[8px] border p-3 text-sm ${mode === o.value ? "border-primary bg-primary-soft" : "border-border"}`}
+            className={`flex min-h-11 cursor-pointer gap-3 rounded-[6px] border p-3 text-sm ${mode === o.value ? "border-primary bg-primary-soft" : "border-border"}`}
           >
             <input
               type="radio"
@@ -142,7 +142,7 @@ export function RelayCard({ c, origin }: { c: ConnectionView; origin: string }) 
     });
 
   return (
-    <div className="mt-4 rounded-[8px] border border-border p-3">
+    <div className="mt-4 rounded-[6px] border border-border p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[13px] font-medium">Relay</p>
@@ -224,7 +224,7 @@ function SecretDialog({ result, origin, onClose }: { result: RelaySecretResult |
       <D.Portal>
         <D.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <D.Content
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[12px] bg-surface p-6 shadow-xl"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[10px] bg-surface p-6 shadow-xl"
           onInteractOutside={(e) => e.preventDefault()}
         >
           <div className="flex items-start justify-between gap-3">
@@ -245,7 +245,7 @@ function SecretDialog({ result, origin, onClose }: { result: RelaySecretResult |
             value={text}
             rows={4}
             aria-label="Relay settings"
-            className="mt-3 w-full resize-none rounded-[8px] border border-border bg-subtle p-3 font-mono text-xs break-all"
+            className="mt-3 w-full resize-none rounded-[6px] border border-border bg-subtle p-3 font-mono text-xs break-all"
             onFocus={(e) => e.currentTarget.select()}
           />
           <Button type="button" variant="secondary" onClick={copy} className="mt-2 w-full sm:w-auto">

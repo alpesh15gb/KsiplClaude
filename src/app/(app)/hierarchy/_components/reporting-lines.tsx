@@ -119,7 +119,7 @@ export function ReportingLines({ data }: { data: ReportingLinesData }) {
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search name, code, designation or manager"
                 aria-label="Search employees"
-                className="h-12 w-full rounded-[8px] border border-border bg-surface pr-3 pl-9 placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none lg:h-10"
+                className="h-12 w-full rounded-[6px] border border-border bg-surface pr-3 pl-9 placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none lg:h-10"
               />
             </div>
             <Select value={dept} onChange={(e) => setDept(e.target.value)} aria-label="Department">

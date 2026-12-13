@@ -69,7 +69,7 @@ export function EditEmployee({
   return (
     <div className="flex flex-col gap-4">
       {exited && (
-        <div className="flex items-start gap-2 rounded-[12px] border border-border bg-subtle p-4 text-sm">
+        <div className="flex items-start gap-2 rounded-[10px] border border-border bg-subtle p-4 text-sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           <span>
             {data.fullName} exited on {d(data.dateOfExit ?? "") ?? "—"}. Their record is read-only.
@@ -434,7 +434,7 @@ function JobCard({ data, actions, disabled }: CardProps) {
               <Textarea id="j-reason" value={v.reason} onChange={(e) => set("reason", e.target.value)} placeholder="e.g. Moving to the Thane site from January" maxLength={300} />
             </Field>
             {changed.length > 0 && (
-              <div className="rounded-[8px] bg-primary-soft px-3 py-2 text-sm">
+              <div className="rounded-[6px] bg-primary-soft px-3 py-2 text-sm">
                 <p className="font-medium text-primary">What changes from {d(v.effectiveFrom) ?? "the effective date"}</p>
                 <ul className="mt-1 list-disc pl-5 text-fg">
                   {changed.includes("branchId") && <li>Branch: {oldBranch?.name ?? "—"} → {newBranch?.name ?? "—"}</li>}
@@ -960,7 +960,7 @@ function StatusCard({ data, actions }: CardProps) {
             onSubmit={() => exit.run(() => actions.exit(data.id, x), (r) => (toast.success(r.message ?? "Saved"), setExitOpen(false)))}
           >
             {hasReports && (
-              <div role="alert" className="rounded-[8px] border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
+              <div role="alert" className="rounded-[6px] border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
                 <p className="font-medium">
                   {data.fullName} still manages {data.directReports.length} {data.directReports.length === 1 ? "person" : "people"}.
                 </p>

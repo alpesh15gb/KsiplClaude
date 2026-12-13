@@ -245,7 +245,7 @@ function ShiftFields({ cur }: { cur: ShiftRow | null }) {
         </FormSection>
       )}
       {night && (
-        <div className="flex gap-2 rounded-[8px] bg-info-soft px-3 py-2 text-sm text-info">
+        <div className="flex gap-2 rounded-[6px] bg-info-soft px-3 py-2 text-sm text-info">
           <Moon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>Night shift: attendance counts on the day the shift starts. A shift starting Tuesday night is Tuesday&apos;s attendance, including the morning out-punch.</span>
         </div>
@@ -289,7 +289,7 @@ function ShiftFields({ cur }: { cur: ShiftRow | null }) {
         </div>
       </fieldset>
 
-      <div className="rounded-[8px] border border-border bg-subtle/60 px-3 py-2.5 text-sm" aria-live="polite">
+      <div className="rounded-[6px] border border-border bg-subtle/60 px-3 py-2.5 text-sm" aria-live="polite">
         <div className="mb-0.5 flex items-center gap-2 font-medium">
           <ShiftDot colour={v.colour} />
           {v.code || "Code"} · {isTime(start) && isTime(end) && start !== end ? formatTimings(start, end) : "Set the timings"}

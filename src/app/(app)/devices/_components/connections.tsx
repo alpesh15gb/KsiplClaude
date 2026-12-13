@@ -134,7 +134,7 @@ function ConnectionCard({ c, origin, onEdit }: { c: ConnectionView; origin: stri
       <ConnectionModeChoice c={c} />
       <RelayCard c={c} origin={origin} />
 
-      <div className="mt-4 rounded-[8px] bg-subtle p-3">
+      <div className="mt-4 rounded-[6px] bg-subtle p-3">
         <p className="text-[13px] font-medium">Webhook link for eBioServer</p>
         <p className="mt-0.5 text-xs text-fg-muted">
           {c.connectionMode === "DIRECT"
@@ -218,7 +218,7 @@ function SecretField({
   if (!replacing && savedAt) {
     return (
       <FormField name={name} label={label} hint={hint}>
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[8px] border border-border px-3 py-2">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border px-3 py-2">
           <span className="text-sm">
             <StatusPill tone="success">Saved</StatusPill> <span className="text-fg-muted">set on {formatDate(savedAt)}</span>
           </span>

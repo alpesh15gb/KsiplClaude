@@ -12,7 +12,7 @@ export function DirectoryList({ rows }: { rows: DirectoryRow[] }) {
   return (
     <>
       {/* Phones and tablets: card list */}
-      <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface lg:hidden">
+      <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface shadow-card lg:hidden">
         {rows.map((r) => (
           <li key={r.id}>
             <Link href={`/people/${r.id}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 hover:bg-subtle active:bg-subtle">
@@ -38,7 +38,7 @@ export function DirectoryList({ rows }: { rows: DirectoryRow[] }) {
       </ul>
 
       {/* Desktop: table */}
-      <div className="hidden overflow-hidden rounded-[12px] border border-border bg-surface lg:block">
+      <div className="hidden overflow-hidden rounded-[10px] border border-border bg-surface shadow-card lg:block">
         <Table>
           <THead>
             <TR className="hover:bg-transparent">

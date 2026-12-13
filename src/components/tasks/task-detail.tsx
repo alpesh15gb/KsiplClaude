@@ -302,7 +302,7 @@ export function TaskDetailView(props: TaskDetailProps) {
               <ul className="flex flex-col gap-2">
                 {t.batch.map((b) => (
                   <li key={b.id}>
-                    <Link href={`/tasks/${b.id}`} className={cn("flex min-h-11 items-center justify-between gap-2 rounded-[8px] px-2 hover:bg-subtle", b.id === t.id && "bg-subtle")}>
+                    <Link href={`/tasks/${b.id}`} className={cn("flex min-h-11 items-center justify-between gap-2 rounded-[6px] px-2 hover:bg-subtle", b.id === t.id && "bg-subtle")}>
                       <span className="flex min-w-0 items-center gap-2 text-sm">
                         <Users className="size-4 shrink-0 text-fg-muted" aria-hidden />
                         <span className="truncate">{b.person?.name ?? "Someone"}</span>

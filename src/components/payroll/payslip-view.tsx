@@ -16,7 +16,7 @@ function Lines({ title, lines, total, totalLabel, negative }: { title: string; l
               {l.label}
               {l.isArrears && <span className="ml-1 text-xs text-fg-muted">(arrears{l.arrearsForMonth ? ` for ${l.arrearsForMonth}` : ""})</span>}
               {l.rate != null && l.rate !== l.amount && !l.isArrears && <span className="block text-xs text-fg-muted">Full month {rupees(l.rate, true)}</span>}
-              {l.carriedForward ? <span className="block text-xs text-[#b45309]">{rupees(l.carriedForward, true)} moves to next month</span> : null}
+              {l.carriedForward ? <span className="block text-xs text-warning">{rupees(l.carriedForward, true)} moves to next month</span> : null}
             </span>
             <span className="shrink-0 tnum">{negative ? "-" : ""}{rupees(l.amount, true)}</span>
           </li>
@@ -37,7 +37,7 @@ export function PayslipView({ data: d, held }: { data: PayslipData; held?: boole
   const a = d.attendance;
   return (
     <article className="overflow-hidden rounded-[16px] border border-border bg-surface" aria-label={`Payslip for ${d.monthLabel}`}>
-      <header className="bg-primary px-4 py-4 text-white sm:px-6">
+      <header className="bg-navy px-4 py-4 text-white sm:px-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{d.header.name}</p>
@@ -53,14 +53,14 @@ export function PayslipView({ data: d, held }: { data: PayslipData; held?: boole
             <p className="text-sm text-fg-muted">{[e.code, e.designation, e.department].filter(Boolean).join(" · ")}</p>
             <p className="text-xs text-fg-muted">{[e.branch ?? e.location, e.state].filter(Boolean).join(", ")}</p>
           </div>
-          <div className="rounded-[12px] border-l-4 border-accent bg-[color-mix(in_srgb,var(--accent-500)_12%,var(--color-surface))] px-4 py-3 sm:min-w-56 sm:text-right">
+          <div className="rounded-[10px] border-l-4 border-accent bg-[color-mix(in_srgb,var(--accent-500)_12%,var(--color-surface))] px-4 py-3 sm:min-w-56 sm:text-right">
             <p className="text-xs text-fg-muted">Net pay{held ? " (payment on hold)" : ""}</p>
             <p className="text-[28px] leading-9 font-semibold tnum">{rupees(d.totals.netPay, true)}</p>
             <p className="text-xs text-fg-muted">{d.totals.netPayInWords}</p>
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-[12px] bg-subtle p-3 text-xs sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-[10px] bg-subtle p-3 text-xs sm:grid-cols-4">
           <div><dt className="text-fg-muted">Paid days</dt><dd className="font-semibold tnum">{a.payableDays} of {a.periodDays}</dd></div>
           <div><dt className="text-fg-muted">Leave without pay</dt><dd className="font-semibold tnum">{a.lopDays}</dd></div>
           {d.payDate && <div><dt className="text-fg-muted">Pay date</dt><dd className="font-semibold">{formatDate(d.payDate)}</dd></div>}

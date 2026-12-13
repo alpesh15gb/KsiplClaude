@@ -1,31 +1,56 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { CalendarCheck, Fingerprint, IndianRupee, ShieldCheck } from "lucide-react";
 import { getContext } from "@/lib/auth/session";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in · HRMS" };
 
+const POINTS = [
+  { icon: Fingerprint, text: "Biometric and phone punches, worked out into attendance for you" },
+  { icon: CalendarCheck, text: "Leave, timesheets and approvals in one inbox" },
+  { icon: IndianRupee, text: "Payroll with PF, ESI, PT and TDS built in" },
+];
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   if (await getContext()) redirect("/");
   const { next } = await searchParams;
   return (
-    <div className="flex min-h-dvh flex-col bg-app lg:flex-row">
-      <div className="hidden flex-1 flex-col justify-between bg-primary p-12 text-white lg:flex">
-        <div className="text-lg font-semibold">HRMS</div>
-        <div>
-          <h1 className="text-3xl leading-tight font-bold">Attendance, work, leave and payroll, in one place.</h1>
-          <p className="mt-3 max-w-md text-white/80/80">
-            Built for Indian businesses. Biometric attendance from eBioServer, PF, ESI and PT ready.
-          </p>
+    <div className="flex min-h-dvh bg-app">
+      {/* Brand panel (large screens) */}
+      <div className="relative hidden w-[46%] max-w-[640px] flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex">
+        <div aria-hidden className="absolute -top-24 -right-24 size-72 rounded-full bg-primary/25 blur-2xl" />
+        <div aria-hidden className="absolute -bottom-32 -left-20 size-80 rounded-full bg-primary/15 blur-3xl" />
+        <div className="relative flex items-center gap-2.5">
+          <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold">HR</span>
+          <span className="text-lg font-semibold">HRMS</span>
         </div>
-        <div className="text-sm text-white/70/70">Asia/Kolkata · ₹ INR</div>
+        <div className="relative">
+          <h1 className="max-w-md text-[34px] leading-[42px] font-bold">Your people, their time and their pay, in one place.</h1>
+          <ul className="mt-8 flex flex-col gap-4">
+            {POINTS.map((p) => (
+              <li key={p.text} className="flex items-center gap-3 text-[15px] text-white/85">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-primary">
+                  <p.icon className="size-[18px]" aria-hidden />
+                </span>
+                {p.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative flex items-center gap-2 text-sm text-white/60">
+          <ShieldCheck className="size-4" aria-hidden /> Made for Indian businesses · Asia/Kolkata · ₹ INR
+        </p>
       </div>
+
+      {/* Form */}
       <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 lg:hidden">
-            <div className="flex size-12 items-center justify-center rounded-[12px] bg-primary text-lg font-bold text-white">HR</div>
+        <div className="w-full max-w-[420px] rounded-[10px] border border-border bg-surface shadow-card p-6 shadow-card sm:p-8">
+          <div className="mb-6 flex items-center gap-2.5 lg:hidden">
+            <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-white">HR</span>
+            <span className="text-lg font-semibold">HRMS</span>
           </div>
-          <h2 className="text-[22px] leading-7 font-semibold">Sign in</h2>
+          <h2 className="text-[24px] leading-8 font-bold">Sign in</h2>
           <p className="mt-1 text-sm text-fg-muted">Use your work email or mobile number.</p>
           <LoginForm next={next} />
         </div>

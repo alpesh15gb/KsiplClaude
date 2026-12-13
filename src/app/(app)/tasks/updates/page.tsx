@@ -46,7 +46,7 @@ export default async function UpdatesPage() {
         [...groups.entries()].map(([label, items]) => (
           <section key={label} aria-label={label} className="flex flex-col gap-2">
             <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</h2>
-            <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface">
+            <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface shadow-card">
               {items.map((n) => {
                 const { Icon, tone } = iconFor(n.kind);
                 const unread = !n.readAt;

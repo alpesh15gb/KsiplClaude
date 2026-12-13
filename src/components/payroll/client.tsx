@@ -122,7 +122,7 @@ export function CsvImportSheet({
         }
       >
         <div className="flex flex-col gap-4">
-          <div className="rounded-[8px] bg-subtle p-3 text-xs text-fg-muted">
+          <div className="rounded-[6px] bg-subtle p-3 text-xs text-fg-muted">
             <p className="font-medium text-fg">Columns, in this order</p>
             <p className="mt-1">{columns}</p>
             <p className="mt-2 font-medium text-fg">Example</p>
@@ -143,7 +143,7 @@ export function CsvImportSheet({
             <Textarea id="csv-text" rows={8} value={csv} onChange={(e) => setCsv(e.target.value)} className="font-mono text-xs" />
           </Field>
           {skipped.length > 0 && (
-            <div className="rounded-[8px] border border-warning/40 bg-warning-soft p-3 text-sm">
+            <div className="rounded-[6px] border border-warning/40 bg-warning-soft p-3 text-sm">
               <p className="font-medium">{skipped.length} {skipped.length === 1 ? "line was" : "lines were"} skipped</p>
               <ul className="mt-1 list-disc pl-5 text-xs">
                 {skipped.slice(0, 12).map((s) => <li key={s}>{s}</li>)}

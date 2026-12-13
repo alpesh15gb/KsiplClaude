@@ -313,7 +313,7 @@ function DaySheet({ person, day, shifts, onClose, onSaved }: { person: RosterPer
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-semibold">Shift for this day</legend>
           {[...options.map((s) => ({ id: s.id, s })), { id: "WO", s: null }].map(({ id, s }) => (
-            <label key={id} className={cn("flex min-h-14 cursor-pointer items-center gap-3 rounded-[8px] border px-3 py-2", value === id ? "border-primary bg-primary-soft" : "border-border hover:bg-subtle")}>
+            <label key={id} className={cn("flex min-h-14 cursor-pointer items-center gap-3 rounded-[6px] border px-3 py-2", value === id ? "border-primary bg-primary-soft" : "border-border hover:bg-subtle")}>
               <input type="radio" name="rosterValue" value={id} checked={value === id} onChange={() => setValue(id)} className="size-5 accent-[var(--primary-600)]" />
               <RosterChip code={s?.code ?? null} colour={s?.colour ?? null} weeklyOff={!s} />
               <span className="min-w-0 flex-1 text-sm">

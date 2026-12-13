@@ -79,16 +79,16 @@ export function ReportFilterBar({
           <div className="flex flex-wrap items-end gap-3">
             {monthNav && (
               <div className="flex items-center gap-1">
-                <Link href={monthNav.prev} aria-label="Previous month" className="flex size-11 items-center justify-center rounded-[8px] border border-border hover:bg-subtle lg:size-10">
+                <Link href={monthNav.prev} aria-label="Previous month" className="flex size-11 items-center justify-center rounded-[6px] border border-border hover:bg-subtle lg:size-10">
                   <ChevronLeft className="size-4" aria-hidden />
                 </Link>
                 <div className="min-w-36 px-1 text-center font-semibold">{monthLabel}</div>
                 {monthNav.next ? (
-                  <Link href={monthNav.next} aria-label="Next month" className="flex size-11 items-center justify-center rounded-[8px] border border-border hover:bg-subtle lg:size-10">
+                  <Link href={monthNav.next} aria-label="Next month" className="flex size-11 items-center justify-center rounded-[6px] border border-border hover:bg-subtle lg:size-10">
                     <ChevronRight className="size-4" aria-hidden />
                   </Link>
                 ) : (
-                  <span className="flex size-11 items-center justify-center rounded-[8px] border border-border text-muted lg:size-10" aria-hidden>
+                  <span className="flex size-11 items-center justify-center rounded-[6px] border border-border text-muted lg:size-10" aria-hidden>
                     <ChevronRight className="size-4" />
                   </span>
                 )}
@@ -102,7 +102,7 @@ export function ReportFilterBar({
         )}
 
         {(selects.length > 0 || def.statuses) && (
-          <details className="group rounded-[8px] border border-border" open={activeCount > 0 || undefined}>
+          <details className="group rounded-[6px] border border-border" open={activeCount > 0 || undefined}>
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden">
               <SlidersHorizontal className="size-4 text-fg-muted" aria-hidden />
               More filters

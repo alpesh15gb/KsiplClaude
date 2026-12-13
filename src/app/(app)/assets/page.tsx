@@ -36,7 +36,7 @@ function StockTile({ c, active }: { c: StockCard; active: boolean }) {
     <Link
       href={active ? "/assets" : `/assets?category=${c.categoryId}`}
       aria-current={active ? "true" : undefined}
-      className="group flex flex-col gap-3 rounded-[12px] border border-border bg-surface p-4 transition hover:border-primary/40 hover:shadow-sm aria-[current=true]:border-primary aria-[current=true]:ring-2 aria-[current=true]:ring-primary/15"
+      className="group flex flex-col gap-3 rounded-[10px] border border-border bg-surface shadow-card p-4 transition hover:border-primary/40 hover:shadow-sm aria-[current=true]:border-primary aria-[current=true]:ring-2 aria-[current=true]:ring-primary/15"
     >
       <div className="flex items-center gap-3">
         <CategoryBadge icon={c.icon} size={36} />
@@ -86,7 +86,7 @@ async function RegisterView({ ctx, sp }: { ctx: AppContext; sp: SP }) {
       <AssetsSubNav items={tabs.items} active="/assets" />
 
       {tabs.manage && tabs.counts.ready > 0 && (
-        <Link href="/assets/requests" className="flex items-center gap-3 rounded-[12px] border border-info/30 bg-info-soft px-4 py-3 text-sm">
+        <Link href="/assets/requests" className="flex items-center gap-3 rounded-[10px] border border-info/30 bg-info-soft px-4 py-3 text-sm">
           <Inbox className="size-5 shrink-0 text-info" aria-hidden />
           <span className="flex-1">
             <span className="font-semibold">{tabs.counts.ready} approved {tabs.counts.ready === 1 ? "request is" : "requests are"} waiting for an asset.</span> Issue from stock in two taps.

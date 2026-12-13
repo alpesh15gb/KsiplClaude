@@ -31,12 +31,12 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-center justify-between gap-2">
         {tabs.hr ? (
           <div className="inline-flex rounded-[10px] border border-border bg-subtle p-1 text-sm">
-            {ctx.actor.employeeId && <Link href={link({ view: "mine" })} className={cn("rounded-[8px] px-3 py-1.5", view === "mine" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>My holidays</Link>}
-            <Link href={link({ view: "calendars" })} className={cn("rounded-[8px] px-3 py-1.5", view === "calendars" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>State calendars</Link>
+            {ctx.actor.employeeId && <Link href={link({ view: "mine" })} className={cn("rounded-[6px] px-3 py-1.5", view === "mine" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>My holidays</Link>}
+            <Link href={link({ view: "calendars" })} className={cn("rounded-[6px] px-3 py-1.5", view === "calendars" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>State calendars</Link>
           </div>
         ) : <span />}
         <div className="inline-flex rounded-[10px] border border-border bg-subtle p-1 text-sm" aria-label="Year">
-          {years.map((y) => <Link key={y} href={link({ year: y })} className={cn("rounded-[8px] px-3 py-1.5 tnum", y === year ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>{y}</Link>)}
+          {years.map((y) => <Link key={y} href={link({ year: y })} className={cn("rounded-[6px] px-3 py-1.5 tnum", y === year ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>{y}</Link>)}
         </div>
       </div>
       {view === "mine" ? <Mine year={year} /> : <Calendars year={year} />}
@@ -68,7 +68,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
     return (
       <>
         {(missing.length > 0 || gaps.branchesOnDraftOnly.length > 0) && (
-          <div className="flex items-start gap-3 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-warning">
+          <div className="flex items-start gap-3 rounded-[10px] bg-warning-soft px-4 py-3 text-sm text-warning">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <div>
               {missing.length > 0 && <p>{missing.length} {missing.length === 1 ? "state has" : "states have"} branches but no {year} calendar: {missing.map((m) => `${m.stateName} (${m.employees} people)`).join(", ")}.</p>}

@@ -96,7 +96,7 @@ export function Figure({ label, value, hint, tone }: { label: string; value: Rea
   return (
     <div
       className={cn(
-        "rounded-[12px] border border-border bg-surface p-4",
+        "rounded-[10px] border border-border bg-surface shadow-card p-4",
         tone === "accent" && "border-transparent bg-[color-mix(in_srgb,var(--accent-500)_14%,var(--color-surface))]",
         tone === "primary" && "border-transparent bg-primary-soft",
       )}

@@ -46,7 +46,7 @@ export function ApprovalList({ items, hrView }: { items: ApprovalItem[]; hrView:
   return (
     <div className="flex flex-col gap-3">
       {bulkable.length > 1 && (
-        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-border bg-surface px-4 py-2.5">
+        <div className="flex items-center justify-between gap-3 rounded-[10px] border border-border bg-surface shadow-card px-4 py-2.5">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={sel.length === bulkable.length} onChange={(e) => setSel(e.target.checked ? bulkable.map((b) => b.approvalId!) : [])} />
             {sel.length ? `${sel.length} selected` : "Select all"}
@@ -101,7 +101,7 @@ export function ApprovalList({ items, hrView }: { items: ApprovalItem[]; hrView:
                 <p className="mt-1 text-xs text-fg-muted">Asked {ago(i.appliedOn)}{i.step ? ` · ${i.step}` : ""}{!i.mineToDecide && hrView ? " · with their manager" : ""}</p>
               </div>
               {i.kind === "leave" && (
-                <Link href={`/leave/requests/${i.id}`} aria-label="Open request" className="hidden rounded-[8px] p-2 text-fg-muted hover:bg-subtle sm:block"><ChevronRight className="size-5" /></Link>
+                <Link href={`/leave/requests/${i.id}`} aria-label="Open request" className="hidden rounded-[6px] p-2 text-fg-muted hover:bg-subtle sm:block"><ChevronRight className="size-5" /></Link>
               )}
             </div>
             {canAct && (

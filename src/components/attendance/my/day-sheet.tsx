@@ -70,7 +70,7 @@ export function DaySheet({ date, employeeId, isSelf, today, windowDays, reloadKe
 function Loading() {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading the day">
-      <Skeleton className="h-20 w-full rounded-[12px]" />
+      <Skeleton className="h-20 w-full rounded-[10px]" />
       <div className="grid grid-cols-3 gap-3">
         {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-12" />)}
       </div>
@@ -103,7 +103,7 @@ function Body({ d, today }: { d: DayDetail; today: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3 rounded-[12px] border border-border bg-subtle/50 p-3.5">
+      <div className="flex items-start gap-3 rounded-[10px] border border-border bg-subtle/50 p-3.5">
         {waiting ? (
           <span className="inline-flex h-7 min-w-9 items-center justify-center rounded-md border border-dashed border-primary/50 px-2 text-xs font-semibold text-primary">–</span>
         ) : (

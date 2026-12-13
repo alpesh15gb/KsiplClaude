@@ -40,7 +40,7 @@ export function EmployeePicker({
 
   if (selected && !open) {
     return (
-      <div className={cn("flex min-h-12 items-center gap-3 rounded-[8px] border border-border bg-surface px-3 py-2 lg:min-h-10", invalid && "border-danger")}>
+      <div className={cn("flex min-h-12 items-center gap-3 rounded-[6px] border border-border bg-surface px-3 py-2 lg:min-h-10", invalid && "border-danger")}>
         <Avatar name={selected.name} size={32} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{selected.name}</div>
@@ -107,7 +107,7 @@ export function EmployeePicker({
         />
       </div>
       {open && (
-        <ul role="listbox" className="max-h-72 overflow-y-auto rounded-[8px] border border-border bg-surface py-1 shadow-sm">
+        <ul role="listbox" className="max-h-72 overflow-y-auto rounded-[6px] border border-border bg-surface py-1 shadow-sm">
           {noneLabel !== undefined && (
             <li>
               <button type="button" className="flex min-h-11 w-full items-center px-3 text-left text-sm text-fg-muted hover:bg-subtle" onClick={() => pick("")}>

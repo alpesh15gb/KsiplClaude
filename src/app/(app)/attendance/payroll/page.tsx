@@ -192,7 +192,7 @@ function PeriodStatus({ status, lockedAt, reopenedAt }: { status: "OPEN" | "LOCK
 function StatusBanner({ st, people }: { st: PeriodState; people: number }) {
   if (st.status === "LOCKED") {
     return (
-      <div className="mb-4 flex items-start gap-3 rounded-[12px] border border-success/30 bg-success-soft px-4 py-3 text-sm">
+      <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-success/30 bg-success-soft px-4 py-3 text-sm">
         <Lock className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
         <p>
           <span className="font-medium text-fg">Locked for payroll</span>
@@ -203,7 +203,7 @@ function StatusBanner({ st, people }: { st: PeriodState; people: number }) {
   }
   if (st.status === "REOPENED") {
     return (
-      <div className="mb-4 flex items-start gap-3 rounded-[12px] border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
+      <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
         <LockOpen className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <p>
           <span className="font-medium text-fg">Reopened on {fmtIstDateTime(st.reopenedAt)}</span>

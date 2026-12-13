@@ -111,9 +111,9 @@ export function SalaryForm({
           <Field label="Note" htmlFor={`${formId}-r`} hint="The MD sees this with the request" error={errs.reason}>
             <Textarea id={`${formId}-r`} rows={2} value={v.reason} onChange={(e) => set("reason", e.target.value)} />
           </Field>
-          {perr && <p className="text-sm text-[#b91c1c]">{perr}</p>}
+          {perr && <p className="text-sm text-danger">{perr}</p>}
           {shown && (
-            <div className="rounded-[12px] bg-primary-soft p-3 text-sm">
+            <div className="rounded-[10px] bg-primary-soft p-3 text-sm">
               {shown.changePct != null && (
                 <p className="mb-2 font-medium">
                   {shown.changePct >= 0 ? "Up" : "Down"} {Math.abs(shown.changePct).toFixed(1)}% on {r(shown.previousGross ?? 0)} gross a month
@@ -128,7 +128,7 @@ export function SalaryForm({
                 <li className="flex justify-between py-1.5 font-semibold text-primary"><span>Take-home, about</span><span className="tnum">{r(shown.split.estimatedNet)}</span></li>
               </ul>
               {shown.arrearsFrom && <p className="mt-2 text-xs">Months already paid get arrears in the next payroll.</p>}
-              {shown.split.warnings.map((w) => <p key={w} className="mt-1 text-xs text-[#b45309]">{w}</p>)}
+              {shown.split.warnings.map((w) => <p key={w} className="mt-1 text-xs text-warning">{w}</p>)}
             </div>
           )}
         </form>

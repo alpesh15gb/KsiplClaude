@@ -75,7 +75,7 @@ function ConditionPicker({ value, onChange, name = "condition" }: { value: Asset
             name={name}
             onClick={() => onChange(c)}
             className={cn(
-              "flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] border px-3 text-sm font-medium transition-colors",
+              "flex min-h-11 items-center justify-center gap-1.5 rounded-[6px] border px-3 text-sm font-medium transition-colors",
               on ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-fg hover:bg-subtle",
             )}
           >
@@ -201,7 +201,7 @@ export function AssetForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 pb-24 lg:pb-0">
-      <section className="grid gap-4 rounded-[12px] border border-border bg-surface p-4 sm:grid-cols-2 sm:p-6">
+      <section className="grid gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-2 sm:p-6">
         <h2 className="text-[15px] font-semibold sm:col-span-2">What it is</h2>
         <Field label="Category" htmlFor="categoryId" required error={e.categoryId}>
           <Select id="categoryId" value={v.categoryId} onChange={(x) => set("categoryId", x.target.value)} aria-invalid={!!e.categoryId}>
@@ -228,7 +228,7 @@ export function AssetForm({
         </Field>
       </section>
 
-      <section className="grid gap-4 rounded-[12px] border border-border bg-surface p-4 sm:grid-cols-3 sm:p-6">
+      <section className="grid gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-3 sm:p-6">
         <h2 className="text-[15px] font-semibold sm:col-span-3">Purchase</h2>
         <Field label="Purchase date" htmlFor="purchaseDate" error={e.purchaseDate}>
           <Input id="purchaseDate" type="date" value={v.purchaseDate} onChange={(x) => set("purchaseDate", x.target.value)} />
@@ -241,7 +241,7 @@ export function AssetForm({
         </Field>
       </section>
 
-      <section className="grid gap-4 rounded-[12px] border border-border bg-surface p-4 sm:grid-cols-2 sm:p-6">
+      <section className="grid gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-2 sm:p-6">
         <h2 className="text-[15px] font-semibold sm:col-span-2">Where and how it is</h2>
         <Field label="Location" htmlFor="branchId" error={e.branchId}>
           <Select id="branchId" value={v.branchId} onChange={(x) => set("branchId", x.target.value)}>
@@ -298,7 +298,7 @@ function PersonSearch({ value, onChange }: { value: Person | null; onChange: (p:
 
   if (value) {
     return (
-      <div className="flex items-center gap-3 rounded-[8px] border border-primary/40 bg-primary-soft/40 px-3 py-2">
+      <div className="flex items-center gap-3 rounded-[6px] border border-primary/40 bg-primary-soft/40 px-3 py-2">
         <Avatar name={value.name} size={36} />
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{value.name}</div>
@@ -315,7 +315,7 @@ function PersonSearch({ value, onChange }: { value: Person | null; onChange: (p:
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" aria-hidden />
         <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or employee ID" className="pl-9" />
       </label>
-      <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-[8px] border border-border" aria-busy={loading}>
+      <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-[6px] border border-border" aria-busy={loading}>
         {list.length === 0 ? (
           <li className="px-3 py-4 text-center text-sm text-fg-muted">{loading ? "Looking…" : "No one matches. Try part of the name."}</li>
         ) : (
@@ -641,7 +641,7 @@ export function RequestForm({
                 onClick={() => setCategoryId(c.id)}
                 disabled={!!c.open}
                 className={cn(
-                  "flex min-h-[92px] flex-col items-start gap-2 rounded-[12px] border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-55",
+                  "flex min-h-[92px] flex-col items-start gap-2 rounded-[10px] border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-55",
                   on ? "border-primary bg-primary-soft/60 ring-2 ring-primary/20" : "border-border bg-surface hover:border-primary/40",
                 )}
               >
@@ -857,7 +857,7 @@ export function CategorySheet({ id, initial, trigger, locked }: { id?: string; i
             <span className="text-[13px] font-medium">Icon</span>
             <div className="flex flex-wrap gap-2">
               {ICON_CHOICES.map((ic) => (
-                <button key={ic} type="button" aria-label={ic} aria-pressed={v.icon === ic} onClick={() => set("icon", ic)} className={cn("rounded-[12px] p-0.5", v.icon === ic ? "ring-2 ring-primary" : "")}>
+                <button key={ic} type="button" aria-label={ic} aria-pressed={v.icon === ic} onClick={() => set("icon", ic)} className={cn("rounded-[10px] p-0.5", v.icon === ic ? "ring-2 ring-primary" : "")}>
                   <CategoryBadge icon={ic} size={40} tone={v.icon === ic ? "primary" : "muted"} />
                 </button>
               ))}

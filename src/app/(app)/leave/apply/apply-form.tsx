@@ -28,7 +28,7 @@ function Choice({ options, value, onChange, label }: { options: { key: string; l
           role="radio"
           aria-checked={o.key === value}
           onClick={() => onChange(o.key)}
-          className={cn("min-h-10 flex-1 rounded-[8px] px-3 text-sm font-medium whitespace-nowrap sm:flex-none", o.key === value ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg")}
+          className={cn("min-h-10 flex-1 rounded-[6px] px-3 text-sm font-medium whitespace-nowrap sm:flex-none", o.key === value ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg")}
         >
           {o.label}
         </button>
@@ -224,7 +224,7 @@ export function ApplyForm({
                       <li
                         key={l.date}
                         title={l.isOff ? l.offLabel : l.isSandwich ? "Counted: sandwiched between leave days" : undefined}
-                        className={cn("flex min-w-[52px] flex-col items-center rounded-[8px] border px-2 py-1 text-[11px] leading-4", l.countedDays > 0 ? "border-transparent text-white" : "border-dashed border-border text-fg-muted")}
+                        className={cn("flex min-w-[52px] flex-col items-center rounded-[6px] border px-2 py-1 text-[11px] leading-4", l.countedDays > 0 ? "border-transparent text-white" : "border-dashed border-border text-fg-muted")}
                         style={l.countedDays > 0 ? { background: preview.type.colour } : undefined}
                       >
                         <span className="font-medium">{fmtWeekday(l.date).slice(0, 3)}</span>

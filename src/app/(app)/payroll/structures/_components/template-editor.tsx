@@ -103,7 +103,7 @@ export function TemplateEditor({
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 text-sm font-medium">Parts of pay</legend>
             {lines.map((l, i) => (
-              <div key={i} className="rounded-[12px] border border-border p-3">
+              <div key={i} className="rounded-[10px] border border-border p-3">
                 <div className="flex items-center gap-2">
                   <Select aria-label="Part" value={l.componentCode} onChange={(e) => set(i, { componentCode: e.target.value })} className="flex-1">
                     {components.filter((c) => c.code === l.componentCode || !used.has(c.code)).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
@@ -129,7 +129,7 @@ export function TemplateEditor({
                 )}
               </div>
             ))}
-            {errs.lines && <p className="text-sm text-[#b91c1c]">{errs.lines[0]}</p>}
+            {errs.lines && <p className="text-sm text-danger">{errs.lines[0]}</p>}
             <Button
               type="button"
               variant="secondary"
@@ -145,11 +145,11 @@ export function TemplateEditor({
             </Button>
           </fieldset>
 
-          <div className="rounded-[12px] bg-primary-soft p-3">
+          <div className="rounded-[10px] bg-primary-soft p-3">
             <Field label="Try it with an annual CTC of" htmlFor={`${formId}-c`}>
               <Input id={`${formId}-c`} type="number" inputMode="numeric" value={ctc} onChange={(e) => setCtc(e.target.value)} />
             </Field>
-            {previewErr && <p className="mt-2 text-sm text-[#b91c1c]">{previewErr}</p>}
+            {previewErr && <p className="mt-2 text-sm text-danger">{previewErr}</p>}
             {preview && (
               <div className="mt-3 text-sm">
                 <ul className="divide-y divide-[color-mix(in_srgb,var(--color-primary)_15%,transparent)]">
@@ -161,7 +161,7 @@ export function TemplateEditor({
                   <li className="flex justify-between py-1.5 font-semibold text-primary"><span>Take-home, about</span><span className="tnum">{r(preview.estimatedNet)}</span></li>
                 </ul>
                 <p className="mt-2 text-xs text-fg-muted">Wages for PF and gratuity are {preview.wagesPct.toFixed(0)}% of pay{preview.addback ? `; ${r(preview.addback)} of allowances is added back under the labour codes` : ""}.</p>
-                {preview.warnings.map((w) => <p key={w} className="mt-1 text-xs text-[#b45309]">{w}</p>)}
+                {preview.warnings.map((w) => <p key={w} className="mt-1 text-xs text-warning">{w}</p>)}
               </div>
             )}
           </div>

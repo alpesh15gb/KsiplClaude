@@ -47,7 +47,7 @@ export function SecretDialog({
         <D.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <D.Content
           onInteractOutside={(e) => e.preventDefault()}
-          className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] bg-surface p-6 shadow-xl"
+          className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-surface p-6 shadow-xl"
         >
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">

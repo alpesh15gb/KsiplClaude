@@ -322,7 +322,7 @@ function AddMember({ projectId, onDone }: { projectId: string; onDone: () => voi
   const [today] = React.useState(() => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10));
   return (
     <FormProvider value={{ errors, pending, readOnly: false }}>
-      <form onSubmit={onSubmit} noValidate className="mb-3 rounded-[12px] border border-border bg-subtle/40 p-3">
+      <form onSubmit={onSubmit} noValidate className="mb-3 rounded-[10px] border border-border bg-subtle/40 p-3">
         <FormSection title="Add to team">
           <FormField name="employeeId" label="Employee" required>
             <EmployeePicker name="employeeId" id="member-picker" />

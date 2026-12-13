@@ -359,7 +359,7 @@ export function MarkForm({
       {formError && (
         <p
           role="alert"
-          className="rounded-[8px] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
+          className="rounded-[6px] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
         >
           {formError}
         </p>

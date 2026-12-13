@@ -109,7 +109,7 @@ export function FilterBar({
           <ChevronLeft />
         </Button>
         {isToday ? (
-          <label className="relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-[8px] px-2 text-sm font-medium hover:bg-subtle lg:h-9 lg:min-w-40 lg:flex-none">
+          <label className="relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-[6px] px-2 text-sm font-medium hover:bg-subtle lg:h-9 lg:min-w-40 lg:flex-none">
             <span className="tnum">
               {filters.date === today
                 ? `Today, ${fmtDate(filters.date, { year: false })}`
@@ -129,7 +129,7 @@ export function FilterBar({
             />
           </label>
         ) : (
-          <label className="relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-[8px] px-2 text-sm font-medium hover:bg-subtle lg:h-9 lg:min-w-40 lg:flex-none">
+          <label className="relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-[6px] px-2 text-sm font-medium hover:bg-subtle lg:h-9 lg:min-w-40 lg:flex-none">
             <span className="tnum">{fmtMonth(filters.month)}</span>
             <input
               type="month"

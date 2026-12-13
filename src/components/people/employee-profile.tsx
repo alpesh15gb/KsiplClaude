@@ -18,7 +18,7 @@ type RevealAction = (employeeId: string, input: { field: "pan" | "bank"; reason?
 
 function AskHr({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-4 flex items-start gap-2 rounded-[8px] bg-subtle px-3 py-2 text-xs text-fg-muted">
+    <p className="mt-4 flex items-start gap-2 rounded-[6px] bg-subtle px-3 py-2 text-xs text-fg-muted">
       <MessageSquareText className="mt-px size-3.5 shrink-0" aria-hidden />
       <span>{children}</span>
     </p>
@@ -51,9 +51,14 @@ export function EmployeeProfile({
   const firstName = p.preferredName ?? p.fullName.split(" ")[0];
 
   const header = (
-    <div className="mb-4 flex flex-col gap-4 rounded-[12px] border border-border bg-surface p-4 sm:flex-row sm:items-start lg:mb-6 lg:p-6">
-      <Avatar name={p.fullName} src={p.photoUrl} size={72} />
-      <div className="min-w-0 flex-1">
+    <div className="mb-4 overflow-hidden rounded-[10px] border border-border bg-surface shadow-card lg:mb-6">
+      {/* Navy cover band with a soft orange glow; the avatar overlaps it. */}
+      <div aria-hidden className="relative h-20 bg-navy lg:h-24">
+        <div className="absolute -top-10 right-10 size-40 rounded-full bg-primary/30 blur-2xl" />
+      </div>
+      <div className="flex flex-col gap-4 px-4 pb-4 sm:flex-row sm:items-start lg:px-6 lg:pb-6">
+      <Avatar name={p.fullName} src={p.photoUrl} size={88} className="-mt-11 ring-4 ring-surface" />
+      <div className="min-w-0 flex-1 sm:pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-[20px] leading-7 font-semibold lg:text-[22px]">{p.fullName}</h1>
           <EmployeeStatusPill status={p.status} />
@@ -120,6 +125,7 @@ export function EmployeeProfile({
             <Network /> View in org chart
           </Link>
         </Button>
+      </div>
       </div>
     </div>
   );

@@ -86,7 +86,7 @@ export function EditSheet({
 }
 
 export function ListCard({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface", className)}>{children}</div>;
+  return <div className={cn("divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface shadow-card", className)}>{children}</div>;
 }
 
 export function ArchivedPill({ active }: { active: boolean }) {

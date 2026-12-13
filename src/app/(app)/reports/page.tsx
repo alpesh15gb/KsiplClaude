@@ -53,7 +53,7 @@ export default async function ReportsPage() {
                       <Link
                         key={r.key}
                         href={`/reports/${r.key}`}
-                        className="group flex items-start gap-3 rounded-[12px] border border-border bg-surface p-4 transition-colors hover:border-primary/50 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
+                        className="group flex items-start gap-3 rounded-[10px] border border-border bg-surface shadow-card p-4 transition-colors hover:border-primary/50 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
                       >
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary">
                           <Icon className="size-5" aria-hidden />
@@ -70,7 +70,7 @@ export default async function ReportsPage() {
                   {closed.map(({ def, reason }) => {
                     const Icon = ICONS[def.icon];
                     return (
-                      <div key={def.key} className="flex items-start gap-3 rounded-[12px] border border-dashed border-border p-4" aria-disabled="true">
+                      <div key={def.key} className="flex items-start gap-3 rounded-[10px] border border-dashed border-border p-4" aria-disabled="true">
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-subtle text-muted">
                           <Icon className="size-5" aria-hidden />
                         </span>

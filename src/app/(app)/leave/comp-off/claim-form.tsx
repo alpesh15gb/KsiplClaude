@@ -39,7 +39,7 @@ export function ClaimForm({ today }: { today: string }) {
           <span className="text-sm font-medium">How long</span>
           <div className="inline-flex rounded-[10px] border border-border bg-subtle p-1" role="radiogroup" aria-label="How long">
             {(["FULL", "HALF"] as const).map((p) => (
-              <button key={p} type="button" role="radio" aria-checked={portion === p} onClick={() => setPortion(p)} className={cn("min-h-10 flex-1 rounded-[8px] px-3 text-sm font-medium", portion === p ? "bg-surface shadow-sm" : "text-fg-muted")}>
+              <button key={p} type="button" role="radio" aria-checked={portion === p} onClick={() => setPortion(p)} className={cn("min-h-10 flex-1 rounded-[6px] px-3 text-sm font-medium", portion === p ? "bg-surface shadow-sm" : "text-fg-muted")}>
                 {p === "FULL" ? "Full day" : "Half day"}
               </button>
             ))}

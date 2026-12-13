@@ -186,7 +186,7 @@ export function HolidaysCard({ holidays }: { holidays: HomeModuleData["holidays"
         <Divided className="pt-2">
           {holidays.next.map((h) => (
             <div key={h.id} className="flex min-h-12 items-center gap-3 px-4 py-2">
-              <div className="flex size-10 shrink-0 flex-col items-center justify-center rounded-[8px] bg-primary-soft text-primary">
+              <div className="flex size-10 shrink-0 flex-col items-center justify-center rounded-[6px] bg-primary-soft text-primary">
                 <span className="text-[10px] leading-3 font-medium uppercase">{MONTHS[Number(h.date.slice(5, 7)) - 1]}</span>
                 <span className="tnum text-sm leading-4 font-semibold">{Number(h.date.slice(8, 10))}</span>
               </div>
@@ -271,7 +271,7 @@ export function MyTasksCard({ tasks }: { tasks: NonNullable<HomeModuleData["myTa
           <ul className="space-y-1">
             {tasks.top.map((t) => (
               <li key={t.id}>
-                <Link href={`/tasks/${t.id}`} className="flex min-h-10 items-center gap-2 rounded-[8px] text-sm hover:text-primary">
+                <Link href={`/tasks/${t.id}`} className="flex min-h-10 items-center gap-2 rounded-[6px] text-sm hover:text-primary">
                   <ListChecks className="size-4 shrink-0 text-primary" aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{t.title}</span>
                   {t.overdue && <span className="shrink-0 text-xs text-danger">Overdue</span>}

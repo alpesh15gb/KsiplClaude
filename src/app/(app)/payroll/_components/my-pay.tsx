@@ -72,7 +72,7 @@ export function MyPay({ slips, showTax = true }: { slips: PayslipListItem[]; sho
           </ul>
         </Card>
         {showTax && (
-          <Link href="/payroll/tax" className="group rounded-[12px] border border-border bg-surface p-4 hover:border-primary/40 hover:bg-primary-soft">
+          <Link href="/payroll/tax" className="group rounded-[10px] border border-border bg-surface shadow-card p-4 hover:border-primary/40 hover:bg-primary-soft">
             <Landmark className="size-5 text-primary" aria-hidden />
             <p className="mt-2 text-sm font-semibold group-hover:text-primary">Income tax</p>
             <p className="mt-0.5 text-xs text-fg-muted">Pick your tax regime, declare investments and see how much TDS is left this year.</p>

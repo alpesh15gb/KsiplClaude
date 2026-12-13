@@ -173,7 +173,7 @@ export function TaskUploadButtons({
   }
 
   const btn = cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] border border-dashed border-border bg-surface px-3.5 text-sm font-medium text-fg transition-colors hover:border-primary hover:text-primary lg:min-h-10",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] border border-dashed border-border bg-surface px-3.5 text-sm font-medium text-fg transition-colors hover:border-primary hover:text-primary lg:min-h-10",
     busy && "pointer-events-none opacity-60",
   );
   return (

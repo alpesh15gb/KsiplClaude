@@ -96,7 +96,7 @@ export function MusterGrid({
                     >
                       <div
                         className={cn(
-                          "mx-auto flex w-9 flex-col items-center rounded-[8px] py-0.5",
+                          "mx-auto flex w-9 flex-col items-center rounded-[6px] py-0.5",
                           isToday &&
                             "bg-primary text-white",
                         )}

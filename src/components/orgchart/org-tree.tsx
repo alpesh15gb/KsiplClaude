@@ -164,7 +164,7 @@ export function OrgTree({
       </div>
       <div
         ref={scroller}
-        className="h-[calc(100dvh-16rem)] min-h-[420px] cursor-grab overflow-auto rounded-[12px] border border-border bg-app active:cursor-grabbing"
+        className="h-[calc(100dvh-16rem)] min-h-[420px] cursor-grab overflow-auto rounded-[10px] border border-border bg-app active:cursor-grabbing"
         onPointerDown={(e) => {
           if (e.pointerType !== "mouse" || e.button !== 0) return;
           if ((e.target as HTMLElement).closest("a,button,input")) return;
@@ -217,7 +217,7 @@ function TreeItem({ node }: { node: OrgNode }) {
       <div
         data-node-id={node.id}
         className={cn(
-          "relative w-56 rounded-[12px] border bg-surface p-3 text-left shadow-sm transition-colors",
+          "relative w-56 rounded-[10px] border bg-surface p-3 text-left shadow-sm transition-colors",
           focused ? "border-primary bg-primary-soft ring-2 ring-primary" : onPath ? "border-primary" : "border-border",
         )}
       >

@@ -146,7 +146,7 @@ export function MyTasks({
           </Card>
         ) : (
           <>
-            <div className="flex flex-col gap-2 rounded-[12px] border border-accent/40 bg-[color-mix(in_srgb,var(--accent-500)_10%,transparent)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 rounded-[10px] border border-accent/40 bg-[color-mix(in_srgb,var(--accent-500)_10%,transparent)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-center gap-2 text-sm">
                 <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
                 {lists.new.length === 1 ? "1 task was" : `${lists.new.length} tasks were`} assigned to you. They stay here until you open them.
@@ -296,7 +296,7 @@ function TaskRow({ t, now, busy, timesheetsOn, onQuick, onDone, onBlock }: { t: 
   };
 
   return (
-    <li className={cn("relative overflow-hidden rounded-[12px] border bg-surface transition-shadow hover:shadow-sm", overdue ? "border-danger/30" : "border-border", t.isNew && "ring-1 ring-accent/40")}>
+    <li className={cn("relative overflow-hidden rounded-[10px] border bg-surface transition-shadow hover:shadow-sm", overdue ? "border-danger/30" : "border-border", t.isNew && "ring-1 ring-accent/40")}>
       {overdue && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-danger" />}
       <div className="flex gap-3 py-3.5 pr-3 pl-4 sm:pr-4 sm:pl-5">
         <div className="pt-0.5">

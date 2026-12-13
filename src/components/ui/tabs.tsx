@@ -19,7 +19,7 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
   return (
     <T.Trigger
       className={cn(
-        "-mb-px h-11 shrink-0 border-b-2 border-transparent px-3 text-sm font-medium text-fg-muted hover:text-fg data-[state=active]:border-primary data-[state=active]:text-primary",
+        "-mb-px h-11 shrink-0 border-b-2 border-transparent px-3.5 text-sm font-medium text-fg-muted hover:text-fg data-[state=active]:border-primary data-[state=active]:font-semibold data-[state=active]:text-primary",
         className,
       )}
       {...props}

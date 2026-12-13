@@ -19,7 +19,7 @@ export default async function MePage() {
     return (
       <div>
         <PageHeader title="My profile" />
-        <div className="flex flex-col items-center gap-3 rounded-[12px] border border-border bg-surface px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-[10px] border border-border bg-surface shadow-card px-6 py-12 text-center">
           <UserRound className="size-10 text-muted" strokeWidth={1.5} aria-hidden />
           <h2 className="text-base font-semibold">Hi {ctx.user.name}, you don&apos;t have an employee profile here</h2>
           <p className="max-w-md text-sm text-fg-muted">

@@ -8,7 +8,7 @@ export function MonthSwitcher({ month, basePath, max, className }: { month: stri
   const prev = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
   const nextOk = !max || next <= max;
-  const btn = "inline-flex size-11 items-center justify-center rounded-[8px] text-fg-muted hover:bg-subtle hover:text-fg lg:size-9";
+  const btn = "inline-flex size-11 items-center justify-center rounded-[6px] text-fg-muted hover:bg-subtle hover:text-fg lg:size-9";
   return (
     <div className={cn("inline-flex items-center rounded-[10px] border border-border bg-surface p-0.5", className)}>
       <Link href={`${basePath}?month=${prev}`} className={btn} aria-label={`Previous month, ${fmtMonth(prev)}`} scroll={false}>

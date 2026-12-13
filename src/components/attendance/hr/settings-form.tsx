@@ -80,7 +80,7 @@ export function AttendanceSettingsForm({ initial }: { initial: Omit<AttendanceSe
 
         <Group icon={Clock} title="Late marks" description="Coming in late a few times costs half a day's pay.">
           <NumberField id="lateEveryN" label="Every Nth late mark costs half a day" prefix="Every" suffix="late marks" min={0} max={31} value={n} onChange={(x) => set("lateEveryN", x)} error={errors.lateEveryN} hint="0 turns this off." />
-          <p className="mt-3 rounded-[8px] bg-subtle px-3 py-2 text-[13px] text-fg-muted">
+          <p className="mt-3 rounded-[6px] bg-subtle px-3 py-2 text-[13px] text-fg-muted">
             {n > 0
               ? <>With {n}: the {ordinals(n)} late marks in a month each take off half a day. Someone late {n * 2 + 1} times loses <span className="font-medium text-fg">1 day</span>.</>
               : "Late marks are shown on the muster but never cut pay."}

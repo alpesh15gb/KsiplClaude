@@ -295,7 +295,7 @@ function PersonDetail({ person, tasks, drillHref, ...shared }: { person: PersonV
       <div className="flex flex-wrap items-center gap-2">
         <PersonBadges badges={person.badges} />
       </div>
-      <dl className="grid grid-cols-4 gap-2 rounded-[12px] border border-border p-3 text-center">
+      <dl className="grid grid-cols-4 gap-2 rounded-[10px] border border-border p-3 text-center">
         <Stat label="Due" value={m.assigned} />
         <Stat label="Done" value={m.done} />
         <Stat label="Pending" value={m.pending} />
@@ -382,7 +382,7 @@ function StatusColumns({ tasks, ...shared }: { tasks: BoardTask[] } & Shared) {
         const allOn = actionable.length > 0 && actionable.every((id) => shared.selected.has(id));
         const overdue = list.filter((t) => t.overdue).length;
         return (
-          <section key={c.key} aria-label={c.label} className="flex w-[86%] max-w-[340px] shrink-0 snap-start flex-col rounded-[12px] border border-border bg-app/70 sm:w-[300px] lg:w-auto lg:max-w-none">
+          <section key={c.key} aria-label={c.label} className="flex w-[86%] max-w-[340px] shrink-0 snap-start flex-col rounded-[10px] border border-border bg-app/70 sm:w-[300px] lg:w-auto lg:max-w-none">
             <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
                 <span aria-hidden className={cn("size-2 rounded-full", c.dot)} />
@@ -411,7 +411,7 @@ function StatusColumns({ tasks, ...shared }: { tasks: BoardTask[] } & Shared) {
               )}
             </ul>
             {list.length > shown.length && (
-              <button type="button" onClick={() => setExpanded((s) => new Set(s).add(c.key))} className="mx-2 mb-2 h-10 rounded-[8px] text-sm font-medium text-primary hover:bg-primary-soft">
+              <button type="button" onClick={() => setExpanded((s) => new Set(s).add(c.key))} className="mx-2 mb-2 h-10 rounded-[6px] text-sm font-medium text-primary hover:bg-primary-soft">
                 Show {list.length - shown.length} more
               </button>
             )}

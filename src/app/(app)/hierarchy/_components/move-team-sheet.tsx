@@ -117,7 +117,7 @@ function MoveForm({ data, initialFromId, onDone }: { data: ReportingLinesData; i
         <p className="text-sm">The rest of the team was moved. These people were left as they were:</p>
         <ul className="flex flex-col gap-2">
           {skipped.map((s) => (
-            <li key={s.name} className="rounded-[8px] border border-border px-3 py-2 text-sm">
+            <li key={s.name} className="rounded-[6px] border border-border px-3 py-2 text-sm">
               <div className="font-medium">{s.name}</div>
               <div className="text-xs text-danger">{s.reason}</div>
             </li>
@@ -162,7 +162,7 @@ function MoveForm({ data, initialFromId, onDone }: { data: ReportingLinesData; i
             <div className="text-[13px] font-medium">
               {toId ? `${movable} of ${preview.length} will move` : `${preview.length} ${preview.length === 1 ? "person" : "people"} in this team`}
             </div>
-            <ul className="flex flex-col divide-y divide-border rounded-[8px] border border-border">
+            <ul className="flex flex-col divide-y divide-border rounded-[6px] border border-border">
               {preview.length === 0 && <li className="px-3 py-4 text-sm text-fg-muted">Nobody reports to this person right now.</li>}
               {preview.map((p) => (
                 <li key={`${p.row.id}-${p.dotted}`} className="flex items-start gap-3 px-3 py-2.5">
@@ -204,7 +204,7 @@ function MoveForm({ data, initialFromId, onDone }: { data: ReportingLinesData; i
       )}
 
       {error && (
-        <p role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[6px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {error}
         </p>
       )}

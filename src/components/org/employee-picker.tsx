@@ -113,7 +113,7 @@ export function EmployeePicker({
             }}
           />
           {open && (
-            <ul id={listId} role="listbox" className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-[8px] border border-border bg-surface py-1 shadow-lg">
+            <ul id={listId} role="listbox" className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-[6px] border border-border bg-surface py-1 shadow-lg">
               {loading && results.length === 0 ? (
                 <li className="px-3 py-3 text-sm text-fg-muted">Searching…</li>
               ) : results.length === 0 ? (

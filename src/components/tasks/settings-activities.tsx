@@ -23,7 +23,7 @@ export function ActivitiesSettings({ activities, policy }: { activities: Act[]; 
 
   return (
     <div className="flex flex-col gap-3">
-      {policy.mode === "OFF" ? <p className="rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-warning">Timesheets are off. Turn them on in the Timesheets tab to use activities.</p> : null}
+      {policy.mode === "OFF" ? <p className="rounded-[10px] bg-warning-soft px-4 py-3 text-sm text-warning">Timesheets are off. Turn them on in the Timesheets tab to use activities.</p> : null}
       <ListToolbar count={activities.filter((x) => x.isActive).length} noun="activities in use" onAdd={() => setEdit({ billable: false, isActive: true })} addLabel="Add activity" />
       {activities.length === 0 ? (
         <EmptyState title="No activities yet" action={<p className="max-w-md text-sm text-fg-muted">Activities like Site visit, Meetings or Shuttering let people log hours that aren&apos;t tied to a task.</p>} />

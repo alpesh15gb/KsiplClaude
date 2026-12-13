@@ -77,7 +77,7 @@ export default async function SetupPage() {
           <ul className="grid gap-1 sm:grid-cols-2">
             {ELSEWHERE.map((e) => (
               <li key={e.href}>
-                <Link href={e.href} className="flex min-h-11 items-center gap-3 rounded-[8px] px-2 hover:bg-subtle">
+                <Link href={e.href} className="flex min-h-11 items-center gap-3 rounded-[6px] px-2 hover:bg-subtle">
                   <span className="min-w-0 flex-1 text-sm">{e.label}</span>
                   <span className="text-xs text-fg-muted">{e.note}</span>
                   <ArrowRight className="size-4 text-fg-muted" aria-hidden />

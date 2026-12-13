@@ -71,7 +71,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: SP })
 
       <DirectoryFilters options={options} canFilterStatus={result.canFilterStatus} />
       {params.missing === "biometric" && canExport && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-warning-soft px-3 py-2 text-sm text-warning">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[6px] bg-warning-soft px-3 py-2 text-sm text-warning">
           <span>Showing people who punch on the biometric machine but have no Machine ID. Open each one and add it under Employment details.</span>
           <Link href={`/people${withParams(sp, { missing: null, page: null })}`} className="inline-flex min-h-11 items-center font-medium underline">
             Show everyone
@@ -81,7 +81,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: SP })
 
       <div className="mt-4">
         {result.rows.length === 0 ? (
-          <div className="rounded-[12px] border border-border bg-surface">
+          <div className="rounded-[10px] border border-border bg-surface shadow-card">
             <EmptyState
               icon={Users}
               title={params.q ? `No one matches “${params.q}”.` : filtered ? "No one matches these filters." : "No people here yet."}

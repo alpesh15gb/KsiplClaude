@@ -101,8 +101,8 @@ export default async function EmployeePayPage({ params }: { params: Promise<{ id
                   { label: "Work state", value: e.state },
                   { label: "PF", value: PF_TEXT[e.pfOption] ?? e.pfOption },
                   { label: "ESI", value: e.esi },
-                  { label: "PAN", value: e.panOnFile ? <span className="inline-flex items-center gap-1 text-[#15803d]"><ShieldCheck className="size-4" aria-hidden /> On file</span> : <StatusPill tone="danger">Missing</StatusPill> },
-                  { label: "Bank account", value: e.bankOnFile ? <span className="inline-flex items-center gap-1 text-[#15803d]"><Landmark className="size-4" aria-hidden /> On file</span> : <StatusPill tone="danger">Missing</StatusPill> },
+                  { label: "PAN", value: e.panOnFile ? <span className="inline-flex items-center gap-1 text-success"><ShieldCheck className="size-4" aria-hidden /> On file</span> : <StatusPill tone="danger">Missing</StatusPill> },
+                  { label: "Bank account", value: e.bankOnFile ? <span className="inline-flex items-center gap-1 text-success"><Landmark className="size-4" aria-hidden /> On file</span> : <StatusPill tone="danger">Missing</StatusPill> },
                   ...(e.doj ? [{ label: "Joined", value: formatDate(e.doj) }] : []),
                 ]}
               />

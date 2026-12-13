@@ -85,7 +85,7 @@ export function RevealValue({
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
           <D.Overlay className="fixed inset-0 z-50 bg-black/40" />
-          <D.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] bg-surface p-6 shadow-xl">
+          <D.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-surface p-6 shadow-xl">
             <D.Title className="text-lg font-semibold">Reveal {label}?</D.Title>
             <D.Description className="mt-2 text-sm text-fg-muted">
               The full value shows for {SHOW_SECONDS} seconds. Your name, the time and your reason are saved in the audit log.

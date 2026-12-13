@@ -13,7 +13,7 @@ export function CreateCalendars({ year, states, missing }: { year: number; state
   const [state, setState] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   return (
-    <div className="flex flex-col gap-2 rounded-[12px] border border-border bg-surface p-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-2 rounded-[10px] border border-border bg-surface shadow-card p-3 sm:flex-row sm:items-center">
       <Select aria-label="State" value={state} onChange={(e) => setState(e.target.value)} className="sm:max-w-64">
         <option value="">Pick a state or UT</option>
         {states.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}

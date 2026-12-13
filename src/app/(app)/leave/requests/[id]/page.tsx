@@ -105,7 +105,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
                           <div className="text-xs text-fg-muted">
                             {s.status === "WAITING" ? (r.approval!.status === "PENDING" ? "Waiting" : "Not needed") : s.status === "SKIPPED" ? "Skipped" : `${s.status === "APPROVED" ? "Approved" : "Rejected"}${s.decidedAt ? ` on ${dt(s.decidedAt)}` : ""}`}
                           </div>
-                          {s.comment && <div className="mt-1 rounded-[8px] bg-subtle px-2 py-1 text-xs">{s.comment}</div>}
+                          {s.comment && <div className="mt-1 rounded-[6px] bg-subtle px-2 py-1 text-xs">{s.comment}</div>}
                         </div>
                       </div>
                     );

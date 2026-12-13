@@ -133,7 +133,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
       {data.tiles.length > 0 && <ReportTiles tiles={data.tiles} />}
 
       {data.notes.length > 0 && (
-        <div className="flex gap-2 rounded-[8px] border border-border bg-info-soft/40 px-3 py-2.5 text-sm text-fg-muted">
+        <div className="flex gap-2 rounded-[6px] border border-border bg-info-soft/40 px-3 py-2.5 text-sm text-fg-muted">
           <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
           <div className="flex flex-col gap-1">
             {data.notes.map((n) => (

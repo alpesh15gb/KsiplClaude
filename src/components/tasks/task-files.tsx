@@ -56,7 +56,7 @@ function FileGroup({ taskId, title, icon, files }: { taskId: string; title: stri
           {others.map((f) => (
             <li key={f.id}>
               <a href={`/tasks/${taskId}/attachments/${f.id}?download=1`} className="flex min-h-14 items-center gap-3 px-3 py-2 hover:bg-subtle">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-subtle text-fg-muted">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] bg-subtle text-fg-muted">
                   <FileText className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">

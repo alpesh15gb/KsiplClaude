@@ -122,7 +122,7 @@ function CompanyMark({ name, compact }: { name: string; compact?: boolean }) {
     .toUpperCase();
   return (
     <Link href="/" className={cn("flex min-w-0 items-center gap-2.5", compact && "justify-center")}>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-primary text-[13px] font-bold text-white shadow-sm">{abbr}</span>
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] bg-primary text-[13px] font-bold text-white shadow-sm">{abbr}</span>
       {!compact && (
         <span className="min-w-0">
           <span className="block truncate text-[15px] leading-5 font-bold">{name}</span>
@@ -136,7 +136,7 @@ function CompanyMark({ name, compact }: { name: string; compact?: boolean }) {
 function ProfileMenu({ userName, role, designation, photoUrl }: { userName: string; role: AppRole; designation: string | null; photoUrl: string | null }) {
   return (
     <Dropdown>
-      <DropdownTrigger className="flex items-center gap-2.5 rounded-full p-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 lg:rounded-[8px] lg:py-1 lg:pr-2 lg:pl-1" aria-label="Profile menu">
+      <DropdownTrigger className="flex items-center gap-2.5 rounded-full p-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 lg:rounded-[6px] lg:py-1 lg:pr-2 lg:pl-1" aria-label="Profile menu">
         <Avatar name={userName} src={photoUrl} size={36} />
         <span className="hidden min-w-0 text-left lg:block">
           <span className="block max-w-36 truncate text-[13px] leading-4 font-semibold">{userName}</span>
@@ -172,16 +172,39 @@ function ProfileMenu({ userName, role, designation, photoUrl }: { userName: stri
   );
 }
 
+// Small browser-only settings (theme, collapsed menu) read through
+// useSyncExternalStore so the server render and first paint agree.
+const PREF_EVENT = "hrms-pref";
+function subscribePref(cb: () => void) {
+  window.addEventListener(PREF_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(PREF_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function readPref(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writePref(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+  window.dispatchEvent(new Event(PREF_EVENT));
+}
+function usePref(key: string) {
+  return React.useSyncExternalStore(subscribePref, () => readPref(key), () => null);
+}
+
 function useTheme() {
-  const [dark, setDark] = React.useState(false);
-  React.useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
+  const dark = usePref("hrms-theme") === "dark";
   const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("hrms-theme", next ? "dark" : "light");
-    } catch {}
+    document.documentElement.classList.toggle("dark", !dark);
+    writePref("hrms-theme", dark ? "light" : "dark");
   };
   return { dark, toggle };
 }
@@ -261,23 +284,11 @@ function QuickActionSheet({ roles }: { roles: AppRole[] }) {
 export function AppShell({ roles, primaryRole, userName, designation, photoUrl, companyName, badges, children }: ShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const [collapsed, setCollapsed] = React.useState(false);
+  const collapsed = usePref("hrms-sidebar") === "collapsed";
   const { dark, toggle } = useTheme();
   const tabs = MOBILE_TABS[primaryRole];
 
-  React.useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem("hrms-sidebar") === "collapsed");
-    } catch {}
-  }, []);
-  const toggleCollapsed = () => {
-    setCollapsed((c) => {
-      try {
-        localStorage.setItem("hrms-sidebar", c ? "open" : "collapsed");
-      } catch {}
-      return !c;
-    });
-  };
+  const toggleCollapsed = () => writePref("hrms-sidebar", collapsed ? "open" : "collapsed");
 
   return (
     <div className={cn("min-h-dvh bg-app", collapsed ? "lg:pl-[76px]" : "lg:pl-[252px]")}>

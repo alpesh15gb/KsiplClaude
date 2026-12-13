@@ -73,7 +73,7 @@ export default async function StructuresPage({ searchParams }: { searchParams: P
                     {t.lines.map((l) => (
                       <li key={l.id} className="flex items-center justify-between gap-3 text-sm">
                         <span className="flex items-center gap-2">
-                          <span className={`size-2 rounded-full ${l.componentCode === "BASIC" ? "bg-primary" : l.calcType === "BALANCING" ? "bg-accent" : "bg-[#94a3b8]"}`} aria-hidden />
+                          <span className={`size-2 rounded-full ${l.componentCode === "BASIC" ? "bg-primary" : l.calcType === "BALANCING" ? "bg-accent" : "bg-muted"}`} aria-hidden />
                           {l.componentName}
                         </span>
                         <span className="text-fg-muted">{lineText(l, names)}</span>

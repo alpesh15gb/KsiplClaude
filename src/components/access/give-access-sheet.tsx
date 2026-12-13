@@ -167,7 +167,7 @@ function GiveAccessForm({
         {error && (
           <p
             role="alert"
-            className="rounded-[8px] bg-danger-soft p-3 text-sm text-danger"
+            className="rounded-[6px] bg-danger-soft p-3 text-sm text-danger"
           >
             {error}
           </p>

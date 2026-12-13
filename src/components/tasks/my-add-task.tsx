@@ -139,7 +139,7 @@ export function AddMyTaskSheet({ open, onOpenChange, canPropose, todayKey }: { o
           )}
 
           {canPropose && (
-            <div className="rounded-[12px] border border-border bg-subtle/60 px-4 py-2">
+            <div className="rounded-[10px] border border-border bg-subtle/60 px-4 py-2">
               <Checkbox label="Ask my supervisor to assign it" checked={propose} onChange={(e) => setPropose(e.target.checked)} />
               <p className="pb-2 text-xs text-fg-muted">Your supervisor approves it in Approvals. Once approved it becomes assigned work and counts in reports.</p>
             </div>

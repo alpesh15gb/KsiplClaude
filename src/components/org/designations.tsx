@@ -31,7 +31,7 @@ export function Designations({ designations, grades }: { designations: Designati
   return (
     <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <p className="flex max-w-2xl items-start gap-2 rounded-[8px] bg-info-soft px-3 py-2 text-sm text-info">
+        <p className="flex max-w-2xl items-start gap-2 rounded-[6px] bg-info-soft px-3 py-2 text-sm text-info">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>Level 1 is the top. {LEVEL_HELP}</span>
         </p>

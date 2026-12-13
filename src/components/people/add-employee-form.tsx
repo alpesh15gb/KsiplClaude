@@ -147,7 +147,7 @@ export function AddEmployeeForm({
         ))}
       </ol>
 
-      <div className="rounded-[12px] border border-border bg-surface p-4 sm:p-6">
+      <div className="rounded-[10px] border border-border bg-surface shadow-card p-4 sm:p-6">
         <h2 className="mb-1 text-base font-semibold">
           Step {step + 1} of 3: {STEPS[step]}
         </h2>
@@ -158,7 +158,7 @@ export function AddEmployeeForm({
         </p>
 
         {formError && (
-          <div role="alert" className="mb-4 rounded-[8px] bg-danger-soft px-3 py-2 text-sm text-danger">
+          <div role="alert" className="mb-4 rounded-[6px] bg-danger-soft px-3 py-2 text-sm text-danger">
             {formError}
           </div>
         )}

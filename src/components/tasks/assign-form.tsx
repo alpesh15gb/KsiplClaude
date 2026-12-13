@@ -493,12 +493,12 @@ export function AssignForm({
             )}
 
             {/* Optional extras */}
-            <div className="rounded-[12px] border border-border">
+            <div className="rounded-[10px] border border-border">
               <button
                 type="button"
                 onClick={() => setMore((m) => !m)}
                 aria-expanded={more}
-                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[12px] px-4 text-left hover:bg-subtle"
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[10px] px-4 text-left hover:bg-subtle"
               >
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">More options</span>
@@ -728,7 +728,7 @@ export function AssignForm({
             <ul className="flex flex-col gap-2">
               {templates.map((t) => (
                 <li key={t.id}>
-                  <button type="button" onClick={() => applyTemplate(t)} className="flex w-full flex-col gap-1 rounded-[12px] border border-border px-4 py-3 text-left hover:border-primary hover:bg-primary-soft/40">
+                  <button type="button" onClick={() => applyTemplate(t)} className="flex w-full flex-col gap-1 rounded-[10px] border border-border px-4 py-3 text-left hover:border-primary hover:bg-primary-soft/40">
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{t.name}</span>
                       <span className="shrink-0 text-xs text-fg-muted">{t.scope === "COMPANY" ? "Company" : t.scope === "DEPARTMENT" ? "Department" : "Mine"}</span>

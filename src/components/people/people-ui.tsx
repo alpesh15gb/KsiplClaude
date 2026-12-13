@@ -41,7 +41,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section id={id} className={cn("rounded-[12px] border border-border bg-surface", className)}>
+    <section id={id} className={cn("rounded-[10px] border border-border bg-surface shadow-card", className)}>
       <div className="flex items-start justify-between gap-3 px-4 pt-4">
         <div className="min-w-0">
           <h2 className="text-[16px] leading-6 font-semibold lg:text-[15px]">{title}</h2>

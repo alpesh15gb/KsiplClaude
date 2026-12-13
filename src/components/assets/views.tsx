@@ -58,16 +58,16 @@ export function HeldAssetCard({ a, href, mine = true }: { a: HeldAsset; href?: s
         )}
       </dl>
       {a.expectedReturn && (
-        <p className={cn("mt-3 flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-xs", overdue ? "bg-danger-soft text-danger" : "bg-subtle text-fg-muted")}>
+        <p className={cn("mt-3 flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs", overdue ? "bg-danger-soft text-danger" : "bg-subtle text-fg-muted")}>
           <CalendarClock className="size-3.5" aria-hidden /> {overdue ? "Was due back" : "Due back"} {fmtDate(a.expectedReturn)}
         </p>
       )}
     </>
   );
   return href ? (
-    <Link href={href} className="block rounded-[12px] border border-border bg-surface p-4 transition hover:border-primary/40 hover:shadow-sm">{inner}</Link>
+    <Link href={href} className="block rounded-[10px] border border-border bg-surface shadow-card p-4 transition hover:border-primary/40 hover:shadow-sm">{inner}</Link>
   ) : (
-    <div className="rounded-[12px] border border-border bg-surface p-4">{inner}</div>
+    <div className="rounded-[10px] border border-border bg-surface shadow-card p-4">{inner}</div>
   );
 }
 
@@ -274,7 +274,7 @@ export function Timeline({ events }: { events: AssetEventView[] }) {
                 {fmtDateTime(e.at)}
                 {e.by ? ` · by ${e.by}` : ""}
               </div>
-              {e.note && <p className="mt-1 rounded-[8px] bg-subtle px-2.5 py-1.5 text-sm text-fg">{e.note}</p>}
+              {e.note && <p className="mt-1 rounded-[6px] bg-subtle px-2.5 py-1.5 text-sm text-fg">{e.note}</p>}
             </div>
           </li>
         );

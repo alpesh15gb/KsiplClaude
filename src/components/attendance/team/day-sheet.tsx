@@ -191,7 +191,7 @@ export function DaySheet({
                 />
               </div>
 
-              <div className="rounded-[12px] border border-border bg-subtle/60 p-4">
+              <div className="rounded-[10px] border border-border bg-subtle/60 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="text-base font-semibold">
                     {meta ? meta.label : "Not worked out yet"}

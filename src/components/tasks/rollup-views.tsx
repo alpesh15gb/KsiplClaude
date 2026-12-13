@@ -98,7 +98,7 @@ export function RollupTable({ rows, href, empty }: { rows: RollupRowView[]; href
       <ul className="flex flex-col gap-2 lg:hidden">
         {rows.map((r) => (
           <li key={r.id}>
-            <Link href={href(r.id)} className={cn("block rounded-[12px] border border-border bg-surface p-4 hover:border-primary/40", r.metrics.overdue > 0 && "border-l-[3px] border-l-danger")}>
+            <Link href={href(r.id)} className={cn("block rounded-[10px] border border-border bg-surface shadow-card p-4 hover:border-primary/40", r.metrics.overdue > 0 && "border-l-[3px] border-l-danger")}>
               <div className="flex items-center gap-3">
                 <Avatar name={r.name} src={r.photoUrl} size={38} />
                 <div className="min-w-0 flex-1">
@@ -134,7 +134,7 @@ export function RollupTable({ rows, href, empty }: { rows: RollupRowView[]; href
 
 function MiniStat({ label, v, danger }: { label: string; v: number; danger?: boolean }) {
   return (
-    <div className="rounded-[8px] bg-app/80 py-1.5">
+    <div className="rounded-[6px] bg-app/80 py-1.5">
       <div className="text-[11px] text-fg-muted">{label}</div>
       <div className={cn("tnum text-base font-semibold", danger && v > 0 && "text-danger")}>{v}</div>
     </div>

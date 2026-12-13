@@ -52,7 +52,7 @@ function PasswordForm({ next }: { next?: string }) {
         </div>
       </Field>
       {state?.error && (
-        <p role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-[6px] bg-danger-soft px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       )}
@@ -72,7 +72,7 @@ function OtpForm({ next }: { next?: string }) {
       <input type="hidden" name="step" value={step} />
       <Field label="Mobile number" htmlFor="phone">
         <div className="flex">
-          <span className="flex h-12 items-center rounded-l-[8px] border border-r-0 border-border bg-subtle px-3 text-sm text-fg-muted lg:h-10">+91</span>
+          <span className="flex h-12 items-center rounded-l-[6px] border border-r-0 border-border bg-subtle px-3 text-sm text-fg-muted lg:h-[38px]">+91</span>
           <Input id="phone" name="phone" inputMode="numeric" autoComplete="tel-national" defaultValue={state?.phone} readOnly={step === "code"} className="rounded-l-none" placeholder="98765 43210" required />
         </div>
       </Field>
@@ -82,12 +82,12 @@ function OtpForm({ next }: { next?: string }) {
         </Field>
       )}
       {state?.devCode && (
-        <p className="rounded-[8px] bg-warning-soft px-3 py-2 text-xs text-warning">
+        <p className="rounded-[6px] bg-warning-soft px-3 py-2 text-xs text-warning">
           SMS isn&apos;t connected yet (development mode). Your code is <b className="tnum">{state.devCode}</b>.
         </p>
       )}
       {state?.error && (
-        <p role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-[6px] bg-danger-soft px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       )}

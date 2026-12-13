@@ -806,7 +806,7 @@ function Banner({ tone, icon: Icon, title, children, action }: { tone: "info" | 
     neutral: "border-border bg-subtle [&_.ic]:text-fg-muted",
   }[tone];
   return (
-    <div role="status" className={cn("flex flex-col gap-3 rounded-[12px] border p-4 sm:flex-row sm:items-start", t)}>
+    <div role="status" className={cn("flex flex-col gap-3 rounded-[10px] border p-4 sm:flex-row sm:items-start", t)}>
       <Icon className="ic mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="font-semibold">{title}</div>
@@ -918,7 +918,7 @@ function SubmitSheet({ open, onOpenChange, view }: { open: boolean; onOpenChange
         }
       >
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-3 rounded-[12px] border border-border p-4">
+          <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-border p-4">
             <Metric label="Logged" value={formatMinutes(view.totals.logged)} />
             <Metric label="Device hours" value={view.totals.device ? formatMinutes(view.totals.device) : "—"} />
           </div>

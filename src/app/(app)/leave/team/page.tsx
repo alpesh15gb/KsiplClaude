@@ -54,8 +54,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             <div className="flex flex-wrap items-center gap-2">
               {res.data.canAll && tabs.team && (
                 <div className="inline-flex rounded-[10px] border border-border bg-subtle p-1 text-sm">
-                  <Link href={qs({ scope: "team", branch: undefined, page: undefined })} className={cn("rounded-[8px] px-3 py-1.5", scope === "team" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>My team</Link>
-                  <Link href={qs({ scope: "all", page: undefined })} className={cn("rounded-[8px] px-3 py-1.5", scope === "all" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>Everyone</Link>
+                  <Link href={qs({ scope: "team", branch: undefined, page: undefined })} className={cn("rounded-[6px] px-3 py-1.5", scope === "team" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>My team</Link>
+                  <Link href={qs({ scope: "all", page: undefined })} className={cn("rounded-[6px] px-3 py-1.5", scope === "all" ? "bg-surface font-medium shadow-sm" : "text-fg-muted")}>Everyone</Link>
                 </div>
               )}
               {scope === "all" && branches.length > 1 && (

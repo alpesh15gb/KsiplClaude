@@ -69,7 +69,7 @@ function MemberList({ members, connected, showDepth }: { members: TeamMember[]; 
   return (
     <>
       {/* Phones and tablets: card list */}
-      <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface lg:hidden">
+      <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface shadow-card lg:hidden">
         {members.map((m) => (
           <li key={m.id}>
             <Link href={`/people/${m.id}`} className="flex min-h-[72px] items-start gap-3 px-4 py-3 hover:bg-subtle active:bg-subtle">
@@ -100,7 +100,7 @@ function MemberList({ members, connected, showDepth }: { members: TeamMember[]; 
       </ul>
 
       {/* Desktop: table */}
-      <div className="hidden overflow-hidden rounded-[12px] border border-border bg-surface lg:block">
+      <div className="hidden overflow-hidden rounded-[10px] border border-border bg-surface shadow-card lg:block">
         <Table>
           <THead>
             <TR className="hover:bg-transparent">

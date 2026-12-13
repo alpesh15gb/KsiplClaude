@@ -206,7 +206,7 @@ function EntityCard({
           )}
         </div>
         {missingPt.map((s) => (
-          <div key={s} className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-warning-soft px-3 py-2 text-sm text-warning">
+          <div key={s} className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[6px] bg-warning-soft px-3 py-2 text-sm text-warning">
             <span className="flex items-center gap-2">
               <TriangleAlert className="size-4 shrink-0" aria-hidden />
               Professional Tax registration missing for {stateName(s)}, where you have a branch.

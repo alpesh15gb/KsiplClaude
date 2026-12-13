@@ -30,7 +30,7 @@ export default async function SettingsPage() {
           { href: "/leave/year-end", icon: Landmark, title: "Year-end", sub: "Carry forward, lapse and encash" },
           { href: "/leave/balances", icon: Users2, title: "Balances", sub: "See and correct anyone's balance" },
         ].map((x) => (
-          <Link key={x.href} href={x.href} className="flex items-center gap-3 rounded-[12px] border border-border bg-surface p-4 hover:bg-subtle">
+          <Link key={x.href} href={x.href} className="flex items-center gap-3 rounded-[10px] border border-border bg-surface shadow-card p-4 hover:bg-subtle">
             <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary-soft text-primary"><x.icon className="size-5" /></span>
             <span className="min-w-0 flex-1"><span className="block font-medium">{x.title}</span><span className="block truncate text-xs text-fg-muted">{x.sub}</span></span>
             <ChevronRight className="size-4 text-fg-muted" />

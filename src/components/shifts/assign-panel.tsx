@@ -156,7 +156,7 @@ function AssignFields({ shifts, rotations, patterns, lookups }: { shifts: ShiftR
         <CheckList label="Departments" noun="department" plural="departments" name="departmentIds[]" options={lookups.departments.map((d) => ({ id: d.id, label: d.name }))} value={departmentIds} onChange={setDepartmentIds} />
         <CheckList label="Designations" noun="designation" plural="designations" name="designationIds[]" options={lookups.designations.map((d) => ({ id: d.id, label: d.name }))} value={designationIds} onChange={setDesignationIds} />
         <PeoplePicker value={people} onChange={setPeople} />
-        <div className={cn("rounded-[8px] px-3 py-2.5 text-sm", preview?.tooMany ? "bg-danger-soft text-danger" : "bg-subtle")} aria-live="polite">
+        <div className={cn("rounded-[6px] px-3 py-2.5 text-sm", preview?.tooMany ? "bg-danger-soft text-danger" : "bg-subtle")} aria-live="polite">
           {counting && !preview ? (
             "Counting…"
           ) : !preview || preview.count === 0 ? (
@@ -175,7 +175,7 @@ function AssignFields({ shifts, rotations, patterns, lookups }: { shifts: ShiftR
       <FormSection title="What they'll work">
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Shift or rotation">
           {(["shift", "rotation"] as const).map((m) => (
-            <label key={m} className={cn("flex min-h-11 cursor-pointer items-center justify-center rounded-[8px] border text-sm font-medium", mode === m ? "border-primary bg-primary-soft text-primary" : "border-border")}>
+            <label key={m} className={cn("flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] border text-sm font-medium", mode === m ? "border-primary bg-primary-soft text-primary" : "border-border")}>
               <input type="radio" name="mode" value={m} className="sr-only" checked={mode === m} onChange={() => setMode(m)} />
               {m === "shift" ? "One shift" : "A rotation"}
             </label>
@@ -229,7 +229,7 @@ function CheckList({
   const shown = options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase()));
   const summary = value.length === 0 ? `Any ${noun}` : value.length === 1 ? options.find((o) => o.id === value[0])?.label ?? `1 ${noun}` : `${value.length} ${plural}`;
   return (
-    <details className="group rounded-[8px] border border-border">
+    <details className="group rounded-[6px] border border-border">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm lg:min-h-10 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="font-medium">{label}: </span>
@@ -320,7 +320,7 @@ function PeoplePicker({ value, onChange }: { value: PersonOption[]; onChange: (v
           className={cn(fieldBase, "h-12 pl-9 lg:h-10")}
         />
         {open && (
-          <ul id={listId} role="listbox" className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-[8px] border border-border bg-surface shadow-lg">
+          <ul id={listId} role="listbox" className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-[6px] border border-border bg-surface shadow-lg">
             {loading && results.length === 0 && <li className="px-3 py-3 text-sm text-fg-muted">Searching…</li>}
             {!loading && results.length === 0 && <li className="px-3 py-3 text-sm text-fg-muted">No one found.</li>}
             {results.map((r) => (

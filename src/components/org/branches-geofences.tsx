@@ -147,7 +147,7 @@ function FenceForm({
   };
   return (
     <FormProvider value={{ errors, pending, readOnly: false }}>
-      <form onSubmit={onSubmit} noValidate className="mb-3 rounded-[12px] border border-border bg-subtle/40 p-3">
+      <form onSubmit={onSubmit} noValidate className="mb-3 rounded-[10px] border border-border bg-subtle/40 p-3">
         <FormSection title={fence ? `Edit ${fence.name}` : "Add punch location"}>
           <TextField name="gf_name" label="Name" required defaultValue={fence?.name ?? initial?.name ?? ""} maxLength={120} placeholder="Main gate" />
           <div className="grid grid-cols-2 gap-3">

@@ -20,7 +20,7 @@ export function YearEndActions({ year, runId, closed, closable }: { year: number
     router.refresh();
   };
   return (
-    <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface p-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:flex-row sm:items-center">
       <p className="flex-1 text-sm text-fg-muted">
         {closed ? `${year} is closed. Next year's openings are posted.` : closable ? "The leave year has ended. Prepare a fresh preview, check it, then close." : `You can prepare and check the preview any time. Closing opens on 31 Dec ${year}.`}
       </p>

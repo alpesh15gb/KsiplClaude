@@ -115,13 +115,13 @@ export function OrgDrill({
           </div>
           {current.dottedManager && <DottedNote name={current.dottedManager.name} onClick={() => onFocus(current.dottedManager!.id)} />}
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Link href={`/people/${current.id}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] border border-border text-sm font-medium hover:bg-subtle">
+            <Link href={`/people/${current.id}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] border border-border text-sm font-medium hover:bg-subtle">
               <UserRound className="size-4" aria-hidden /> View profile
             </Link>
             <button
               type="button"
               onClick={() => go(parent)}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-[8px] text-sm font-medium text-primary hover:bg-primary-soft"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-[6px] text-sm font-medium text-primary hover:bg-primary-soft"
             >
               <ChevronLeft className="size-4" aria-hidden />
               {parent ? `Up to ${byId.get(parent)?.shortName ?? "manager"}` : "Back to top"}

@@ -86,18 +86,18 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         }
       />
       {run.isParallel && (
-        <div className="rounded-[12px] border border-[color-mix(in_srgb,var(--accent-500)_40%,transparent)] bg-[color-mix(in_srgb,var(--accent-500)_10%,var(--color-surface))] px-4 py-3 text-sm">
+        <div className="rounded-[10px] border border-[color-mix(in_srgb,var(--accent-500)_40%,transparent)] bg-[color-mix(in_srgb,var(--accent-500)_10%,var(--color-surface))] px-4 py-3 text-sm">
           This is a parallel run. Your current payroll still pays everyone this month; this one is for comparing the figures. Employees don&apos;t see these payslips and there is no bank file.
         </div>
       )}
       {run.needsRecompute && run.can.edit && (
-        <div className="flex items-start gap-2 rounded-[12px] border border-[color-mix(in_srgb,var(--warning-500,#d97706)_40%,transparent)] bg-[color-mix(in_srgb,#d97706_8%,var(--color-surface))] px-4 py-3 text-sm">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b45309]" aria-hidden />
+        <div className="flex items-start gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--warning-500,#d97706)_40%,transparent)] bg-[color-mix(in_srgb,#d97706_8%,var(--color-surface))] px-4 py-3 text-sm">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           Days, one-off pay or salaries changed after pay was computed. Compute again before sending it to the MD.
         </div>
       )}
       {one(sp.notice) && (
-        <div role="alert" className="flex items-start gap-2 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b]">
+        <div role="alert" className="flex items-start gap-2 rounded-[10px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b]">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
           {one(sp.notice)}
         </div>
@@ -144,7 +144,7 @@ function Overview({ run }: { run: RunView }) {
                     { label: "Income tax", value: t.tds, className: "bg-[#5b8def]" },
                     { label: "PF (both shares)", value: t.pfEe + t.pfEr, className: "bg-accent" },
                     { label: "ESI (both shares)", value: t.esiEe + t.esiEr, className: "bg-[#8a6fd1]" },
-                    { label: "PT and LWF", value: t.pt + t.lwf, className: "bg-[#94a3b8]" },
+                    { label: "PT and LWF", value: t.pt + t.lwf, className: "bg-muted" },
                   ]}
                 />
                 <div className="mt-4 grid gap-x-8 sm:grid-cols-2">
@@ -238,7 +238,7 @@ function Overview({ run }: { run: RunView }) {
               <p className="font-medium break-all">{run.bankFile.fileName}</p>
               <p className="text-fg-muted">{run.bankFile.recordCount} payments, {rupees(run.bankFile.total)}</p>
               {run.bankFile.excluded > 0 && (
-                <p className="mt-1 text-[#b45309]">{people(run.bankFile.excluded)} left out because their bank details failed the checks. Pay them separately, or fix the details and download again.</p>
+                <p className="mt-1 text-warning">{people(run.bankFile.excluded)} left out because their bank details failed the checks. Pay them separately, or fix the details and download again.</p>
               )}
             </CardBody>
           </Card>
@@ -306,7 +306,7 @@ async function Attendance({ run }: { run: RunView }) {
                     <p className="font-medium">{r.name}</p>
                     <p className="text-xs text-fg-muted">{r.code}{r.department ? ` · ${r.department}` : ""}{r.joinedOrLeft ? ` · ${r.joinedOrLeft}` : ""}</p>
                   </TD>
-                  <TD className={`text-right tnum ${r.lopDays ? "font-semibold text-[#b45309]" : ""}`}>{r.lopDays}</TD>
+                  <TD className={`text-right tnum ${r.lopDays ? "font-semibold text-warning" : ""}`}>{r.lopDays}</TD>
                   <TD className="text-right tnum">{r.lopReversalDays}</TD>
                   <TD className="text-right tnum">{r.overtimeHours}</TD>
                   <TD className="text-xs text-fg-muted">{SOURCE_TEXT[r.source] ?? r.source}{r.note ? ` · ${r.note}` : ""}</TD>
@@ -322,7 +322,7 @@ async function Attendance({ run }: { run: RunView }) {
               <div className="min-w-0">
                 <p className="truncate font-medium">{r.name}</p>
                 <p className="text-xs text-fg-muted">
-                  {r.lopDays ? <span className="font-semibold text-[#b45309]">{r.lopDays} LOP</span> : "No LOP"}
+                  {r.lopDays ? <span className="font-semibold text-warning">{r.lopDays} LOP</span> : "No LOP"}
                   {r.overtimeHours ? ` · ${r.overtimeHours}h OT` : ""}
                   {r.joinedOrLeft ? ` · ${r.joinedOrLeft}` : ""}
                 </p>
@@ -377,7 +377,7 @@ async function Inputs({ run }: { run: RunView }) {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <span className={`tnum font-semibold ${r.type === "DEDUCTION" ? "text-[#b91c1c]" : ""}`}>{r.type === "DEDUCTION" ? "-" : ""}{rupees(r.amount)}</span>
+                    <span className={`tnum font-semibold ${r.type === "DEDUCTION" ? "text-danger" : ""}`}>{r.type === "DEDUCTION" ? "-" : ""}{rupees(r.amount)}</span>
                     {editable && !r.system && <DeleteInput id={r.id} label={`${r.label ?? r.componentCode} for ${r.name}`} />}
                   </div>
                 </li>
@@ -448,7 +448,7 @@ async function People({ run, q, filter }: { run: RunView; q: string; filter: str
                       <p className="font-semibold tnum">{rupees(r.net)}</p>
                       <p className="text-xs text-fg-muted tnum">
                         gross {rupees(r.gross)}
-                        {diff ? <span className={diff > 0 ? "text-[#15803d]" : "text-[#b91c1c]"}> · {diff > 0 ? "+" : ""}{rupees(diff)}</span> : null}
+                        {diff ? <span className={diff > 0 ? "text-success" : "text-danger"}> · {diff > 0 ? "+" : ""}{rupees(diff)}</span> : null}
                       </p>
                     </div>
                   </div>
@@ -461,7 +461,7 @@ async function People({ run, q, filter }: { run: RunView; q: string; filter: str
                         </span>
                       ))}
                       {canHold && <PayActionButton resultId={r.id} name={r.name} payAction={r.payAction} note={r.note} />}
-                      {open.length === 0 && r.flags.some((x) => !x.info) && <span className="text-xs text-[#15803d]">All checked</span>}
+                      {open.length === 0 && r.flags.some((x) => !x.info) && <span className="text-xs text-success">All checked</span>}
                     </div>
                   )}
                 </li>
@@ -507,7 +507,7 @@ async function Outputs({ run }: { run: RunView }) {
           {o.title} {filed(o.kind, o.state) && <StatusPill tone="success">Filed</StatusPill>}
         </p>
         <p className="text-xs text-fg-muted">{o.sub}{o.due ? ` · ${o.due}` : ""}</p>
-        {o.warn && <p className="mt-0.5 text-xs text-[#b45309]">{o.warn}</p>}
+        {o.warn && <p className="mt-0.5 text-xs text-warning">{o.warn}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <span className="mr-2 font-semibold tnum">{rupees(o.amount)}</span>
@@ -601,7 +601,7 @@ async function Parallel({ run }: { run: RunView }) {
                       <TD><p className="font-medium">{r.name}</p><p className="text-xs text-fg-muted">{r.code}</p></TD>
                       <TD className="text-right"><Money value={r.ours.net} /></TD>
                       <TD className="text-right">{r.theirs ? <Money value={r.theirs.net} /> : "—"}</TD>
-                      <TD className={`text-right tnum ${r.matches ? "text-[#15803d]" : "font-semibold text-[#b45309]"}`}>{r.netDiff == null ? "—" : r.matches ? "Match" : rupees(r.netDiff)}</TD>
+                      <TD className={`text-right tnum ${r.matches ? "text-success" : "font-semibold text-warning"}`}>{r.netDiff == null ? "—" : r.matches ? "Match" : rupees(r.netDiff)}</TD>
                       <TD className="text-xs text-fg-muted">{where.map((k) => k.toUpperCase()).join(", ")}</TD>
                     </TR>
                   );

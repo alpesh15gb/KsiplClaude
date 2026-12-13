@@ -139,7 +139,7 @@ export function RegulariseSheet({ initialDate, initialDay, days, today, route, r
                   <label
                     key={k.key}
                     className={cn(
-                      "relative flex min-h-[76px] cursor-pointer flex-col gap-1 rounded-[12px] border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40",
+                      "relative flex min-h-[76px] cursor-pointer flex-col gap-1 rounded-[10px] border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40",
                       active ? "border-primary bg-primary-soft" : "border-border bg-surface hover:bg-subtle",
                     )}
                   >
@@ -225,7 +225,7 @@ export function RegulariseSheet({ initialDate, initialDay, days, today, route, r
             <Textarea id="reg-note" value={note} maxLength={500} rows={3} className="min-h-20" onChange={(e) => setNote(e.target.value)} />
           </Field>
 
-          <div className="rounded-[12px] border border-border bg-subtle/60 p-3.5">
+          <div className="rounded-[10px] border border-border bg-subtle/60 p-3.5">
             <p className="text-sm text-fg">
               Goes to <span className="font-semibold">{route.label}</span>
             </p>
