@@ -19,8 +19,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="flex min-h-dvh bg-app">
       {/* Brand panel (large screens) */}
       <div className="relative hidden w-[46%] max-w-[640px] flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex">
-        <div aria-hidden className="absolute -top-24 -right-24 size-72 rounded-full bg-primary/25 blur-2xl" />
-        <div aria-hidden className="absolute -bottom-32 -left-20 size-80 rounded-full bg-primary/15 blur-3xl" />
+        <div aria-hidden className="absolute -top-24 -right-24 size-72 rounded-full border-[40px] border-white/5" />
+        <div aria-hidden className="absolute -bottom-40 -left-24 size-96 rounded-full bg-white/[0.03]" />
         <div className="relative flex items-center gap-2.5">
           <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold">HR</span>
           <span className="text-lg font-semibold">HRMS</span>

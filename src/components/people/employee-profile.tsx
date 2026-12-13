@@ -54,7 +54,7 @@ export function EmployeeProfile({
     <div className="mb-4 overflow-hidden rounded-[10px] border border-border bg-surface shadow-card lg:mb-6">
       {/* Navy cover band with a soft orange glow; the avatar overlaps it. */}
       <div aria-hidden className="relative h-20 overflow-hidden bg-navy lg:h-24">
-        <div className="absolute -top-10 right-10 size-40 rounded-full bg-primary/30 blur-2xl" />
+        <div className="absolute -top-16 right-8 size-44 rounded-full border-[28px] border-white/5" />
       </div>
       <div className="flex flex-col gap-4 px-4 pb-4 sm:flex-row sm:items-start lg:px-6 lg:pb-6">
       <Avatar name={p.fullName} src={p.photoUrl} size={88} className="relative z-10 -mt-11 ring-4 ring-surface" />
