@@ -65,7 +65,7 @@ export function HoursField({ text, onText, estimate, error, id = "ts-hours", aut
               aria-pressed={active}
               className={cn(
                 "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium tnum transition-colors lg:min-h-9",
-                active ? "border-primary bg-primary text-white dark:text-[#0b1a1b]" : "border-border bg-surface hover:border-primary/50 hover:bg-primary-soft",
+                active ? "border-primary bg-primary text-white" : "border-border bg-surface hover:border-primary/50 hover:bg-primary-soft",
               )}
             >
               {formatMinutes(m)}

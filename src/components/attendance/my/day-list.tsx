@@ -27,7 +27,7 @@ export function DayList({ days, today, onOpen }: { days: DayCell[]; today: strin
               <span
                 className={cn(
                   "flex w-11 shrink-0 flex-col items-center rounded-[10px] py-1",
-                  isToday ? "bg-primary text-white dark:text-[#0b1a1b]" : "bg-subtle text-fg",
+                  isToday ? "bg-primary text-white" : "bg-subtle text-fg",
                 )}
               >
                 <span className={cn("text-[10px] font-medium tracking-wide uppercase", isToday ? "opacity-90" : "text-fg-muted")}>{weekdayOf(d.date)}</span>

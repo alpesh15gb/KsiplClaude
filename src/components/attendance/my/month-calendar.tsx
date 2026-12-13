@@ -80,7 +80,7 @@ function Cell({ d, today, onOpen }: { d: DayCell; today: string; onOpen: (date: 
           <span
             className={cn(
               "tnum inline-flex items-center justify-center text-[11px] leading-none font-medium sm:text-xs",
-              isToday ? "size-5 rounded-full bg-primary font-semibold text-white sm:size-6 dark:text-[#0b1a1b]" : "text-fg-muted group-hover:text-fg",
+              isToday ? "size-5 rounded-full bg-primary font-semibold text-white sm:size-6" : "text-fg-muted group-hover:text-fg",
             )}
           >
             {n}

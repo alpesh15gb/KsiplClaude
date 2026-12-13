@@ -98,7 +98,7 @@ export function MusterGrid({
                         className={cn(
                           "mx-auto flex w-9 flex-col items-center rounded-[8px] py-0.5",
                           isToday &&
-                            "bg-primary text-white dark:text-[#0b1a1b]",
+                            "bg-primary text-white",
                         )}
                       >
                         <span className="text-sm leading-5 font-semibold tnum">

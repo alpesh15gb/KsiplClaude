@@ -286,7 +286,7 @@ export function PayrollSettingsForm({ settings, canManage }: { settings: Payroll
 
       <Card>
         <CardHeader title="Other payroll choices" description="Company-wide. Some can be changed for one employee on their profile." />
-        <CardBody className="p-0 pt-2">
+        <CardBody className="p-0">
           <div className="divide-y divide-border">{OTHER_POINTS.map((p) => renderPoint(p, false))}</div>
         </CardBody>
       </Card>

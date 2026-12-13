@@ -168,7 +168,7 @@ export function RosterPanel({ roster, lookups, filters }: { roster: RosterWeek; 
                   onClick={() => setMobileDay(d)}
                   className={cn(
                     "flex min-h-14 min-w-12 shrink-0 flex-col items-center justify-center rounded-[10px] border px-2 text-xs",
-                    d === mobileDay ? "border-primary bg-primary text-white dark:text-[#0b1a1b]" : "border-border bg-surface",
+                    d === mobileDay ? "border-primary bg-primary text-white" : "border-border bg-surface",
                     d === today && d !== mobileDay && "border-primary text-primary",
                   )}
                 >

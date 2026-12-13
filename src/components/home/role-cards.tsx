@@ -34,7 +34,7 @@ export function CompanySnapshotCard({ md }: { md: NonNullable<HomeData["md"]> })
   return (
     <Card className="lg:col-span-2">
       <CardHeader title="Company snapshot" description="People on the rolls today" href="/people" />
-      <CardBody className="grid gap-5 pt-3 sm:grid-cols-[minmax(0,12rem)_1fr]">
+      <CardBody className="grid gap-5 sm:grid-cols-[minmax(0,12rem)_1fr]">
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-1">
           <div>
             <div className="tnum text-[28px] leading-8 font-semibold">{md.headcount}</div>
@@ -277,7 +277,7 @@ export function AuditorLinksCard({ recentEntries, canSeeReports }: { recentEntri
   return (
     <Card className="border-primary/30">
       <CardHeader title="Audit log" description={`${recentEntries} ${recentEntries === 1 ? "entry" : "entries"} in the last 7 days`} href="/audit" />
-      <CardBody className="flex flex-col gap-2 pt-3 sm:flex-row">
+      <CardBody className="flex flex-col gap-2 sm:flex-row">
         <Button asChild>
           <Link href="/audit">
             <ScrollText aria-hidden /> Open audit log

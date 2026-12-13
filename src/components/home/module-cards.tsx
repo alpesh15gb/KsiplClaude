@@ -57,7 +57,7 @@ export function TodayCard({ branch, today }: { branch: string | null; today: Hom
   return (
     <Card className="border-primary/30">
       <CardHeader title="Today" description={description} href="/attendance" />
-      <CardBody className="space-y-3 pt-2">
+      <CardBody className="space-y-3">
         <div className="flex items-start gap-3 rounded-[10px] bg-subtle p-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
             <Fingerprint className="size-5" aria-hidden />
@@ -130,7 +130,7 @@ export function CompanyAttendanceCard({ company }: { company: NonNullable<HomeMo
   return (
     <Card>
       <CardHeader title="Attendance today" description={pct === null ? `${company.total} people` : `${pct}% in, out of ${counted} due today`} href="/team/attendance" />
-      <CardBody className="space-y-3 pt-3">
+      <CardBody className="space-y-3">
         {counted > 0 && (
           <div className="flex h-2 overflow-hidden rounded-full bg-subtle" aria-hidden>
             <div className="bg-success" style={{ width: `${(company.present / counted) * 100}%` }} />
@@ -222,7 +222,7 @@ export function WorkAllottedCard({ work }: { work: HomeModuleData["teamWork"] })
         description={work.completionPct === null ? `${work.people} people` : `${work.completionPct}% done across ${work.people} people`}
         href="/tasks/report"
       />
-      <CardBody className="space-y-3 pt-3">
+      <CardBody className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <StatChip label="Done" value={work.done} tone="success" />
           <StatChip label="Pending" value={work.pending} tone="warning" />
@@ -258,7 +258,7 @@ export function MyTasksCard({ tasks }: { tasks: NonNullable<HomeModuleData["myTa
   return (
     <Card>
       <CardHeader title="My tasks" href="/tasks" description={open === 0 ? undefined : `${open} for today`} />
-      <CardBody className="space-y-3 pt-3">
+      <CardBody className="space-y-3">
         <div className="flex flex-wrap gap-2">
           {tasks.newCount > 0 && <StatChip label="New" value={tasks.newCount} tone="primary" />}
           <StatChip label="Today" value={tasks.today} tone="warning" />
@@ -300,7 +300,7 @@ export function PayrollRunCard({ run }: { run: HomeModuleData["payrollRun"] }) {
   return (
     <Card>
       <CardHeader title="Payroll" description={l ? `Latest run: ${l.monthLabel}` : "No payroll run yet"} href={l ? `/payroll/runs/${l.id}` : "/payroll"} />
-      <CardBody className="space-y-3 pt-3">
+      <CardBody className="space-y-3">
         {l ? (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -334,7 +334,7 @@ export function PayslipCard({ payslip }: { payslip: NonNullable<HomeModuleData["
       {!s ? (
         <CardEmpty icon={IndianRupee} text="Your first payslip will show here once payroll is published." />
       ) : (
-        <CardBody className="space-y-3 pt-3">
+        <CardBody className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{s.monthLabel}</span>
             {s.isNew && <StatusPill tone="primary">New</StatusPill>}

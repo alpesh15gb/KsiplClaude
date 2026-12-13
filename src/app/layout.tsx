@@ -13,12 +13,20 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0B6E73",
+  themeColor: "#F26522",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className="h-full antialiased">
+    <html lang="en-IN" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        {/* Apply the saved light/dark choice before paint, so the page doesn't flash. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("hrms-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full font-sans">
         {children}
         <Toaster />

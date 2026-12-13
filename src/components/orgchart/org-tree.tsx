@@ -257,7 +257,7 @@ function TreeItem({ node }: { node: OrgNode }) {
             title={`${node.directCount} direct, ${node.totalCount} in total`}
             className={cn(
               "absolute -bottom-3.5 left-1/2 z-10 inline-flex h-7 -translate-x-1/2 items-center gap-1 rounded-full border px-2.5 text-xs font-medium tnum shadow-sm",
-              open ? "border-primary bg-primary text-white dark:text-[#0b1a1b]" : "border-border bg-surface text-fg hover:border-primary",
+              open ? "border-primary bg-primary text-white" : "border-border bg-surface text-fg hover:border-primary",
             )}
           >
             <Users className="size-3.5" aria-hidden />

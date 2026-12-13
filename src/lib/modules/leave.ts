@@ -7,7 +7,6 @@ export const leaveModule = defineModule({
   permissions: [],
   nav: [
     { group: "Workforce", href: "/leave", label: "Leave", icon: "plane", any: ["leave.self", "leave.team", "leave.all"], after: "/attendance" },
-    { group: "Workforce", href: "/leave/holidays", label: "Holidays", icon: "calendar-check", any: ["leave.self", "leave.all"], after: "/leave" },
     { group: "Setup", href: "/leave/settings", label: "Leave settings", icon: "plane", any: ["leave.manage"] },
   ],
   routes: [

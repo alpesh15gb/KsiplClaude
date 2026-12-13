@@ -1,27 +1,32 @@
 import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Breadcrumbs } from "./breadcrumbs";
 
-/** Screen title row: title, optional subtitle, actions on the right. */
+/** Screen title row: breadcrumb, title, optional subtitle, actions on the right. */
 export function PageHeader({
   title,
   description,
   actions,
   back,
+  crumbs = true,
   className,
 }: {
   title: string;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   back?: React.ReactNode;
+  /** Show the Home › Section › Page trail above the title (web only). */
+  crumbs?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-6", className)}>
+    <div className={cn("mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-5", className)}>
       <div className="min-w-0">
         {back}
-        <h1 className="text-[18px] leading-6 font-semibold lg:text-[22px] lg:leading-7">{title}</h1>
-        {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
+        {!back && crumbs && <Breadcrumbs title={title} />}
+        <h1 className="text-[20px] leading-7 font-bold tracking-[-0.01em] lg:text-[22px]">{title}</h1>
+        {description && <p className="mt-0.5 max-w-3xl text-sm text-fg-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -42,8 +47,12 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-3 px-6 py-12 text-center", className)}>
-      {Icon && <Icon className="size-10 text-muted" strokeWidth={1.5} aria-hidden />}
-      <p className="text-sm text-fg-muted">{title}</p>
+      {Icon && (
+        <span className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <Icon className="size-7" strokeWidth={1.75} aria-hidden />
+        </span>
+      )}
+      <p className="max-w-sm text-sm text-fg-muted">{title}</p>
       {action}
     </div>
   );

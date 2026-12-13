@@ -3,22 +3,24 @@ import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-// ui-guide §12.4: Primary (filled teal), Secondary (outline), Tertiary (text), Danger.
-// Height 48 on mobile, 40 on web.
+// Primary = orange fill, dark = navy fill (main page actions like "Apply leave"),
+// secondary = outline, tertiary = text, danger. Height 48 on phones, 38 on web.
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[8px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-white hover:bg-primary-strong dark:text-[#0b1a1b]",
-        secondary: "border border-border bg-surface text-fg hover:bg-subtle",
+        primary: "bg-primary text-white shadow-sm hover:bg-primary-strong",
+        dark: "bg-navy text-white shadow-sm hover:bg-navy-strong",
+        secondary: "border border-border bg-surface text-fg shadow-sm hover:bg-subtle",
         tertiary: "text-primary hover:bg-primary-soft",
-        danger: "bg-danger text-white hover:opacity-90",
+        danger: "bg-danger text-white shadow-sm hover:opacity-90",
         ghost: "text-fg-muted hover:bg-subtle hover:text-fg",
+        soft: "bg-primary-soft text-primary hover:bg-primary hover:text-white",
       },
       size: {
-        default: "h-12 px-4 text-[15px] lg:h-10 lg:text-sm",
-        sm: "h-9 px-3 text-sm",
+        default: "h-12 px-4 text-[15px] lg:h-[38px] lg:text-sm",
+        sm: "h-9 px-3 text-sm lg:h-8 lg:text-[13px]",
         icon: "h-11 w-11 lg:h-9 lg:w-9",
       },
     },

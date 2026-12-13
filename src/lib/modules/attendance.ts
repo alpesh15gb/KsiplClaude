@@ -10,7 +10,7 @@ export const attendanceModule = defineModule({
   nav: [
     { group: "Team", href: "/team/attendance", label: "Team attendance", icon: "calendar-check", any: ["attendance.team"], after: "/team" },
     { group: "Workforce", href: "/attendance", label: "Attendance", icon: "fingerprint", any: ["attendance.self", "attendance.all"], after: "/people" },
-    { group: "Setup", href: "/shifts", label: "Shifts & rosters", icon: "clock", any: ["attendance.manage", "attendance.all", "attendance.team"], after: "/hierarchy" },
+    { group: "Team", href: "/shifts", label: "Shifts & rosters", icon: "clock", any: ["attendance.manage", "attendance.all", "attendance.team"], after: "/team/attendance" },
     { group: "Setup", href: "/devices", label: "Devices & punching", icon: "cpu", any: ["devices.manage"], after: "/shifts" },
   ],
   // Longest prefix wins (rbac.canAccessPath), so the order here doesn't matter.

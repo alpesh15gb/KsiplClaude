@@ -132,7 +132,7 @@ export function AddEmployeeForm({
               onClick={() => i < step && goTo(i)}
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-                i < step && "bg-primary text-white dark:text-[#0b1a1b]",
+                i < step && "bg-primary text-white",
                 i === step && "bg-primary-soft text-primary ring-2 ring-primary",
                 i > step && "bg-subtle text-fg-muted",
               )}

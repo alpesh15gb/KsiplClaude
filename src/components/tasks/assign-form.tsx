@@ -655,7 +655,7 @@ export function AssignForm({
                               onClick={() => setWeekdays((w) => (on ? w.filter((x) => x !== iso) : [...w, iso].sort()))}
                               className={cn(
                                 "flex size-11 items-center justify-center rounded-full border text-sm font-medium transition-colors lg:size-10",
-                                on ? "border-primary bg-primary text-white dark:text-[#0b1a1b]" : "border-border bg-surface hover:bg-subtle",
+                                on ? "border-primary bg-primary text-white" : "border-border bg-surface hover:bg-subtle",
                               )}
                             >
                               {d.slice(0, 2)}

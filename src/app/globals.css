@@ -2,47 +2,70 @@
 
 /* Design tokens from docs/ui-guide.md §12. Dark values apply under .dark. */
 :root {
-  --primary-600: #0b6e73;
-  --primary-700: #095a5e;
-  --primary-50: #e6f4f4;
-  --accent-500: #e9a23b;
-  --neutral-900: #16202a;
-  --neutral-600: #55616e;
-  --neutral-200: #dde3e9;
-  --neutral-100: #eef1f4;
-  --neutral-50: #f6f8fa;
+  /* Orange + navy (SmartHR-style direction, picked 13 Dec 2026). */
+  --primary-600: #f26522;
+  --primary-700: #d9531a;
+  --primary-text: #c4470d; /* orange dark enough to read as text on white */
+  --primary-50: #fef1ea;
+  --accent-500: #f5a623;
+  --navy-900: #1b2850;
+  --navy-800: #24345f;
+  --navy-50: #eef0f6;
+  --neutral-900: #1f2937;
+  --neutral-600: #6b7280;
+  --neutral-200: #e8ebf0;
+  --neutral-100: #f2f4f7;
+  --neutral-50: #f7f8fa;
   --surface: #ffffff;
-  --success-600: #1f8a4c;
-  --success-50: #e8f5ee;
+  --success-600: #03a560;
+  --success-50: #e6f7ef;
   --warning-600: #b7791f;
-  --warning-50: #fbf3e6;
-  --danger-600: #c2410c;
-  --danger-50: #fbede6;
-  --info-600: #3b5ccc;
-  --info-50: #eceffb;
-  --muted-400: #9aa5b1;
+  --warning-50: #fff5e0;
+  --danger-600: #e7343f;
+  --danger-50: #fdebec;
+  --info-600: #1b84ff;
+  --info-50: #e9f3ff;
+  --purple-600: #7c3aed;
+  --purple-50: #f2ecfd;
+  --pink-600: #d63384;
+  --pink-50: #fcebf3;
+  --teal-600: #0e9f9a;
+  --teal-50: #e6f6f5;
+  --muted-400: #9ca3af;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
 }
 
 .dark {
-  --primary-600: #3fb6b8;
-  --primary-700: #5cc5c7;
-  --primary-50: #0e2e30;
-  --accent-500: #f0b65e;
-  --neutral-900: #e8edf2;
-  --neutral-600: #a3afbc;
-  --neutral-200: #2a3540;
-  --neutral-100: #1d2832;
-  --neutral-50: #10171e;
-  --surface: #17212b;
-  --success-600: #4cc07f;
-  --success-50: #12291d;
-  --warning-600: #e3a94b;
-  --warning-50: #2b2213;
-  --danger-600: #f07a4b;
-  --danger-50: #2e1a12;
-  --info-600: #7f9cf5;
-  --info-50: #171e36;
-  --muted-400: #5f6b77;
+  --primary-600: #ff7a3d;
+  --primary-700: #ff9160;
+  --primary-text: #ff9160;
+  --primary-50: #3a2116;
+  --accent-500: #f7b84b;
+  --navy-900: #2c3d70;
+  --navy-800: #38498a;
+  --navy-50: #1a2440;
+  --neutral-900: #e8ecf4;
+  --neutral-600: #a0a9bd;
+  --neutral-200: #2a3450;
+  --neutral-100: #1d2640;
+  --neutral-50: #111729;
+  --surface: #172036;
+  --success-600: #3ccf8e;
+  --success-50: #11291e;
+  --warning-600: #f0b44c;
+  --warning-50: #2c2312;
+  --danger-600: #ff6b74;
+  --danger-50: #33181b;
+  --info-600: #5ea6ff;
+  --info-50: #13223a;
+  --purple-600: #a78bfa;
+  --purple-50: #241a3d;
+  --pink-600: #f472b6;
+  --pink-50: #36182a;
+  --teal-600: #3cc8c2;
+  --teal-50: #10292a;
+  --muted-400: #66708a;
+  --shadow-card: none;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -51,7 +74,17 @@
   --color-primary: var(--primary-600);
   --color-primary-strong: var(--primary-700);
   --color-primary-soft: var(--primary-50);
+  --color-primary-text: var(--primary-text);
   --color-accent: var(--accent-500);
+  --color-navy: var(--navy-900);
+  --color-navy-strong: var(--navy-800);
+  --color-navy-soft: var(--navy-50);
+  --color-purple: var(--purple-600);
+  --color-purple-soft: var(--purple-50);
+  --color-pink: var(--pink-600);
+  --color-pink-soft: var(--pink-50);
+  --color-teal: var(--teal-600);
+  --color-teal-soft: var(--teal-50);
   --color-fg: var(--neutral-900);
   --color-fg-muted: var(--neutral-600);
   --color-border: var(--neutral-200);
@@ -70,8 +103,10 @@
 
   --font-sans: "Inter Variable", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --radius-input: 8px;
-  --radius-card: 12px;
+  --shadow-card: var(--shadow-card);
+
+  --radius-input: 6px;
+  --radius-card: 10px;
   --radius-sheet: 16px;
 }
 
@@ -90,6 +125,13 @@ body {
   body {
     font-size: 14px;
     line-height: 20px;
+  }
+}
+
+/* Orange fills keep white text; orange *text* uses the darker shade so it stays readable. */
+@layer utilities {
+  .text-primary {
+    color: var(--primary-text);
   }
 }
 

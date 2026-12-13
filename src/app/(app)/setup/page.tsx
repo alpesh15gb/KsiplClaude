@@ -73,7 +73,7 @@ export default async function SetupPage() {
 
       <Card>
         <CardHeader title="Also set up in other modules" description="These open in their own module. Ready defaults are already in place." />
-        <CardBody className="pt-2">
+        <CardBody>
           <ul className="grid gap-1 sm:grid-cols-2">
             {ELSEWHERE.map((e) => (
               <li key={e.href}>
