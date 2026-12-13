@@ -34,7 +34,7 @@ export function CompanySnapshotCard({ md }: { md: NonNullable<HomeData["md"]> })
   return (
     <Card className="lg:col-span-2">
       <CardHeader title="Company snapshot" description="People on the rolls today" href="/people" />
-      <CardBody className="grid gap-5 sm:grid-cols-[minmax(0,12rem)_1fr]">
+      <CardBody className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,12rem)_1fr]">
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-1">
           <div>
             <div className="tnum text-[28px] leading-8 font-semibold">{md.headcount}</div>

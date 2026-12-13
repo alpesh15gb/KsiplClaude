@@ -64,7 +64,7 @@ export function ConnectionModeChoice({ c }: { c: ConnectionView }) {
   return (
     <fieldset className="mt-4" disabled={pending}>
       <legend className="text-[13px] font-medium">How punches reach the app</legend>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {options.map((o) => (
           <label
             key={o.value}

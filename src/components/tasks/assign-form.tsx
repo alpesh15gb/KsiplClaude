@@ -398,7 +398,7 @@ export function AssignForm({
               <AssignPeople source={source} selected={people} onChange={setPeopleAndProject} error={errors.assigneeIds || undefined} extraKnown={extraPeople} />
             </Field>
 
-            <div ref={dueRef} className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div ref={dueRef} className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
               <Field label="Due" error={errors.due} hint={chip === "TODAY" || chip === "TOMORROW" ? "By the end of each person's shift (6:30 pm if they have none)." : chip === "THIS_WEEK" ? "Last working day of this week, at shift end." : undefined}>
                 <ChipRow label="Due">
                   {(
@@ -515,7 +515,7 @@ export function AssignForm({
                     <Textarea id="assign-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} placeholder="Drawing number, location, who to meet" />
                   </Field>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {!projectRequired && <ProjectField projects={projects} value={projectId} onChange={(v) => { setProjectId(v); setProjectTouched(true); }} error={errors.projectId} />}
                     {categories.length > 0 && (
                       <Field label="Category" htmlFor="assign-category">

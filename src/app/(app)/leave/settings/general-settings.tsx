@@ -18,7 +18,7 @@ export function GeneralSettings({ s }: { s: S }) {
     <Card className="p-4">
       <h2 className="font-semibold">General</h2>
       <p className="mb-4 text-xs text-fg-muted">These apply to every policy.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Late applications allowed for (days)" htmlFor="bd" hint="Used when a leave type doesn't set its own.">
           <Input id="bd" type="number" min={0} max={90} value={v.backdateDaysDefault} onChange={(e) => setV({ ...v, backdateDaysDefault: Number(e.target.value) })} />
         </Field>

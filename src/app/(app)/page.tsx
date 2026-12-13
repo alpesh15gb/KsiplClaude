@@ -121,7 +121,7 @@ export default async function HomePage() {
 
       {/* A plain employee's hero is today's attendance. */}
       {isPlainEmployee && (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <TodayCard branch={data.my?.branch ?? null} today={m.today} />
           </div>
@@ -133,7 +133,7 @@ export default async function HomePage() {
 
       {/* Charts for people who look after the whole company or a team */}
       {(company || m.trend) && !isPlainEmployee && (
-        <section aria-label="Attendance" className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="Attendance" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {company && <AttendanceTodayCard company={company} />}
           {m.trend && (
             <div className={company ? "lg:col-span-2" : "lg:col-span-3"}>
@@ -144,7 +144,7 @@ export default async function HomePage() {
       )}
 
       {data.md && (
-        <section aria-label="Company" className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="Company" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <HeadcountCard total={data.md.headcount} byDepartment={data.md.byDepartment} />
           <TeamOverviewCard md={data.md} />
           <PeopleMovesCard joiners={data.md.joiners} onNotice={data.md.onNotice} />
@@ -152,7 +152,7 @@ export default async function HomePage() {
       )}
 
       {data.hr && (
-        <section aria-label="HR" className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="HR" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <SetupProgressCard hr={data.hr} />
           <NewJoinersCard hr={data.hr} />
           <ConfirmationsCard hr={data.hr} />
@@ -162,7 +162,7 @@ export default async function HomePage() {
       )}
 
       {data.payroll && (
-        <section aria-label="Payroll" className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="Payroll" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <PayrollRunCard run={m.payrollRun} />
           </div>
@@ -171,13 +171,13 @@ export default async function HomePage() {
       )}
 
       {data.auditor && (
-        <section aria-label="Audit" className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="Audit" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <AuditorLinksCard recentEntries={data.auditor.recentEntries} canSeeReports={data.canSeeReports} />
         </section>
       )}
 
       {data.team && roles.includes("MANAGER") && (
-        <section aria-label="My team" className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="My team" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <MyTeamCard team={data.team} />
           <WorkAllottedCard work={m.teamWork} />
           <TeamLeaveCard leave={m.teamLeave} />
@@ -185,7 +185,7 @@ export default async function HomePage() {
       )}
 
       {ctx.employee && (
-        <section aria-label="My day" className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="My day" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {!isPlainEmployee && <TodayCard branch={data.my?.branch ?? null} today={m.today} />}
           {m.myTasks && !isPlainEmployee && <MyTasksCard tasks={m.myTasks} />}
           {isPlainEmployee && m.myTasks && <HolidaysCard holidays={m.holidays} />}

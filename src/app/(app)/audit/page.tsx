@@ -54,7 +54,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           Filters{filtered ? " (on)" : ""}
           <span className="text-xs font-normal text-fg-muted">Tap to {filtered ? "change" : "show"}</span>
         </summary>
-        <form method="get" action="/audit" className="grid gap-3 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-4">
+        <form method="get" action="/audit" className="grid grid-cols-1 gap-3 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Who" htmlFor="f-actor">
             <Select id="f-actor" name="actor" defaultValue={one("actor")}>
               <option value="">Anyone</option>

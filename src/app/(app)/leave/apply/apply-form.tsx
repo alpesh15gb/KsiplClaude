@@ -167,7 +167,7 @@ export function ApplyForm({
                 ))}
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="From" htmlFor="from">
                 <Input id="from" type="date" value={from} onChange={(e) => setRange(e.target.value, to && to >= e.target.value ? to : e.target.value)} required />
               </Field>
@@ -180,7 +180,7 @@ export function ApplyForm({
                 {single ? (
                   <Choice label="Day part" value={fromPortion} onChange={(k) => setFromPortion(k as Portion)} options={[{ key: "FULL", label: "Full day" }, { key: "FIRST_HALF", label: "First half" }, { key: "SECOND_HALF", label: "Second half" }]} />
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div>
                       <p className="mb-1 text-xs text-fg-muted">On {fmtDayMonth(from)}</p>
                       <Choice label="Start day part" value={fromPortion} onChange={(k) => setFromPortion(k as Portion)} options={[{ key: "FULL", label: "Full day" }, { key: "SECOND_HALF", label: "From 2nd half" }]} />
@@ -246,7 +246,7 @@ export function ApplyForm({
                       {v.info.map((x) => <li key={x} className="flex items-start gap-2 text-fg-muted"><Info className="mt-0.5 size-4 shrink-0" /> {x}</li>)}
                     </ul>
                   )}
-                  <div className="grid gap-3 border-t border-border p-4 text-sm sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 border-t border-border p-4 text-sm sm:grid-cols-2">
                     <div>
                       <div className="text-xs text-fg-muted">Goes to</div>
                       {preview.autoApprove || (onBehalf && approveNow) ? (

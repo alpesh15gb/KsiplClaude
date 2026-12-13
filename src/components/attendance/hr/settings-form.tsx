@@ -57,7 +57,7 @@ export function AttendanceSettingsForm({ initial }: { initial: Omit<AttendanceSe
   const n = v.lateEveryN;
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Group icon={Smartphone} title="Phone punches" description="When someone's phone reports a faked location (a location-changing app or an emulator)." className="lg:col-span-2">
           <RadioCards
             name="mockLocationAction"
@@ -72,7 +72,7 @@ export function AttendanceSettingsForm({ initial }: { initial: Omit<AttendanceSe
         </Group>
 
         <Group icon={Wrench} title="Fixes (regularisation)" description="How far back people can ask to fix a missed or wrong punch, and how many fixes their manager approves alone.">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <NumberField id="regularisationWindowDays" label="Fix within" suffix="days" min={1} max={60} value={v.regularisationWindowDays} onChange={(x) => set("regularisationWindowDays", x)} error={errors.regularisationWindowDays} hint="After this many days a day can't be fixed. 1 to 60." />
             <NumberField id="regularisationMonthlyLimit" label="Fixes a month before HR steps in" suffix="per person" min={0} max={31} value={v.regularisationMonthlyLimit} onChange={(x) => set("regularisationMonthlyLimit", x)} error={errors.regularisationMonthlyLimit} hint="Past this, a fix also goes to HR to approve. 0 sends every fix to HR." />
           </div>

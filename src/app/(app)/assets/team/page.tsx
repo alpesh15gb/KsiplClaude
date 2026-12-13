@@ -53,7 +53,7 @@ export default async function TeamAssetsPage({ searchParams }: { searchParams: P
       />
       <AssetsSubNav items={tabs.items} active="/assets/team" />
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {d.people.map(({ person, assets }) => (
           <Card key={person.id} className="overflow-hidden">
             <Link href={`/assets/people/${person.id}`} className="flex items-center gap-3 border-b border-border px-4 py-3 hover:bg-subtle">

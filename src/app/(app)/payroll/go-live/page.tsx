@@ -37,7 +37,7 @@ export default async function GoLivePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader back={<BackLink href="/payroll" label="Payroll" />} title="Go-live" description="Move from your current payroll one step at a time." actions={<OpeningImport fiscalYear={fy} />} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title={`${doneCount} of ${steps.length} done`} />
           <CardBody>

@@ -54,7 +54,7 @@ export function CompanySettingsForm({
       <CardBody>
         <FormProvider value={{ errors, pending, readOnly: !canManage }}>
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField name="name" label="Company name" required defaultValue={settings.name} hint="Shown in the app and on payslips." maxLength={120} />
               <TextField
                 name="employeeCodePrefix"
@@ -226,7 +226,7 @@ function ManagerScopeField({ defaultAll }: { defaultAll: boolean }) {
   ];
   return (
     <FormField name="managerScopeAllLevels" label="Manager scope">
-      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Manager scope">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Manager scope">
         {opts.map((o) => (
           <label
             key={o.value}

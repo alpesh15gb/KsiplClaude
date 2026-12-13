@@ -120,7 +120,7 @@ export function RegisterFilters({
   }, [q, sp, push]);
 
   return (
-    <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
       <label className="relative">
         <span className="sr-only">Search assets</span>
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" aria-hidden />
@@ -201,7 +201,7 @@ export function AssetForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 pb-24 lg:pb-0">
-      <section className="grid gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-2 sm:p-6">
+      <section className="grid grid-cols-1 gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-2 sm:p-6">
         <h2 className="text-[15px] font-semibold sm:col-span-2">What it is</h2>
         <Field label="Category" htmlFor="categoryId" required error={e.categoryId}>
           <Select id="categoryId" value={v.categoryId} onChange={(x) => set("categoryId", x.target.value)} aria-invalid={!!e.categoryId}>
@@ -228,7 +228,7 @@ export function AssetForm({
         </Field>
       </section>
 
-      <section className="grid gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-3 sm:p-6">
+      <section className="grid grid-cols-1 gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-3 sm:p-6">
         <h2 className="text-[15px] font-semibold sm:col-span-3">Purchase</h2>
         <Field label="Purchase date" htmlFor="purchaseDate" error={e.purchaseDate}>
           <Input id="purchaseDate" type="date" value={v.purchaseDate} onChange={(x) => set("purchaseDate", x.target.value)} />
@@ -241,7 +241,7 @@ export function AssetForm({
         </Field>
       </section>
 
-      <section className="grid gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-2 sm:p-6">
+      <section className="grid grid-cols-1 gap-4 rounded-[10px] border border-border bg-surface shadow-card p-4 sm:grid-cols-2 sm:p-6">
         <h2 className="text-[15px] font-semibold sm:col-span-2">Where and how it is</h2>
         <Field label="Location" htmlFor="branchId" error={e.branchId}>
           <Select id="branchId" value={v.branchId} onChange={(x) => set("branchId", x.target.value)}>

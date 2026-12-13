@@ -31,7 +31,7 @@ export function DeclarationForm({ regime, metro, items, locked, better }: { regi
       {r === "NEW" ? (
         <p className="rounded-lg bg-subtle px-3 py-2 text-sm text-fg-muted">The new regime ignores investments and rent; only the standard deduction and your employer&apos;s NPS count. Fill these in anyway to compare.</p>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {items.map((i) => (
           <Field key={i.code} label={i.label} htmlFor={`d-${i.code}`} hint={i.hint} error={errs[i.code]}>
             <Input id={`d-${i.code}`} type="number" inputMode="numeric" min={0} max={i.max} placeholder="0" value={vals[i.code]} disabled={locked} onChange={(e) => setVals((s) => ({ ...s, [i.code]: e.target.value }))} />

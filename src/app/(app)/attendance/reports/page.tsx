@@ -68,7 +68,7 @@ export default async function AttendanceReportsPage() {
         <h2 className="text-[16px] font-semibold">Reports and exports</h2>
         <p className="text-sm text-fg-muted">Download a month as a CSV file. Branch and department narrow the list to those people.</p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {REPORTS.map((r) => (
           <ReportCard
             key={r.kind}

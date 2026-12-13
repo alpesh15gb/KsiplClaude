@@ -72,13 +72,13 @@ export function PayslipView({ data: d, held }: { data: PayslipData; held?: boole
           {a.overtimeHours > 0 && <div><dt className="text-fg-muted">Overtime</dt><dd className="font-semibold tnum">{a.overtimeHours} h</dd></div>}
         </dl>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Lines title="Earnings" lines={d.earnings} total={d.totals.grossEarnings} totalLabel="Gross pay" />
           <Lines title="Deductions" lines={d.deductions} total={d.totals.totalDeductions} totalLabel="Total deductions" negative />
         </div>
         {d.memo.length > 0 && <Lines title="Paid outside gross" lines={d.memo} />}
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {d.employerContributions && (
             <section>
               <h3 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">Paid by the company for you</h3>
@@ -104,7 +104,7 @@ export function PayslipView({ data: d, held }: { data: PayslipData; held?: boole
         </div>
 
         {(d.ytd || d.loans?.length) && (
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {d.ytd && (
               <section>
                 <h3 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">This year so far</h3>

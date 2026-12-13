@@ -65,7 +65,7 @@ export default async function SettingsPage() {
           <h2 id={`s-${s.name}`} className="mb-2 text-[11px] font-semibold tracking-wider text-fg-muted uppercase">
             {s.name}
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {s.items.map((i) => (
               <Link
                 key={i.href}

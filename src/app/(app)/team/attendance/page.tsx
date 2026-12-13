@@ -213,7 +213,7 @@ export default async function TeamAttendancePage({
       (id) => isManage || (isTeam && team.has(id)),
     );
     body = (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <TodayView
           data={r.data}
           markable={markable}

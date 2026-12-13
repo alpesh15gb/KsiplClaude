@@ -13,7 +13,7 @@ export function RolesExplainer() {
         plus any extra access below. Nobody loses their own self-service because
         of another role.
       </p>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {roles.map((r) => (
           <Card key={r.role} className="p-4">
             <div className="flex flex-wrap items-center gap-2">

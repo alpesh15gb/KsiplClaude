@@ -71,7 +71,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
         days={r.days}
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card className="p-4">
           <h2 className="mb-3 text-sm font-semibold">Days</h2>
           <ul className="flex flex-col divide-y divide-border text-sm">

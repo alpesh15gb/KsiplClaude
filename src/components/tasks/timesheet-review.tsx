@@ -91,7 +91,7 @@ export function TimesheetReview({ view, backHref }: { view: WeekView; backHref: 
       </div>
 
       {(red.length > 0 || amber.length > 0 || missing.length > 0 || empty.length > 0 || holiday.length > 0 || projectRows.length > 0 || s?.employeeNote) && (
-        <div className="grid gap-4 border-t border-border p-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 border-t border-border p-4 lg:grid-cols-2">
           <div className="flex flex-col gap-2 text-sm">
             {s?.employeeNote && (
               <p className="rounded-md bg-subtle px-3 py-2">

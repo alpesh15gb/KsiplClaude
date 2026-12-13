@@ -136,7 +136,7 @@ export function ApprovalCard({ card }: { card: Card_ }) {
         </div>
       </div>
 
-      <dl className="grid gap-2 px-4 text-sm sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-2 px-4 text-sm sm:grid-cols-2">
         {card.when && <Line icon={Clock} label="When" value={card.when} />}
         {card.where && <Line icon={MapPin} label="Where" value={card.where} />}
         {card.reason && (

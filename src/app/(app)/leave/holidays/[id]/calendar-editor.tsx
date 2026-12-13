@@ -115,7 +115,7 @@ export function CalendarEditor({ cal, branches }: { cal: CalendarDetail; branche
         </ul>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card className="p-4">
           <h2 className="mb-1 text-sm font-semibold">Branches on this calendar</h2>
           <p className="mb-3 text-xs text-fg-muted">Branches in {cal.stateName} follow it unless they&apos;re linked to another calendar.</p>
@@ -152,7 +152,7 @@ function HolidayForm({ calId, year, h, onDone, after }: { calId: string; year: n
   const moved = h && date !== h.date;
   return (
     <form
-      className="grid gap-3 bg-subtle px-4 py-3 sm:grid-cols-2"
+      className="grid grid-cols-1 gap-3 bg-subtle px-4 py-3 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);

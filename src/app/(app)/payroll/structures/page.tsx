@@ -59,7 +59,7 @@ export default async function StructuresPage({ searchParams }: { searchParams: P
         tpl.data.length === 0 ? (
           <Card><EmptyState icon={Layers} title="No structures yet. Start with one for staff." /></Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {tpl.data.map((t) => (
               <Card key={t.id} className="flex flex-col">
                 <CardHeader

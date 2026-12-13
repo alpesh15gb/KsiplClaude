@@ -243,7 +243,7 @@ export function CostCentresMaster({ costCentres, legalEntities }: { costCentres:
       >
         {editing && (
           <>
-            <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_2fr]">
               <TextField name="code" label="Code" required defaultValue={cur?.code ?? ""} maxLength={20} autoCapitalize="characters" placeholder="CC-HO" />
               <TextField name="name" label="Name" required defaultValue={cur?.name ?? ""} maxLength={120} placeholder="Head office overheads" />
             </div>
@@ -363,7 +363,7 @@ export function EmploymentTypesMaster({ types }: { types: EmploymentTypeView[] }
       >
         {editing && (
           <>
-            <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_2fr]">
               <TextField name="code" label="Code" required defaultValue={cur?.code ?? ""} maxLength={20} autoCapitalize="characters" placeholder="PERM" />
               <TextField name="name" label="Name" required defaultValue={cur?.name ?? ""} maxLength={60} placeholder="Permanent" />
             </div>

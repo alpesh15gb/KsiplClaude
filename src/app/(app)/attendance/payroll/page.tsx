@@ -87,7 +87,7 @@ export default async function MonthClosePage({ searchParams }: { searchParams: P
       {/* Status line */}
       <StatusBanner st={st} people={rows.length || st.employees} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {st.status !== "LOCKED" ? (
           <Card className="overflow-hidden lg:col-span-2">
             <CardHeader

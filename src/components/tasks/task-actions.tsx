@@ -516,7 +516,7 @@ function EditContent({ task, lookups, todayKey, onDone }: { task: ActionTask; lo
             ))}
           </ChipRow>
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Project or site" htmlFor="edit-project" error={errors.projectId}>
             <Select id="edit-project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
               <option value="">None</option>

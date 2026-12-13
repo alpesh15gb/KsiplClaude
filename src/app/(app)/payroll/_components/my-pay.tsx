@@ -50,7 +50,7 @@ export function MyPay({ slips, showTax = true }: { slips: PayslipListItem[]; sho
         <div className="h-1.5 bg-accent" aria-hidden />
       </Card>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="All payslips" />
           <ul className="mt-2 divide-y divide-border">

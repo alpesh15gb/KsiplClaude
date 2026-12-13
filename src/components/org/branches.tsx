@@ -244,11 +244,11 @@ function BranchFields({ branch: b, legalEntities }: { branch: BranchView | null;
   return (
     <>
       <FormSection title="Details">
-        <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_2fr]">
           <TextField name="code" label="Code" required defaultValue={b?.code ?? ""} maxLength={20} autoCapitalize="characters" placeholder="PUN-HO" />
           <TextField name="name" label="Name" required defaultValue={b?.name ?? ""} maxLength={120} placeholder="Pune Head Office" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SelectField name="type" label="Type" required defaultValue={b?.type ?? "OFFICE"} options={Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))} />
           <SelectField
             name="legalEntityId"
@@ -264,7 +264,7 @@ function BranchFields({ branch: b, legalEntities }: { branch: BranchView | null;
       <FormSection title="Address">
         <TextField name="addressLine1" label="Address line 1" defaultValue={b?.addressLine1 ?? ""} maxLength={200} />
         <TextField name="addressLine2" label="Address line 2" defaultValue={b?.addressLine2 ?? ""} maxLength={200} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField name="city" label="City" defaultValue={b?.city ?? ""} maxLength={80} />
           <TextField name="pincode" label="PIN code" defaultValue={b?.pincode ?? ""} maxLength={6} inputMode="numeric" />
         </div>

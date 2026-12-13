@@ -50,7 +50,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
     if (!d.calendar) return <Card><EmptyState icon={CalendarCheck2} title={`No holiday list is published for your branch for ${year} yet. HR will publish it soon.`} /></Card>;
     return (
       <>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Card className="p-4"><div className="text-xs text-fg-muted">Your calendar</div><div className="mt-1 font-semibold">{d.calendar.stateName}</div><div className="text-xs text-fg-muted">{d.employee.branchName ?? ""}</div></Card>
           <Card className="p-4"><div className="text-xs text-fg-muted">Holidays</div><div className="mt-1 text-2xl font-semibold tnum">{d.holidays.filter((h) => !h.optional).length}</div><div className="text-xs text-fg-muted">{d.holidays.filter((h) => !h.optional && !h.isPast).length} still to come</div></Card>
           <Card className="p-4"><div className="text-xs text-fg-muted">Optional holidays</div><div className="mt-1 text-2xl font-semibold tnum">{d.optional.picked} <span className="text-sm font-normal text-fg-muted">of {d.optional.quota} picked</span></div><div className="text-xs text-fg-muted">{d.optional.left > 0 ? `You can pick ${d.optional.left} more` : d.optional.quota ? "You've used all your picks" : "None in your policy"}</div></Card>

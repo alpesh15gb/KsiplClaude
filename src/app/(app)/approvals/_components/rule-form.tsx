@@ -36,7 +36,7 @@ export function OutsidePunchRuleForm({ value, canManage }: { value: "ANY_ONE" | 
         These go to the person&apos;s reporting manager and HR.{" "}
         {canManage ? "Choose who must approve." : "Only HR Admin can change who must approve."}
       </p>
-      <fieldset className="mt-3 grid gap-2 sm:grid-cols-2" disabled={!canManage || pending}>
+      <fieldset className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" disabled={!canManage || pending}>
         <legend className="sr-only">Who must approve</legend>
         {OPTIONS.map((o) => (
           <label

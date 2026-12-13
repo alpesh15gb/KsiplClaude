@@ -80,7 +80,7 @@ export function AttendanceTodayCard({ company }: { company: NonNullable<HomeModu
   const inToday = company.present + company.late;
   return (
     <Card className="h-full">
-      <CardHeader title="Attendance today" description={company.scope === "team" ? "Your team" : "Whole company"} href="/team/attendance" />
+      <CardHeader title="Attendance today" description={company.scope === "team" ? "Everyone under you" : "Whole company"} href="/team/attendance" />
       <CardBody>
         <DonutChart
           centre={due > 0 ? `${inToday}/${due}` : "–"}
@@ -89,7 +89,7 @@ export function AttendanceTodayCard({ company }: { company: NonNullable<HomeModu
             { label: "On time", value: company.present, color: "success" },
             { label: "Late", value: company.late, color: "warning" },
             { label: "On leave", value: company.onLeave, color: "info" },
-            { label: "Not punched yet", value: company.notPunched, color: "danger" },
+            { label: "Not in yet", value: company.notPunched, color: "muted" },
           ]}
         />
         {company.off > 0 && <p className="mt-4 text-xs text-fg-muted">{company.off} more have a week off or holiday today.</p>}

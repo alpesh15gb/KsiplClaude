@@ -58,7 +58,7 @@ export default async function PayrollHome() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Payroll"
-        description={open ? `${open.monthLabel} is ${open.statusLabel.toLowerCase()}.` : "No payroll is open right now."}
+        description={open ? `${open.monthLabel}: ${open.statusLabel}.` : "No payroll is open right now."}
         actions={
           <>
             {a.self && (
@@ -132,7 +132,7 @@ export default async function PayrollHome() {
         </Card>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {r && (
           <PayrollChecklist
             monthText={monthLabel(r.month, true)}

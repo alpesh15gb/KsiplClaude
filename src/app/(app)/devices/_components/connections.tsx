@@ -258,7 +258,7 @@ function ConnectionFields({ c, timezones }: { c: ConnectionView | null; timezone
           inputMode="url"
           hint="eBioServer's address on the office network. Only the relay uses it; it's never opened from the internet."
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField name="apiUsername" label="API user" required defaultValue={c?.apiUsername ?? ""} autoComplete="off" />
           <SecretField name="apiPassword" label="API password" savedAt={c?.apiPasswordSetAt ?? null} required={!c} />
         </div>

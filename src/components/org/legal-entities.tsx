@@ -262,7 +262,7 @@ function EntityFields({ entity: e, canManage, canStatutory }: { entity: LegalEnt
         {!e?.isDefault && <CheckField name="isDefault" label="Make this the default entity" defaultChecked={false} disabled={general} hint="New employees and branches pick the default entity first." />}
       </FormSection>
       <FormSection title="Statutory IDs" description={canStatutory ? "Checked for format only. PF and ESIC can stay empty until you're registered." : "Only HR Admin or Payroll Admin can change these."}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             name="gstin"
             label="GSTIN"
@@ -287,7 +287,7 @@ function EntityFields({ entity: e, canManage, canStatutory }: { entity: LegalEnt
       <FormSection title="Registered address">
         <TextField name="addressLine1" label="Address line 1" defaultValue={e?.addressLine1 ?? ""} disabled={general} maxLength={200} />
         <TextField name="addressLine2" label="Address line 2" defaultValue={e?.addressLine2 ?? ""} disabled={general} maxLength={200} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField name="city" label="City" defaultValue={e?.city ?? ""} disabled={general} maxLength={80} />
           <TextField name="pincode" label="PIN code" defaultValue={e?.pincode ?? ""} disabled={general} maxLength={6} inputMode="numeric" />
         </div>

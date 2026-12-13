@@ -27,7 +27,7 @@ export default async function AccountPage() {
       <Card>
         <CardBody className="flex items-center gap-4">
           <Avatar name={name} src={ctx.employee?.photoUrl} size={52} />
-          <dl className="grid min-w-0 flex-1 gap-3 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 min-w-0 flex-1 gap-3 sm:grid-cols-3">
             <DetailItem label="Name" value={name} />
             <DetailItem label="Signs in with" value={[ctx.user.email, ctx.user.phone ? `+91 ${ctx.user.phone}` : null].filter(Boolean).join(" or ") || "—"} />
             <DetailItem label="Roles" value={ctx.roles.map((r) => ROLE_LABEL[r]).join(", ")} />
@@ -35,7 +35,7 @@ export default async function AccountPage() {
         </CardBody>
       </Card>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
         <Card>
           <CardHeader
             title="Change password"

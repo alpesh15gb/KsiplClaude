@@ -49,7 +49,7 @@ export default async function TaxPage() {
               <Figure label="Taxable income" value={rupees(p.annualTaxable)} hint={`on ${rupees(p.annualGross)} gross`} />
             </div>
           )}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader title="Declarations" description="Payroll uses these to work out monthly tax. Keep proofs ready for January." action={<StatusPill tone={st.tone}>{st.label}</StatusPill>} />
               <CardBody>

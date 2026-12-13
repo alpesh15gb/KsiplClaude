@@ -24,7 +24,7 @@ export default async function SettingsPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Leave" description="Leave policies, rules and the year-end run." />
       <SubNav items={tabs.items} active="/leave/settings" />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
           { href: "/leave/holidays?view=calendars", icon: CalendarRange, title: "Holiday calendars", sub: "One list per state, published to branches" },
           { href: "/leave/year-end", icon: Landmark, title: "Year-end", sub: "Carry forward, lapse and encash" },

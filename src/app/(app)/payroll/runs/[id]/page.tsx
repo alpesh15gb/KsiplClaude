@@ -125,7 +125,7 @@ function Overview({ run }: { run: RunView }) {
   const prev = run.previous;
   const netChange = t && prev && prev.net ? ((t.net - prev.net) / prev.net) * 100 : null;
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div className="flex flex-col gap-4 lg:col-span-2">
         {t ? (
           <>
@@ -147,7 +147,7 @@ function Overview({ run }: { run: RunView }) {
                     { label: "PT and LWF", value: t.pt + t.lwf, className: "bg-muted" },
                   ]}
                 />
-                <div className="mt-4 grid gap-x-8 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                   <KeyValues
                     items={[
                       { label: "Employee PF", value: rupees(t.pfEe) },
@@ -518,7 +518,7 @@ async function Outputs({ run }: { run: RunView }) {
   );
   const due = s.calendar.filter((c) => c.date).sort((a, b) => (a.date! < b.date! ? -1 : 1)).slice(0, 8);
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div className="flex flex-col gap-4 lg:col-span-2">
         <Card>
           <CardHeader title="Statutory returns" description={run.isParallel ? "From the parallel run, for checking only. File from your current payroll this month." : "Download each file, upload it on the portal, then mark it filed."} />

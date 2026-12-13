@@ -57,7 +57,7 @@ export function EmployeeProfile({
         <div className="absolute -top-10 right-10 size-40 rounded-full bg-primary/30 blur-2xl" />
       </div>
       <div className="flex flex-col gap-4 px-4 pb-4 sm:flex-row sm:items-start lg:px-6 lg:pb-6">
-      <Avatar name={p.fullName} src={p.photoUrl} size={88} className="-mt-11 ring-4 ring-surface" />
+      <Avatar name={p.fullName} src={p.photoUrl} size={88} className="relative z-10 -mt-11 ring-4 ring-surface" />
       <div className="min-w-0 flex-1 sm:pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-[20px] leading-7 font-semibold lg:text-[22px]">{p.fullName}</h1>

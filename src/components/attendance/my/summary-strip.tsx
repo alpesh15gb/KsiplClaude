@@ -33,7 +33,7 @@ export function SummaryStrip({ view }: { view: MonthView }) {
   ];
 
   return (
-    <section aria-label="Month summary" className="grid gap-3 lg:grid-cols-[minmax(220px,1fr)_3fr]">
+    <section aria-label="Month summary" className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(220px,1fr)_3fr]">
       <div className="relative overflow-hidden rounded-[10px] bg-navy p-4 text-white sm:p-5">
         <span aria-hidden className="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/10" />
         <span aria-hidden className="pointer-events-none absolute -bottom-12 right-10 size-24 rounded-full bg-accent/30" />

@@ -129,7 +129,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             {list.total} {list.total === 1 ? "request" : "requests"}
             {list.total > list.pageSize && ` · page ${list.page} of ${Math.ceil(list.total / list.pageSize)}`}
           </p>
-          <div className="grid items-start gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
             {list.items.map((c) => (
               <ApprovalCard key={c.id} card={c} />
             ))}

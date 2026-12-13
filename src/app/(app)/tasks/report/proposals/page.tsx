@@ -143,7 +143,7 @@ export default async function ProposalsPage() {
         </Card>
       ) : (
         <>
-          <ul className="grid gap-3 lg:grid-cols-2" aria-label="Proposals">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label="Proposals">
             {proposals.map((p) => (
               <li key={p.id} className="flex flex-col [&>*]:flex-1">
                 <ProposalCard p={p} today={today} />

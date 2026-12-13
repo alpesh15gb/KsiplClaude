@@ -6,7 +6,7 @@ import { ChevronRight, House } from "lucide-react";
 import { NAV_GROUPS, SETTINGS_ITEMS, SECTION_LABEL } from "@/lib/nav";
 
 const ALL = [
-  ...NAV_GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, section: SECTION_LABEL[g.key] }))),
+  ...NAV_GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, section: g.key === "main" ? null : SECTION_LABEL[g.key] }))),
   ...SETTINGS_ITEMS.map((i) => ({ ...i, section: "Settings" })),
 ];
 

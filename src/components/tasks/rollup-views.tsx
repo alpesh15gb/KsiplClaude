@@ -243,7 +243,7 @@ export function DigestAttention({
   drillHref: (id: string) => string;
 }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
       <AttentionCard icon={Clock} title="Oldest overdue" description="The five tasks overdue the longest" tasks={oldest} empty="Nothing is overdue." unit="overdue" />
       <AttentionCard icon={AlertOctagon} title="Blocked over 24 hours" description="No one has resolved these for a day or more" tasks={blocked} empty="No task has been blocked for more than a day." unit="blocked" />
       <Card>

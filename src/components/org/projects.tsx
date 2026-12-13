@@ -201,12 +201,12 @@ export function ProjectsMaster({
       >
         {editingId && (
           <>
-            <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_2fr]">
               <TextField name="code" label="Code" required defaultValue={cur?.code ?? ""} maxLength={20} autoCapitalize="characters" placeholder="PRJ-HJW-B" />
               <TextField name="name" label="Name" required defaultValue={cur?.name ?? ""} maxLength={160} placeholder="Hinjewadi Tower B" />
             </div>
             <TextField name="clientName" label="Client" defaultValue={cur?.clientName ?? ""} maxLength={160} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SelectField name="status" label="Status" required defaultValue={cur?.status ?? "ACTIVE"} options={Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))} />
               <SelectField
                 name="branchId"

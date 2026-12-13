@@ -192,7 +192,7 @@ export function PayrollSettingsForm({ settings, canManage }: { settings: Payroll
             ))}
         </div>
         {"options" in p ? (
-          <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!canManage || pending}>
+          <fieldset className="grid grid-cols-1 gap-2 sm:grid-cols-2" disabled={!canManage || pending}>
             <legend className="sr-only">{p.title}</legend>
             {p.options.map((o) => (
               <label

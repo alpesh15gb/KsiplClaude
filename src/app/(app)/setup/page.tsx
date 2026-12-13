@@ -74,7 +74,7 @@ export default async function SetupPage() {
       <Card>
         <CardHeader title="Also set up in other modules" description="These open in their own module. Ready defaults are already in place." />
         <CardBody>
-          <ul className="grid gap-1 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {ELSEWHERE.map((e) => (
               <li key={e.href}>
                 <Link href={e.href} className="flex min-h-11 items-center gap-3 rounded-[6px] px-2 hover:bg-subtle">

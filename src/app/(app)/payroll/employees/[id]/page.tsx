@@ -42,7 +42,7 @@ export default async function EmployeePayPage({ params }: { params: Promise<{ id
         description={[e.code, e.designation, e.department, e.branch].filter(Boolean).join(" · ")}
         actions={canEdit && !pending ? <SalaryForm employeeId={e.id} name={e.name.split(" ")[0]} templates={templates} current={now ? { templateId: templates.find((t) => t.name === now.templateName)?.id ?? null, annualCtc: now.annualCtc } : null} approvalPct={approvalPct} /> : undefined}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
           {now ? (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">

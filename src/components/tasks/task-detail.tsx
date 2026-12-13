@@ -227,7 +227,7 @@ export function TaskDetailView(props: TaskDetailProps) {
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
         {/* Main column */}
         <div className="flex min-w-0 flex-col gap-4">
           {t.description && (

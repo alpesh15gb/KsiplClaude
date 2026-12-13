@@ -253,7 +253,7 @@ function DepartmentFields({
   return (
     <>
       <FormSection title="Details">
-        <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_2fr]">
           <TextField name="code" label="Code" required defaultValue={d?.code ?? ""} maxLength={20} autoCapitalize="characters" placeholder="ACC" />
           <TextField name="name" label="Name" required defaultValue={d?.name ?? ""} maxLength={120} placeholder="Accounts" />
         </div>

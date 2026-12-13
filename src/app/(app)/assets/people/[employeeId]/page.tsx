@@ -41,7 +41,7 @@ export default async function PersonAssetsPage({ params }: { params: Promise<{ e
         {held.length === 0 ? (
           <p className="px-4 pt-2 pb-4 text-sm text-fg-muted">Nothing right now.</p>
         ) : (
-          <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
             {held.map((a) => <HeldAssetCard key={a.assignmentId} a={a} href={`/assets/${a.assetId}`} mine={self} />)}
           </div>
         )}

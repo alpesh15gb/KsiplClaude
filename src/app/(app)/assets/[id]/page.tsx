@@ -101,7 +101,7 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
           <CardHeader title="Details" />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-4 text-sm">
