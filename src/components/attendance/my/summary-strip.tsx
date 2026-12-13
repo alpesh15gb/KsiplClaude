@@ -36,14 +36,14 @@ export function SummaryStrip({ view }: { view: MonthView }) {
     <section aria-label="Month summary" className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(220px,1fr)_3fr]">
       <div className="relative overflow-hidden rounded-[10px] bg-navy p-4 text-white sm:p-5">
         <span aria-hidden className="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/10" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-12 right-10 size-24 rounded-full bg-accent/30" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-12 right-10 size-24 rounded-full bg-primary/25 blur-xl" />
         <p className="relative text-[13px] font-medium opacity-90">Payable days</p>
         <p className="relative mt-1 flex items-baseline gap-2">
           <span className="tnum text-[34px] leading-none font-bold tracking-tight">{fmtDays(s.payableDays)}</span>
           <span className="tnum text-sm opacity-85">of {elapsed} {isCurrent ? "so far" : "days"}</span>
         </p>
         <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-white/25" role="presentation">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
         </div>
         <p className="relative mt-2 text-xs opacity-85">
           {s.lopDays > 0 ? <>Loss of pay <span className="tnum font-semibold">{fmtDays(s.lopDays)}</span> {s.lopDays === 1 ? "day" : "days"}</> : "No loss of pay this month"}

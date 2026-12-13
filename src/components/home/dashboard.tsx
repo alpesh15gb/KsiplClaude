@@ -83,6 +83,8 @@ export function AttendanceTodayCard({ company }: { company: NonNullable<HomeModu
       <CardHeader title="Attendance today" description={company.scope === "team" ? "Everyone under you" : "Whole company"} href="/team/attendance" />
       <CardBody>
         <DonutChart
+          size={136}
+          thickness={16}
           centre={due > 0 ? `${inToday}/${due}` : "–"}
           centreLabel="in today"
           segments={[
