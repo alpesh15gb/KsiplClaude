@@ -3,6 +3,7 @@
 import "server-only";
 import { missingMachineIdWhere } from "@/lib/attendance/identity";
 import { prisma } from "@/lib/db";
+import { countWaiting } from "@/lib/services/approvals";
 import type { AppContext } from "@/lib/auth/session";
 import { can, type AppRole } from "@/lib/rbac";
 import { QUICK_ACTIONS, type QuickAction } from "@/lib/nav";
@@ -213,7 +214,8 @@ async function hrSection(ctx: AppContext, t: IstToday) {
 
   const onNotice = live.filter((e) => e.status === "ON_NOTICE").map((e) => ({ ...lite(e), date: e.dateOfExit }));
 
-  return { setup, joiners, confirmations, birthdays, anniversaries, onNotice };
+  const employedCount = live.filter((e) => (EMPLOYED as readonly string[]).includes(e.status)).length;
+  return { headcount: employedCount, setup, joiners, confirmations, birthdays, anniversaries, onNotice };
 }
 
 async function payrollSection(ctx: AppContext) {
@@ -249,11 +251,13 @@ export async function getHomeData(ctx: AppContext) {
     r.includes("AUDITOR") ? auditorSection(ctx) : null,
     getHomeModuleData(ctx),
   ]);
+  const approvalsWaiting = can(r, "approvals.inbox") ? await countWaiting(ctx).catch(() => 0) : 0;
   return {
     today: t.date,
     quickActions: quickActionsFor(r),
     canSeeAudit: can(r, "audit.view"),
     canSeeReports: can(r, "reports.all") || can(r, "reports.team"),
+    approvalsWaiting,
     my,
     team,
     md,

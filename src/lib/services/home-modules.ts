@@ -2,8 +2,10 @@
 // Each loader is guarded by the permission its module checks anyway, and a
 // failure in one module never breaks Home: the card simply falls back.
 import "server-only";
+import { Prisma } from "@prisma/client";
 import type { AppContext } from "@/lib/auth/session";
 import { can } from "@/lib/rbac";
+import { prisma } from "@/lib/db";
 import { getDayDetail, getTeamDay } from "@/lib/services/attendance/views";
 import { istToday } from "@/lib/services/attendance/compute";
 import { whoIsOff } from "@/lib/services/leave/calendar";
@@ -83,6 +85,38 @@ async function companyToday(ctx: AppContext): Promise<HomeCompanyToday | null> {
     off: g.OFF.length,
     scope: r.data.scope,
   };
+}
+
+/** People who punched in on each of the last 7 days (company, or the viewer's team). */
+export type HomeAttendanceTrend = { scope: "team" | "all"; days: { date: string; label: string; present: number; headcount: number }[] };
+
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+async function attendanceTrend(ctx: AppContext): Promise<HomeAttendanceTrend | null> {
+  const all = can(ctx.roles, "attendance.all");
+  if (!all && !(can(ctx.roles, "attendance.team") && ctx.actor.teamIds.size > 0)) return null;
+  const today = istToday();
+  const from = new Date(`${today}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 6);
+  const team = all ? null : [...ctx.actor.teamIds];
+  const rows = await prisma.$queryRaw<{ d: Date; n: bigint }[]>`
+    SELECT ("punchLocal")::date AS d, COUNT(DISTINCT "employeeId") AS n
+    FROM "RawPunch"
+    WHERE "tenantId" = ${ctx.tenant.id} AND "employeeId" IS NOT NULL AND NOT "isIllegal"
+      AND "punchLocal" >= ${from}
+      ${team ? Prisma.sql`AND "employeeId" = ANY(${team})` : Prisma.empty}
+    GROUP BY 1`;
+  const headcount = team
+    ? team.length
+    : await prisma.employee.count({ where: { tenantId: ctx.tenant.id, status: { in: ["ACTIVE", "ON_NOTICE"] } } });
+  const byDay = new Map(rows.map((r) => [r.d.toISOString().slice(0, 10), Number(r.n)]));
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(from);
+    d.setUTCDate(from.getUTCDate() + i);
+    const iso = d.toISOString().slice(0, 10);
+    return { date: iso, label: iso === today ? "Today" : WEEKDAY[d.getUTCDay()], present: byDay.get(iso) ?? 0, headcount };
+  });
+  return { scope: all ? "all" : "team", days };
 }
 
 // ─── Leave ─────────────────────────────────────────────────────────────────
@@ -198,7 +232,7 @@ async function myAssets(ctx: AppContext): Promise<HomeAssets | null> {
 // ─── Loader ────────────────────────────────────────────────────────────────
 
 export async function getHomeModuleData(ctx: AppContext) {
-  const [today, company, leave, hol, work, mine, run, payslip, assets] = await Promise.all([
+  const [today, company, leave, hol, work, mine, run, payslip, assets, trend] = await Promise.all([
     safe("today", () => myToday(ctx)),
     safe("company attendance", () => companyToday(ctx)),
     safe("team leave", () => teamLeave(ctx)),
@@ -208,8 +242,9 @@ export async function getHomeModuleData(ctx: AppContext) {
     safe("payroll run", () => payrollRun(ctx)),
     safe("payslip", () => latestPayslip(ctx)),
     safe("assets", () => myAssets(ctx)),
+    safe("attendance trend", () => attendanceTrend(ctx)),
   ]);
-  return { today, company, teamLeave: leave, holidays: hol, teamWork: work, myTasks: mine, payrollRun: run, payslip, assets };
+  return { today, company, teamLeave: leave, holidays: hol, teamWork: work, myTasks: mine, payrollRun: run, payslip, assets, trend };
 }
 
 export type HomeModuleData = Awaited<ReturnType<typeof getHomeModuleData>>;

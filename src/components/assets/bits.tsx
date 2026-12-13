@@ -125,7 +125,7 @@ export function AssetsSubNav({ items, active }: { items: { href: string; label: 
           )}
         >
           {t.label}
-          {t.count ? <span className="rounded-full bg-danger px-1.5 text-[11px] leading-5 font-semibold text-white tnum">{t.count}</span> : null}
+          {t.count ? <span className="rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-white tnum">{t.count}</span> : null}
         </Link>
       ))}
     </nav>

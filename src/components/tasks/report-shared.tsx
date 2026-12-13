@@ -42,7 +42,7 @@ export function ReportNav({
           )}
         >
           {it.label}
-          {it.count ? <span className="tnum rounded-full bg-danger px-1.5 text-[11px] leading-5 font-semibold text-white">{it.count}</span> : null}
+          {it.count ? <span className="tnum rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-white">{it.count}</span> : null}
         </Link>
       ))}
     </nav>

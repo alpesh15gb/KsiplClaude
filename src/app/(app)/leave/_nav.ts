@@ -13,11 +13,13 @@ export async function leaveTabs(ctx: AppContext) {
     : 0;
   const items: { href: string; label: string; count?: number }[] = [];
   if (me) items.push({ href: "/leave", label: "My leave" });
-  if (team || hr || waiting) items.push({ href: "/leave/approvals", label: "Approvals", count: waiting });
+  // Leave decisions happen in the one approvals inbox, filtered to leave.
+  if (team || waiting) items.push({ href: "/approvals?type=leave", label: "Approvals", count: waiting });
+  if (hr) items.push({ href: "/leave/approvals?view=all", label: "All pending" });
   if (team || all || hr) items.push({ href: "/leave/team", label: "Team calendar" });
   items.push({ href: "/leave/holidays", label: "Holidays" });
   if (hr || all) items.push({ href: "/leave/balances", label: "Balances" });
   if (hr || all || team) items.push({ href: "/leave/reports", label: "Reports" });
-  if (hr) items.push({ href: "/leave/settings", label: "Settings" });
+  // Leave settings live on the Settings page (/settings), not as a tab here.
   return { items, waiting, hr, all, team };
 }

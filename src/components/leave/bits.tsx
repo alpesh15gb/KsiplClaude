@@ -86,11 +86,11 @@ export function SubNav({ items, active }: { items: { href: string; label: string
         <Link
           key={t.href}
           href={t.href}
-          aria-current={t.href === active ? "page" : undefined}
-          className={cn("-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium", t.href === active ? "border-primary text-primary" : "border-transparent text-fg-muted hover:text-fg")}
+          aria-current={t.href.split("?")[0] === active ? "page" : undefined}
+          className={cn("-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium", t.href.split("?")[0] === active ? "border-primary text-primary" : "border-transparent text-fg-muted hover:text-fg")}
         >
           {t.label}
-          {t.count ? <span className="rounded-full bg-danger px-1.5 text-[11px] leading-5 font-semibold text-white tnum">{t.count}</span> : null}
+          {t.count ? <span className="rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-white tnum">{t.count}</span> : null}
         </Link>
       ))}
     </nav>

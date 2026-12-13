@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { AuthError, assertPermission } from "@/lib/auth/session";
-import { decideApproval, saveOutsidePunchRule, type DecideInput } from "@/lib/services/approvals";
+import { approveMany, decideApproval, saveOutsidePunchRule, type DecideInput } from "@/lib/services/approvals";
 import type { Result } from "@/lib/services/org-common";
 
 async function run<T>(fn: (ctx: Awaited<ReturnType<typeof assertPermission>>) => Promise<Result<T>>): Promise<Result<T>> {
@@ -24,4 +24,8 @@ export async function decideApprovalAction(input: DecideInput) {
 
 export async function saveOutsidePunchRuleAction(input: { outsidePunchApproval: string }) {
   return run((ctx) => saveOutsidePunchRule(ctx, input));
+}
+
+export async function approveManyAction(input: { requestIds: string[] }) {
+  return run((ctx) => approveMany(ctx, input));
 }

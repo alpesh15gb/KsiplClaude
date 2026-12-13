@@ -12,7 +12,7 @@
 import "server-only";
 import { APPROVAL_HOOKS } from "@/lib/approvals/hooks";
 import { z } from "zod";
-import type { ApprovalStatus, ApprovalStepStatus, OutsidePunchApproval, Prisma } from "@prisma/client";
+import { Prisma, type ApprovalStatus, type ApprovalStepStatus, type OutsidePunchApproval } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { audit, type AppContext } from "@/lib/auth/session";
 import { can } from "@/lib/rbac";
@@ -114,21 +114,48 @@ export async function countWaiting(ctx: AppContext): Promise<number> {
   return Number(rows[0]?.n ?? 0);
 }
 
+/** Waiting requests for the signed-in person, counted by module (for the filter chips). */
+export async function countWaitingByModule(ctx: AppContext): Promise<Partial<Record<string, number>>> {
+  const me = ctx.actor.employeeId;
+  if (!me) return {};
+  const rows = await prisma.$queryRaw<{ module: string; n: bigint }[]>`
+    SELECT r.module AS module, COUNT(DISTINCT r.id) AS n
+    FROM "ApprovalRequest" r JOIN "ApprovalStep" s ON s."requestId" = r.id
+    WHERE r."tenantId" = ${ctx.tenant.id} AND r.status = 'PENDING' AND r."requesterEmployeeId" <> ${me}
+      AND s."tenantId" = ${ctx.tenant.id} AND s."approverEmployeeId" = ${me} AND s.status = 'WAITING'
+      AND s."order" = r."currentStepOrder"
+    GROUP BY r.module`;
+  return Object.fromEntries(rows.map((r) => [r.module, Number(r.n)]));
+}
+
 // ─── Listing ───────────────────────────────────────────────────────────────
+
+/** Request types grouped the way people think of them (inbox filter chips). */
+export const APPROVAL_MODULES = ["leave", "attendance", "tasks", "assets", "payroll"] as const;
+export type ApprovalModule = (typeof APPROVAL_MODULES)[number];
+export const APPROVAL_MODULE_LABEL: Record<ApprovalModule, string> = {
+  leave: "Leave",
+  attendance: "Attendance",
+  tasks: "Tasks & timesheets",
+  assets: "Assets",
+  payroll: "Payroll",
+};
 
 const listSchema = z.object({
   tab: z.enum(APPROVAL_TABS).default("waiting"),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
+  module: z.enum(APPROVAL_MODULES).optional(),
 });
 export type ListApprovalsInput = z.input<typeof listSchema>;
 
 /** Ids (newest first) for a tab, with the total, one page at a time. */
-async function idsFor(ctx: AppContext, tab: ApprovalTab, page: number): Promise<{ ids: string[]; total: number }> {
+async function idsFor(ctx: AppContext, tab: ApprovalTab, page: number, module?: ApprovalModule): Promise<{ ids: string[]; total: number }> {
   const T = ctx.tenant.id;
   const me = ctx.actor.employeeId;
   const skip = (page - 1) * APPROVALS_PAGE_SIZE;
+  const mod = module ? Prisma.sql`AND r.module = ${module}` : Prisma.empty;
   if (tab === "all") {
-    const where = { tenantId: T, status: "PENDING" as const };
+    const where = { tenantId: T, status: "PENDING" as const, ...(module ? { module } : {}) };
     const [rows, total] = await Promise.all([
       prisma.approvalRequest.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip, take: APPROVALS_PAGE_SIZE, select: { id: true } }),
       prisma.approvalRequest.count({ where }),
@@ -143,9 +170,10 @@ async function idsFor(ctx: AppContext, tab: ApprovalTab, page: number): Promise<
         FROM "ApprovalRequest" r JOIN "ApprovalStep" s ON s."requestId" = r.id
         WHERE r."tenantId" = ${T} AND r.status = 'PENDING' AND r."requesterEmployeeId" <> ${me}
           AND s."tenantId" = ${T} AND s."approverEmployeeId" = ${me} AND s.status = 'WAITING' AND s."order" = r."currentStepOrder"
+          ${mod}
         GROUP BY r.id ORDER BY c ASC, r.id ASC
         LIMIT ${APPROVALS_PAGE_SIZE} OFFSET ${skip}`,
-      countWaiting(ctx),
+      module ? countWaitingByModule(ctx).then((c) => c[module] ?? 0) : countWaiting(ctx),
     ]);
     return { ids: rows.map((r) => r.id), total };
   }
@@ -154,6 +182,7 @@ async function idsFor(ctx: AppContext, tab: ApprovalTab, page: number): Promise<
     tenantId: T,
     status: { in: ["APPROVED", "REJECTED"] },
     OR: [{ actedByUserId: ctx.user.id }, { approverEmployeeId: me }],
+    ...(module ? { request: { module } } : {}),
   };
   const [rows, totalRows] = await Promise.all([
     prisma.approvalStep.findMany({
@@ -172,10 +201,10 @@ async function idsFor(ctx: AppContext, tab: ApprovalTab, page: number): Promise<
 export async function listApprovals(ctx: AppContext, input: ListApprovalsInput = {}): Promise<Result<ApprovalList>> {
   const p = parse(listSchema, input);
   if (!p.ok) return p;
-  const { tab, page } = p.data;
+  const { tab, page, module } = p.data;
   const canSeeAll = canSeeAllApprovals(ctx);
   if (tab === "all" && !canSeeAll) return fail(403, "Only HR Admin and the MD see every open request.");
-  const { ids, total } = await idsFor(ctx, tab, page);
+  const { ids, total } = await idsFor(ctx, tab, page, module);
   const cards = await loadCards(ctx, ids);
   return ok({ tab, items: cards, page, pageSize: APPROVALS_PAGE_SIZE, total, hasMore: page * APPROVALS_PAGE_SIZE < total, canSeeAll });
 }
@@ -460,3 +489,40 @@ export async function saveOutsidePunchRule(ctx: AppContext, input: unknown): Pro
   );
 }
 
+
+// ─── Approve several at once ───────────────────────────────────────────────
+
+/** Requests that always need a look one by one: money, or a punch from outside the allowed places. */
+export const ONE_BY_ONE_TYPES = ["MOBILE_PUNCH_OUTSIDE", "PAYROLL_RUN", "SALARY_REVISION"] as const;
+
+export function canApproveInBulk(card: Pick<ApprovalCard, "requestType" | "canDecide">): boolean {
+  return card.canDecide && !(ONE_BY_ONE_TYPES as readonly string[]).includes(card.requestType);
+}
+
+const bulkSchema = z.object({ requestIds: z.array(z.string().trim().min(1).max(40)).min(1, "Pick at least one request.").max(50) });
+
+export type BulkApproveResult = { approved: number; skipped: number; failed: { id: string; error: string }[] };
+
+/**
+ * Approves each request the person may decide now. Requests that need a look
+ * one by one are skipped, never approved. Each request is decided on its own,
+ * so one failure doesn't undo the others.
+ */
+export async function approveMany(ctx: AppContext, input: z.input<typeof bulkSchema>): Promise<Result<BulkApproveResult>> {
+  const p = parse(bulkSchema, input);
+  if (!p.ok) return p;
+  const ids = [...new Set(p.data.requestIds)];
+  const cards = await loadCards(ctx, ids);
+  const result: BulkApproveResult = { approved: 0, skipped: 0, failed: [] };
+  for (const card of cards) {
+    if (!canApproveInBulk(card)) {
+      result.skipped++;
+      continue;
+    }
+    const r = await decideApproval(ctx, { requestId: card.id, decision: "APPROVE" });
+    if (r.ok) result.approved++;
+    else result.failed.push({ id: card.id, error: r.error });
+  }
+  result.skipped += ids.length - cards.length;
+  return ok(result);
+}
