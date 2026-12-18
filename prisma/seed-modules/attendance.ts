@@ -435,8 +435,10 @@ async function seed(ctx: SeedContext) {
   // Leave's holidays and approved leave are seeded after this, so instead of computing now, every person-day
   // is queued; the attendance screens (and the jobs endpoint) work through the queue.
   const jobs: Prisma.AttendanceRecomputeJobCreateManyInput[] = [];
+  // Newest days first: the queue is worked oldest notBefore first, so today and this week are ready on the
+  // first screen that drains it, instead of after the whole history since FROM.
   for (const p of people) {
-    for (let day = FROM; day <= today; day = addDays(day, 1)) jobs.push({ tenantId: T, employeeId: p.id, attendanceDate: dbDate(day), reason: "SEED", notBefore: new Date(nowUtc.getTime() - 60_000) });
+    for (let day = FROM, i = 0; day <= today; day = addDays(day, 1), i++) jobs.push({ tenantId: T, employeeId: p.id, attendanceDate: dbDate(day), reason: "SEED", notBefore: new Date(nowUtc.getTime() - 60_000 - i * 1000) });
   }
   for (let i = 0; i < jobs.length; i += 2000) await prisma.attendanceRecomputeJob.createMany({ data: jobs.slice(i, i + 2000), skipDuplicates: true });
 }

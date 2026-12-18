@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileText, Layers, ReceiptIndianRupee, Rocket, ShieldOff, Users, Wallet } from "lucide-react";
 import type { PayrollRunStatus } from "@prisma/client";
 import { requirePermission } from "@/lib/auth/session";
+import { canAny } from "@/lib/rbac";
 import { PageHeader, EmptyState } from "@/components/ui/misc";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -146,7 +147,7 @@ export default async function PayrollHome() {
               { n: r.missingBank, text: `${r.missingBank} without a bank account`, href: "/payroll/employees" },
               { n: r.missingPan, text: `${r.missingPan} without PAN (TDS at 20%)`, href: "/payroll/employees" },
               { n: r.missingUan, text: `${r.missingUan} PF members without UAN`, href: "/payroll/employees" },
-              { n: r.caConfirmed ? 0 : 1, text: "CA hasn't confirmed payroll settings", href: "/organization/payroll" },
+              { n: r.caConfirmed ? 0 : 1, text: "CA hasn't confirmed payroll settings", href: canAny(ctx.roles, ["payroll.run", "settings.manage"]) ? "/organization/payroll" : null },
             ]}
             note={r.joiners > 0 || r.exits > 0 ? `${r.joiners} joining and ${r.exits} leaving this month` : null}
           />
@@ -193,7 +194,7 @@ function delta(now: number, before: number, month: string) {
   return `${pct >= 0 ? "Up" : "Down"} ${Math.abs(pct).toFixed(1)}% from ${monthLabel(month)}`;
 }
 
-type Issue = { n: number; text: string; href: string };
+type Issue = { n: number; text: string; href: string | null };
 
 /**
  * The month's payroll as four plain steps. Each step ticks itself off from the
@@ -251,9 +252,15 @@ function PayrollChecklist({
                   <ul className="mt-2 flex flex-col gap-1.5">
                     {st.items.map((it) => (
                       <li key={it.text}>
-                        <Link href={it.href} className="flex items-center gap-2 rounded-[6px] bg-warning-soft px-2.5 py-1.5 text-xs font-medium text-warning hover:underline">
-                          <AlertTriangle className="size-3.5 shrink-0" aria-hidden /> {it.text}
-                        </Link>
+                        {it.href ? (
+                          <Link href={it.href} className="flex items-center gap-2 rounded-[6px] bg-warning-soft px-2.5 py-1.5 text-xs font-medium text-warning hover:underline">
+                            <AlertTriangle className="size-3.5 shrink-0" aria-hidden /> {it.text}
+                          </Link>
+                        ) : (
+                          <span className="flex items-center gap-2 rounded-[6px] bg-warning-soft px-2.5 py-1.5 text-xs font-medium text-warning">
+                            <AlertTriangle className="size-3.5 shrink-0" aria-hidden /> {it.text}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>

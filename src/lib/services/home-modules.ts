@@ -46,6 +46,12 @@ export type HomeToday = {
   pendingFix: boolean;
 };
 
+/** Minutes from an IST wall-clock time ("yyyy-MM-dd HH:mm[:ss]") to now; the day row only adds hours up at the out punch. */
+function minutesSinceWall(wall: string): number {
+  const at = Date.parse(`${wall.replace(" ", "T").slice(0, 19)}Z`) - 330 * 60_000;
+  return Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 60_000)) : 0;
+}
+
 async function myToday(ctx: AppContext): Promise<HomeToday | null> {
   if (!ctx.employee || !can(ctx.roles, "attendance.self")) return null;
   const date = istToday();
@@ -59,7 +65,7 @@ async function myToday(ctx: AppContext): Promise<HomeToday | null> {
     holidayName: d.holidayName,
     firstIn: hhmm(d.firstIn) ?? hhmm(r.data.punches.find((p) => p.counted)?.at ?? null),
     lastOut: hhmm(d.lastOut),
-    workedMinutes: d.workedMinutes,
+    workedMinutes: d.isInProgress && d.firstIn ? Math.max(d.workedMinutes, minutesSinceWall(d.firstIn)) : d.workedMinutes,
     lateMinutes: d.lateMinutes,
     inProgress: d.isInProgress,
     missedPunch: d.isMissedPunch,

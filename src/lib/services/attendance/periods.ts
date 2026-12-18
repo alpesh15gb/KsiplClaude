@@ -42,12 +42,13 @@ export async function getPeriodState(ctx: AppContext, month?: string): Promise<R
   const days = Math.round((dbDate(to).getTime() - dbDate(from).getTime()) / 86_400_000) + 1;
   const settings = await getAttendanceSettings(tenantId);
   const mpWord = settings.unresolvedMpAtLock === "A" ? "absent" : settings.unresolvedMpAtLock === "HD" ? "half day" : "present";
+  const canDevices = can(ctx.roles, "devices.manage");
   const checklist: ChecklistItem[] = [
     { key: "mp", label: "Missed punches not fixed", count: mp, blocking: false, hint: `If you lock now, these count as ${mpWord}.`, href: `/team/attendance?view=muster&month=${m}&filter=mp` },
     { key: "regs", label: "Regularisation requests waiting", count: pendingRegs, blocking: true, hint: "Approve or reject them first, so the days are final.", href: "/approvals" },
     { key: "punches", label: "Phone punches waiting for approval", count: pendingPunches, blocking: true, hint: "Approve or reject them first.", href: "/approvals" },
-    { key: "unmapped", label: "Machine punches not linked to anyone", count: unmapped, blocking: false, hint: "Link the machine id to the right person, or these punches are left out.", href: "/devices?tab=unmapped" },
-    { key: "offline", label: "Machines offline now", count: offline, blocking: false, hint: "Punches may still be waiting on these machines.", href: "/devices" },
+    { key: "unmapped", label: "Machine punches not linked to anyone", count: unmapped, blocking: false, hint: "Link the machine id to the right person, or these punches are left out.", href: canDevices ? "/devices?tab=unmapped" : null },
+    { key: "offline", label: "Machines offline now", count: offline, blocking: false, hint: "Punches may still be waiting on these machines.", href: canDevices ? "/devices" : null },
     { key: "noshift", label: "People with no shift on working days", count: noShift.length, blocking: false, hint: "Assign a shift so late marks and hours are right.", href: "/shifts?tab=assign" },
     { key: "computed", label: "Days not calculated yet", count: Math.max(0, employees * days - computed), blocking: false, hint: "Recalculate the month before locking.", href: null },
   ];
