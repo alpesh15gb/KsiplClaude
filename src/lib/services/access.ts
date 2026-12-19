@@ -14,7 +14,14 @@ import { normalizeEmail, normalizePhone } from "@/lib/auth/identifier";
 import { GRANT_ACTION_LABEL, GRANT_ACTIONS, GRANTABLE_ROLES, scopeInWords } from "./access-shared";
 
 /** A message that is safe to show the person who tried the action. */
-export class AccessError extends Error {}
+export class AccessError extends Error {
+  /** Form field the message belongs to, when there is one. */
+  field?: string;
+  constructor(message: string, field?: string) {
+    super(message);
+    this.field = field;
+  }
+}
 
 const LIVE_STATUSES = ["ACTIVE", "ON_NOTICE", "INVITED"] as const;
 
@@ -557,3 +564,269 @@ export async function revokeGrant(ctx: AppContext, input: { grantId: string }) {
 }
 
 export type { AppRole };
+
+// ─── Login from the employee master ────────────────────────────────────────
+// One place to give an employee their login: email, password set by the
+// admin, and role. Same permission checks and audit as the Roles & access page.
+
+/** "EMPLOYEE" = no stored role (everyone with an employee record is an Employee). */
+export type LoginRole = "EMPLOYEE" | RoleKey;
+export const LOGIN_ROLES: LoginRole[] = ["EMPLOYEE", ...GRANTABLE_ROLES];
+
+export type EmployeeLoginInfo = {
+  employeeId: string;
+  hasLogin: boolean;
+  /** Actor may change this login (HR Admin can't touch an MD's or another HR Admin's). */
+  canManage: boolean;
+  isSelf: boolean;
+  exited: boolean;
+  email: string;
+  phone: string | null;
+  employeeMobile: string | null;
+  isActive: boolean;
+  locked: boolean;
+  mustChangePassword: boolean;
+  lastLoginAt: Date | null;
+  /** "KEEP" when their roles can't be shown as one simple choice (several roles, or a branch-only role). */
+  role: LoginRole | "KEEP";
+  roleNote: string | null;
+  roleOptions: { value: LoginRole; label: string }[];
+};
+
+function roleLabel(r: LoginRole) {
+  return r === "EMPLOYEE" ? "Employee" : ROLE_LABEL[r];
+}
+
+/** Roles the actor can pick in the employee master. */
+export function loginRoleOptions(ctx: AppContext): { value: LoginRole; label: string }[] {
+  return LOGIN_ROLES.filter((r) => r === "EMPLOYEE" || canGrantRole(ctx.roles, r)).map((r) => ({ value: r, label: roleLabel(r) }));
+}
+
+function simpleRole(roles: { role: RoleKey; scopeType: ScopeType }[]): { role: LoginRole | "KEEP"; note: string | null } {
+  if (roles.length === 0) return { role: "EMPLOYEE", note: null };
+  if (roles.length === 1 && roles[0].scopeType === "COMPANY") return { role: roles[0].role, note: null };
+  const names = joinRoleNames(roles.map((r) => `${ROLE_LABEL[r.role]}${r.scopeType === "COMPANY" ? "" : " (limited)"}`));
+  return { role: "KEEP", note: `They have ${names}, set on Roles & access. Pick a role here only to replace it.` };
+}
+
+function joinRoleNames(list: string[]) {
+  return list.length <= 1 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
+/** Login details for the employee master. Null when the actor can't manage logins. */
+export async function getEmployeeLogin(ctx: AppContext, employeeId: string): Promise<EmployeeLoginInfo | null> {
+  if (!can(ctx.roles, "access.manage")) return null;
+  const emp = await prisma.employee.findFirst({
+    where: { id: employeeId, tenantId: ctx.tenant.id },
+    select: {
+      id: true,
+      status: true,
+      workEmail: true,
+      mobile: true,
+      user: { include: { roles: { where: { revokedAt: null }, select: { role: true, scopeType: true } } } },
+    },
+  });
+  if (!emp) return null;
+  const u = emp.user;
+  const { role, note } = simpleRole(u?.roles ?? []);
+  return {
+    employeeId: emp.id,
+    hasLogin: !!u,
+    canManage: u ? canManageAccountOf(ctx, { id: u.id, storedRoles: u.roles.map((r) => r.role) }) : true,
+    isSelf: !!u && u.id === ctx.user.id,
+    exited: emp.status === "EXITED",
+    email: u ? (u.email ?? "") : (emp.workEmail ?? ""),
+    phone: u?.phone ?? null,
+    employeeMobile: emp.mobile ?? null,
+    isActive: u?.isActive ?? true,
+    locked: !!u?.lockedUntil && u.lockedUntil > new Date(),
+    mustChangePassword: u?.mustChangePassword ?? true,
+    lastLoginAt: u?.lastLoginAt ?? null,
+    role,
+    roleNote: note,
+    roleOptions: loginRoleOptions(ctx),
+  };
+}
+
+const loginSchema = z.object({
+  email: z.string().optional(),
+  password: z.string().optional(),
+  role: z.enum(["EMPLOYEE", "MD", "HR_ADMIN", "PAYROLL_ADMIN", "AUDITOR", "KEEP"]).default("EMPLOYEE"),
+  mustChangePassword: z.boolean().default(true),
+  isActive: z.boolean().optional(),
+});
+export type EmployeeLoginInput = z.input<typeof loginSchema>;
+
+async function emailFor(raw: string | undefined, excludeUserId?: string): Promise<string | null> {
+  const v = (raw ?? "").trim();
+  if (!v) return null;
+  const email = normalizeEmail(v);
+  if (!email) throw new AccessError("Enter a valid email address.", "loginEmail");
+  const clash = await prisma.user.findFirst({ where: { email, ...(excludeUserId ? { id: { not: excludeUserId } } : {}) }, select: { id: true } });
+  if (clash) throw new AccessError("Another login already uses this email. Use a different one.", "loginEmail");
+  return email;
+}
+
+function passwordFor(raw: string | undefined, required: boolean): string | null {
+  const pw = (raw ?? "").trim();
+  if (!pw) {
+    if (required) throw new AccessError("Set a password for their first sign-in.", "loginPassword");
+    return null;
+  }
+  const problem = passwordProblem(pw);
+  if (problem) throw new AccessError(problem, "loginPassword");
+  return pw;
+}
+
+function assertCanGive(ctx: AppContext, role: LoginRole | "KEEP") {
+  if (role !== "EMPLOYEE" && role !== "KEEP" && !canGrantRole(ctx.roles, role)) {
+    throw new AccessError(`Only the MD can give the ${ROLE_LABEL[role]} role.`, "loginRole");
+  }
+}
+
+/**
+ * Checks a new login before the employee is saved, so the add-employee form
+ * can refuse both together. `mobile` is the mobile typed on the form.
+ */
+export async function checkNewEmployeeLogin(ctx: AppContext, raw: EmployeeLoginInput & { mobile?: string | null }) {
+  assertManage(ctx);
+  const input = loginSchema.parse(raw);
+  const email = await emailFor(input.email);
+  if (!email && !(raw.mobile && normalizePhone(raw.mobile))) {
+    throw new AccessError("Add a login email, or a mobile number on the Basics step, so they have something to sign in with.", "loginEmail");
+  }
+  passwordFor(input.password, true);
+  assertCanGive(ctx, input.role);
+}
+
+/** Creates or changes an employee's login and role from the employee master. */
+export async function saveEmployeeLogin(ctx: AppContext, employeeId: string, raw: EmployeeLoginInput) {
+  assertManage(ctx);
+  const input = loginSchema.parse(raw);
+  const emp = await prisma.employee.findFirst({
+    where: { id: employeeId, tenantId: ctx.tenant.id },
+    include: { user: { include: { roles: { where: { revokedAt: null } } } } },
+  });
+  if (!emp) throw new AccessError("We couldn't find that employee. Refresh the page and try again.");
+  assertCanGive(ctx, input.role);
+
+  let user = emp.user;
+  const messages: string[] = [];
+
+  if (!user) {
+    if (emp.status === "EXITED") throw new AccessError(`${emp.fullName} has left the company, so they can't get a login.`);
+    const email = await emailFor(input.email);
+    // Mobile sign-in (OTP or password) works too, when nobody else uses that number.
+    const mobile = emp.mobile ? normalizePhone(emp.mobile) : null;
+    const phone = mobile && !(await prisma.user.findFirst({ where: { phone: mobile }, select: { id: true } })) ? mobile : null;
+    if (!email && !phone) throw new AccessError("Add a login email so they have something to sign in with.", "loginEmail");
+    const password = passwordFor(input.password, true)!;
+    const created = await prisma.user.create({
+      data: {
+        tenantId: ctx.tenant.id,
+        name: emp.fullName,
+        email,
+        phone,
+        passwordHash: await hashPassword(password),
+        mustChangePassword: input.mustChangePassword,
+        employeeId: emp.id,
+      },
+      include: { roles: { where: { revokedAt: null } } },
+    });
+    await audit(ctx, "user.create", "User", created.id, {
+      after: { name: created.name, employeeId: emp.id, email, phone: phone ? `••••••${phone.slice(-4)}` : null, mustChangePassword: input.mustChangePassword, via: "employee_master" },
+    });
+    user = created;
+    messages.push(`Login created for ${emp.fullName}.`);
+  } else {
+    if (!canManageAccountOf(ctx, { id: user.id, storedRoles: user.roles.map((r) => r.role) })) {
+      throw new AccessError("Only the MD can change the login of an MD or HR Admin.");
+    }
+    const isSelf = user.id === ctx.user.id;
+    const data: { email?: string | null; passwordHash?: string; mustChangePassword?: boolean; failedLoginCount?: number; lockedUntil?: null; isActive?: boolean } = {};
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+
+    const email = await emailFor(input.email, user.id);
+    if (email !== user.email) {
+      if (!email && !user.phone) throw new AccessError("Keep a login email: they have no mobile number to sign in with.", "loginEmail");
+      data.email = email;
+      before.email = user.email;
+      after.email = email;
+    }
+    const password = passwordFor(input.password, false);
+    if (password) {
+      data.passwordHash = await hashPassword(password);
+      data.mustChangePassword = isSelf ? false : input.mustChangePassword;
+      data.failedLoginCount = 0;
+      data.lockedUntil = null;
+      after.passwordChanged = true;
+      after.mustChangePassword = data.mustChangePassword;
+    }
+    if (input.isActive !== undefined && input.isActive !== user.isActive) {
+      if (!input.isActive) {
+        if (isSelf) throw new AccessError("You can't switch off your own login.");
+        if (user.roles.some((r) => r.role === "MD") && (await activeMdCount(ctx.tenant.id)) <= 1) {
+          throw new AccessError("You can't switch off the last MD's login. Make someone else MD first.");
+        }
+      }
+      data.isActive = input.isActive;
+      before.isActive = user.isActive;
+      after.isActive = input.isActive;
+    }
+    // Check the role change before writing anything.
+    await planRoleChange(ctx, user, input.role);
+
+    if (Object.keys(data).length) {
+      await prisma.user.update({ where: { id: user.id }, data });
+      // A new password or a switched-off login ends their other sign-ins.
+      if ((password && !isSelf) || data.isActive === false) await revokeAllSessions(user.id);
+      await audit(ctx, "user.update", "User", user.id, { before: { name: user.name, ...before }, after: { name: user.name, ...after, via: "employee_master" } });
+      messages.push(password ? (isSelf ? "Your password is changed." : `New password set. ${firstName(emp.fullName)} is signed out of other devices.`) : "Login saved.");
+    }
+  }
+
+  const roleMessage = await applyRoleChange(ctx, user, input.role);
+  if (roleMessage) messages.push(roleMessage);
+  return { userId: user.id, name: emp.fullName, message: messages.join(" ") || "Nothing changed." };
+}
+
+type UserWithRoles = { id: string; name: string; roles: { id: string; role: RoleKey; scopeType: ScopeType; scopeIds: string[] }[] };
+
+/** Which stored roles to add and remove so the person ends up with exactly `target`. */
+async function planRoleChange(ctx: AppContext, user: UserWithRoles, target: LoginRole | "KEEP") {
+  const current = simpleRole(user.roles).role;
+  if (target === "KEEP" || target === current) return null;
+  if (user.id === ctx.user.id) throw new AccessError("You can't change your own role. Ask another MD.", "loginRole");
+  const remove = user.roles.filter((r) => r.role !== target || r.scopeType !== "COMPANY");
+  const mdCount = await activeMdCount(ctx.tenant.id);
+  for (const r of remove) {
+    if (!canRevokeRole(ctx.roles, r.role, mdCount)) {
+      if (r.role === "MD" && mdCount <= 1) throw new AccessError("You can't remove the last MD. Make someone else MD first.", "loginRole");
+      throw new AccessError(`Only the MD can remove the ${ROLE_LABEL[r.role]} role.`, "loginRole");
+    }
+  }
+  const add = target !== "EMPLOYEE" && !user.roles.some((r) => r.role === target && r.scopeType === "COMPANY") ? target : null;
+  return { remove, add };
+}
+
+async function applyRoleChange(ctx: AppContext, user: UserWithRoles, target: LoginRole | "KEEP"): Promise<string | null> {
+  const plan = await planRoleChange(ctx, user, target);
+  if (!plan) return null;
+  for (const r of plan.remove) {
+    await prisma.userRole.update({ where: { id: r.id }, data: { revokedAt: new Date() } });
+    await audit(ctx, "role.revoke", "UserRole", r.id, {
+      before: { user: user.name, userId: user.id, role: r.role, scopeType: r.scopeType, scopeIds: r.scopeIds },
+      after: { revoked: true, via: "employee_master" },
+    });
+  }
+  if (plan.add) {
+    const created = await prisma.userRole.create({
+      data: { tenantId: ctx.tenant.id, userId: user.id, role: plan.add, scopeType: "COMPANY", scopeIds: [], canSeeSalary: true, grantedById: ctx.user.id },
+    });
+    await audit(ctx, "role.grant", "UserRole", created.id, {
+      after: { user: user.name, userId: user.id, role: plan.add, scopeType: "COMPANY", scopeIds: [], canSeeSalary: true, via: "employee_master" },
+    });
+  }
+  return `Role is now ${roleLabel(target as LoginRole)}.`;
+}

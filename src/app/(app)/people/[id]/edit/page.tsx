@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/session";
 import { getEmployeeForEdit } from "@/lib/services/employees";
 import { getEmployeeAttendanceInfo, listEsiCoverage } from "@/lib/services/employee-attendance";
+import { getEmployeeLogin } from "@/lib/services/access";
 import { PageHeader } from "@/components/ui/misc";
 import { EditEmployee } from "@/components/people/edit-employee";
 import { EmployeeStatusPill } from "@/components/people/people-ui";
@@ -20,6 +21,7 @@ import {
   exitAction,
   updateAttendanceAction,
   recordEsiDecisionAction,
+  saveLoginAction,
 } from "./actions";
 
 export const metadata = { title: "Edit employee · HRMS" };
@@ -29,7 +31,7 @@ export default async function EditEmployeePage({ params }: { params: Promise<{ i
   const ctx = await requirePermission("employee.manage");
   const data = await getEmployeeForEdit(ctx, id);
   if (!data) notFound();
-  const [attendance, esi] = await Promise.all([getEmployeeAttendanceInfo(ctx, id), listEsiCoverage(ctx, id)]);
+  const [attendance, esi, login] = await Promise.all([getEmployeeAttendanceInfo(ctx, id), listEsiCoverage(ctx, id), getEmployeeLogin(ctx, id)]);
   return (
     <div>
       <PageHeader
@@ -51,6 +53,8 @@ export default async function EditEmployeePage({ params }: { params: Promise<{ i
         data={data}
         attendance={attendance}
         esi={esi}
+        login={login}
+        saveLogin={saveLoginAction}
         actions={{
           updatePersonal: updatePersonalAction,
           updateContact: updateContactAction,

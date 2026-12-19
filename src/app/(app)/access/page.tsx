@@ -46,7 +46,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
     <div>
       <PageHeader
         title="Roles & access"
-        description="Who can sign in, what each person can do, and the small exceptions you've allowed. Every change is recorded in the audit log."
+        description="Who can sign in, what each person can do, and the small exceptions you've allowed. HR Admin can also set a login, password and role from Edit on any employee. Every change is recorded in the audit log."
       />
 
       <nav aria-label="Roles and access sections" className="-mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">

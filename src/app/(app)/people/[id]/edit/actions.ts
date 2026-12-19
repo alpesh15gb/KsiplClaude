@@ -17,6 +17,9 @@ import {
 } from "@/lib/services/employees";
 import { recordEsiDecision, updateAttendanceSettings } from "@/lib/services/employee-attendance";
 import type { AppContext } from "@/lib/auth/session";
+import { saveEmployeeLogin, type EmployeeLoginInput } from "@/lib/services/access";
+import { loginActionError } from "@/lib/services/login-action";
+import type { ActionResult } from "@/lib/services/employee-schemas";
 
 function refresh(id: string) {
   revalidatePath(`/people/${id}`);
@@ -68,4 +71,18 @@ export async function updateAttendanceAction(id: string, input: unknown) {
 }
 export async function recordEsiDecisionAction(id: string, input: unknown) {
   return act(id, (ctx, eid) => recordEsiDecision(ctx, eid, input), "ESI decision recorded");
+}
+
+/** Login email, password and role, set from the employee master. Needs access.manage too. */
+export async function saveLoginAction(id: string, input: EmployeeLoginInput): Promise<ActionResult<{ message: string }>> {
+  try {
+    const ctx = await assertPermission("employee.manage");
+    const eid = String(id);
+    const r = await saveEmployeeLogin(ctx, eid, input);
+    refresh(eid);
+    revalidatePath("/access");
+    return { ok: true, data: { message: r.message }, message: r.message };
+  } catch (e) {
+    return loginActionError(e);
+  }
 }

@@ -29,6 +29,8 @@ import { formatDate } from "@/lib/utils";
 import { Section, Facts, Fact, formatAddress, YesNo, EmployeeStatusPill } from "./people-ui";
 import { useSave, FormSheet, AddressFields, EmergencyContactsFields, type ContactRow } from "./form-kit";
 import { EmployeePicker } from "./employee-picker";
+import { LoginCard, type SaveLoginAction } from "./login-card";
+import type { EmployeeLoginInfo } from "@/lib/services/access";
 
 type Act = (id: string, input: unknown) => Promise<ActionResult<unknown>>;
 export type EditActions = {
@@ -59,9 +61,14 @@ export function EditEmployee({
   actions,
   attendance,
   esi,
+  login,
+  saveLogin,
 }: {
   data: EmployeeEditData;
   actions: EditActions;
+  /** Present only for people who can manage logins (MD, HR Admin). */
+  login?: EmployeeLoginInfo | null;
+  saveLogin?: SaveLoginAction;
   attendance: AttendanceInfo | null;
   esi: { rows: EsiCoverageRow[]; currentPeriod: string; nextPeriod: string };
 }) {
@@ -77,6 +84,7 @@ export function EditEmployee({
         </div>
       )}
       <StatusCard data={data} actions={actions} />
+      {login && saveLogin && <LoginCard info={login} name={data.fullName} action={saveLogin} />}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <JobCard data={data} actions={actions} disabled={exited} />
         <EmploymentCard data={data} actions={actions} disabled={exited} />

@@ -21,6 +21,11 @@ import {
 } from "@/lib/services/employee-schemas";
 import type { EmployeeMasters } from "@/lib/services/employees";
 import { EmployeePicker, type PickerOption } from "./employee-picker";
+import { LoginFields, type LoginRoleOption, type LoginValues } from "./login-fields";
+
+import type { EmployeeLoginInput } from "@/lib/services/access";
+
+export type NewLoginInput = EmployeeLoginInput;
 
 type Values = {
   fullName: string; preferredName: string; mobile: string; workEmail: string; gender: string; dateOfBirth: string; dateOfJoining: string;
@@ -35,7 +40,7 @@ const STEP_FIELDS: (keyof Values)[][] = [
   ["legalEntityId", "branchId", "departmentId", "designationId", "gradeId", "employmentTypeId", "reportingManagerId", "workMode", "code", "biometricCode"],
   ["pan", "aadhaarLast4", "uan", "esicIp", "pfApplicable", "esiApplicable", "ptApplicable", "bankHolderName", "bankAccountNumber", "bankAccountConfirm", "ifsc", "bankName", "accountType"],
 ];
-const STEPS = ["Basics", "Job", "Statutory & bank"];
+const LOGIN_FIELDS = ["loginEmail", "loginPassword", "loginRole"];
 const SCHEMAS = [basicsSchema, jobSchema, statutorySchema];
 
 export function AddEmployeeForm({
@@ -45,14 +50,22 @@ export function AddEmployeeForm({
   suggestedBiometric,
   today,
   createAction,
+  loginRoles,
 }: {
   masters: EmployeeMasters;
   managers: PickerOption[];
   suggestedCode: string;
   suggestedBiometric: string;
   today: string;
-  createAction: (input: CreateEmployeeInput) => Promise<ActionResult<{ id: string; code: string }>>;
+  createAction: (
+    input: CreateEmployeeInput,
+    login?: NewLoginInput | null,
+  ) => Promise<ActionResult<{ id: string; code: string; loginMessage?: string; loginError?: string }>>;
+  /** Roles the signed-in person can give. Missing when they can't manage logins: no Login step then. */
+  loginRoles?: LoginRoleOption[];
 }) {
+  const STEPS = loginRoles ? ["Basics", "Job", "Statutory & bank", "Login"] : ["Basics", "Job", "Statutory & bank"];
+  const last = STEPS.length - 1;
   const router = useRouter();
   const defaultEntity = masters.legalEntities.find((l) => l.isDefault) ?? masters.legalEntities[0];
   const [step, setStep] = React.useState(0);
@@ -66,6 +79,14 @@ export function AddEmployeeForm({
     pan: "", aadhaarLast4: "", uan: "", esicIp: "", pfApplicable: true, esiApplicable: false, ptApplicable: true,
     bankHolderName: "", bankAccountNumber: "", bankAccountConfirm: "", ifsc: "", bankName: "", accountType: "SAVINGS",
   });
+  const [giveLogin, setGiveLogin] = React.useState(true);
+  const [login, setLogin] = React.useState<LoginValues>({ loginEmail: "", loginPassword: "", loginRole: "EMPLOYEE", mustChangePassword: true });
+  const [loginEmailEdited, setLoginEmailEdited] = React.useState(false);
+  const setLoginField = <K extends keyof LoginValues>(k: K, val: LoginValues[K]) => {
+    setLogin((s) => ({ ...s, [k]: val }));
+    if (k === "loginEmail") setLoginEmailEdited(true);
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
+  };
   const topRef = React.useRef<HTMLDivElement>(null);
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
@@ -86,12 +107,15 @@ export function AddEmployeeForm({
   });
 
   const goTo = (n: number) => {
+    // The login email starts as the work email until it's typed over.
+    if (n === 3 && !loginEmailEdited) setLogin((s) => ({ ...s, loginEmail: v.workEmail.trim() }));
     setStep(n);
     setFormError(null);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const validateStep = (n: number) => {
+    if (n >= SCHEMAS.length) return true;
     const r = SCHEMAS[n].safeParse(v);
     if (r.success) return true;
     setErrors(issuesToFieldErrors(r.error.issues));
@@ -104,18 +128,32 @@ export function AddEmployeeForm({
   };
 
   const submit = (status: "DRAFT" | "ACTIVE") => {
-    if (!validateStep(2)) return;
+    if (!validateStep(2)) {
+      goTo(2);
+      return;
+    }
+    const withLogin = !!loginRoles && giveLogin;
+    if (withLogin && !login.loginPassword.trim()) {
+      setErrors((e) => ({ ...e, loginPassword: "Set a password for their first sign-in." }));
+      setFormError("Some details need fixing. Check the highlighted fields.");
+      return;
+    }
     startTransition(async () => {
-      const r = await createAction({ ...v, gender: v.gender as CreateEmployeeInput["gender"], workMode: v.workMode as "OFFICE", accountType: v.accountType as "SAVINGS", status });
+      const r = await createAction(
+        { ...v, gender: v.gender as CreateEmployeeInput["gender"], workMode: v.workMode as "OFFICE", accountType: v.accountType as "SAVINGS", status },
+        withLogin ? { email: login.loginEmail, password: login.loginPassword, role: login.loginRole as EmployeeLoginInput["role"], mustChangePassword: login.mustChangePassword } : null,
+      );
       if (r.ok) {
         toast.success(status === "ACTIVE" ? `${v.fullName} added as ${r.data?.code}` : `${v.fullName} saved as a draft (${r.data?.code})`);
+        if (r.data?.loginMessage) toast.success(r.data.loginMessage);
+        if (r.data?.loginError) toast.error(`The login wasn't created: ${r.data.loginError} You can add it from Edit.`);
         router.push(`/people/${r.data!.id}`);
         return;
       }
       setFormError(r.error);
       const fe = r.fieldErrors ?? {};
       setErrors(fe);
-      const firstStep = STEP_FIELDS.findIndex((fields) => fields.some((f) => fe[f]));
+      const firstStep = LOGIN_FIELDS.some((f) => fe[f]) ? 3 : STEP_FIELDS.findIndex((fields) => fields.some((f) => fe[f]));
       if (firstStep >= 0 && firstStep !== step) goTo(firstStep);
     });
   };
@@ -149,12 +187,13 @@ export function AddEmployeeForm({
 
       <div className="rounded-[10px] border border-border bg-surface shadow-card p-4 sm:p-6">
         <h2 className="mb-1 text-base font-semibold">
-          Step {step + 1} of 3: {STEPS[step]}
+          Step {step + 1} of {STEPS.length}: {STEPS[step]}
         </h2>
         <p className="mb-5 text-sm text-fg-muted">
           {step === 0 && "Who is joining and when. Everything else can be filled in later by HR or by the employee."}
           {step === 1 && "Where they work and who they report to."}
           {step === 2 && "Optional now, needed before their first payroll. PAN and bank numbers are stored encrypted."}
+          {step === 3 && "How they sign in to the app and on their phone. Share the password with them yourself."}
         </p>
 
         {formError && (
@@ -392,6 +431,26 @@ export function AddEmployeeForm({
             </fieldset>
           </div>
         )}
+
+        {step === 3 && loginRoles && (
+          <div className="flex flex-col gap-4">
+            <Checkbox label="Give them a login now" checked={giveLogin} onChange={(e) => setGiveLogin(e.target.checked)} />
+            {giveLogin ? (
+              <LoginFields
+                idPrefix="f-login"
+                values={login}
+                onChange={setLoginField}
+                errors={errors}
+                roleOptions={loginRoles}
+                passwordLabel="Password"
+                passwordHint="At least 8 characters with a letter and a number."
+                emailHint={v.mobile ? `Leave empty and they sign in with their mobile, ${v.mobile}.` : "They sign in with this email."}
+              />
+            ) : (
+              <p className="text-sm text-fg-muted">You can give them a login later from Edit on their profile.</p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Sticky action bar: above the phone tab bar, inline on desktop */}
@@ -406,7 +465,7 @@ export function AddEmployeeForm({
           </Button>
         )}
         <div className="flex-1 lg:hidden" />
-        {step < 2 ? (
+        {step < last ? (
           <Button type="button" onClick={next} className="flex-1 lg:flex-none">
             Next: {STEPS[step + 1]}
           </Button>
