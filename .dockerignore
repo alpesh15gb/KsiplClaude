@@ -11,3 +11,4 @@ coverage
 *.log
 tsconfig.tsbuildinfo
 deploy/vps/.env
+vitest.config.ts
