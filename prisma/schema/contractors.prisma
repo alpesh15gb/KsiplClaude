@@ -1,0 +1,129 @@
+// Contract labour: contractors, their workers on our sites, the monthly muster
+// and wage sheet, and the principal employer's checks (licence, PF and ESI paid,
+// wages paid on time). Contract workers are not Employees.
+
+enum ContractorStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ContractWorkerStatus {
+  ACTIVE
+  LEFT
+}
+
+enum ContractSkill {
+  UNSKILLED
+  SEMI_SKILLED
+  SKILLED
+  HIGHLY_SKILLED
+}
+
+enum ContractWageSheetStatus {
+  DRAFT
+  VERIFIED
+}
+
+model Contractor {
+  id                String           @id @default(cuid())
+  tenantId          String
+  name              String
+  contactPerson     String?
+  mobile            String?
+  email             String?
+  address           String?
+  pan               String?
+  gstin             String?
+  /// Contractor's own PF and ESI registrations
+  pfCode            String?
+  esiCode           String?
+  /// Labour licence for our establishment
+  licenceNumber     String?
+  licenceValidTo    DateTime?        @db.Date
+  licenceMaxWorkers Int?
+  workOrderRef      String?
+  status            ContractorStatus @default(ACTIVE)
+  note              String?
+  createdById       String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  workers ContractWorker[]
+  sheets  ContractWageSheet[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, status])
+}
+
+model ContractWorker {
+  id             String               @id @default(cuid())
+  tenantId       String
+  contractorId   String
+  contractor     Contractor           @relation(fields: [contractorId], references: [id], onDelete: Restrict)
+  /// CW-0001, unique per company
+  code           String
+  fullName       String
+  fatherName     String?
+  gender         Gender?
+  dateOfBirth    DateTime?            @db.Date
+  mobile         String?
+  /// Last 4 digits only, as for employees
+  aadhaarLast4   String?
+  uan            String?
+  esicIp         String?
+  skill          ContractSkill        @default(UNSKILLED)
+  trade          String?
+  /// Daily wage the contractor pays
+  dailyWagePaise BigInt
+  /// Site they work at (core Project id)
+  projectId      String?
+  startDate      DateTime             @db.Date
+  endDate        DateTime?            @db.Date
+  status         ContractWorkerStatus @default(ACTIVE)
+  createdById    String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  attendance ContractAttendance[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, contractorId, status])
+  @@index([tenantId, projectId])
+}
+
+/// One worker's month on the muster: a code per day (P present, H half day, A absent, "" not marked).
+model ContractAttendance {
+  id          String         @id @default(cuid())
+  tenantId    String
+  workerId    String
+  worker      ContractWorker @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  month       String
+  days        String[]
+  otHours     Decimal        @default(0) @db.Decimal(6, 2)
+  updatedById String?
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([workerId, month])
+  @@index([tenantId, month])
+}
+
+/// A contractor's wage sheet for a month and our checks on it.
+model ContractWageSheet {
+  id            String                  @id @default(cuid())
+  tenantId      String
+  contractorId  String
+  contractor    Contractor              @relation(fields: [contractorId], references: [id], onDelete: Restrict)
+  month         String
+  status        ContractWageSheetStatus @default(DRAFT)
+  /// Worked-out rows and totals at verification (rupees)
+  snapshot      Json                    @default("{}")
+  wagesPaidOn   DateTime?               @db.Date
+  pfChallanRef  String?
+  esiChallanRef String?
+  note          String?
+  verifiedById  String?
+  verifiedAt    DateTime?
+  updatedAt     DateTime                @updatedAt
+
+  @@unique([tenantId, contractorId, month])
+}

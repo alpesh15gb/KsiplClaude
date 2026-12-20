@@ -4,10 +4,11 @@ import { attendanceModule } from "./attendance";
 import { leaveModule } from "./leave";
 import { payrollModule } from "./payroll";
 import { assetsModule } from "./assets";
+import { contractorsModule } from "./contractors";
 import { reportsModule } from "./reports";
 import { tasksModule } from "./tasks";
 
-export const MODULE_DEFS = [attendanceModule, leaveModule, tasksModule, payrollModule, assetsModule, reportsModule] as const;
+export const MODULE_DEFS = [attendanceModule, leaveModule, tasksModule, payrollModule, assetsModule, contractorsModule, reportsModule] as const;
 
 type PermOf<M> = M extends { permissions?: readonly { key: infer K }[] } ? K : never;
 /** Every permission key declared by a module. */
