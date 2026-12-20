@@ -1,10 +1,7 @@
 # HRMS on a VPS: the app plus its own Postgres. Run from the repo root:
 #   docker compose -f deploy/vps/docker-compose.yml --env-file deploy/vps/.env up -d --build
 # deploy/vps/deploy.sh does this for you and writes deploy/vps/.env.
-# To keep using an outside database (for example Neon) instead, set DATABASE_URL in
-# .env to that database and run with COMPOSE_PROFILES unset (the script does this
-# when USE_LOCAL_DB=0).
-name: peoplenexa
+name: peoplenexa-hrms
 services:
   db:
     profiles: ["localdb"]
@@ -26,7 +23,7 @@ services:
     build:
       context: ../..
       dockerfile: Dockerfile
-    image: peoplenexa-app:latest
+    image: peoplenexa-hrms-app:latest
     restart: unless-stopped
     env_file: .env
     environment:
@@ -36,7 +33,7 @@ services:
       TRUSTED_PROXY_HOPS: "1"
     # Only nginx on this server can reach the app.
     ports:
-      - "127.0.0.1:${APP_PORT:-3100}:3000"
+      - "127.0.0.1:${APP_PORT:?set in deploy/vps/.env}:3000"
     depends_on:
       db:
         condition: service_healthy

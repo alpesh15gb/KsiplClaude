@@ -20,5 +20,5 @@ If the old app runs under pm2 or systemd instead of Docker, the script doesn't s
 takes the domain away from it. Stop it yourself afterwards if you no longer need it.
 
 Undo:  sudo bash deploy/vps/deploy.sh --rollback /root/peoplenexa-backup-<time>
-Logs:  docker compose -f deploy/vps/docker-compose.yml logs -f app
-Update later:  git pull && docker compose -f deploy/vps/docker-compose.yml up -d --build app
+Logs:  docker compose -p peoplenexa-hrms logs -f app
+Update later:  git pull && docker compose -p peoplenexa-hrms -f deploy/vps/docker-compose.yml --env-file deploy/vps/.env up -d --build app
