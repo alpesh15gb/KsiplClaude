@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+tests
+e2e
+mobile
+coverage
+*.log
+tsconfig.tsbuildinfo
+deploy/vps/.env
