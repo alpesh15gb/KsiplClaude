@@ -612,6 +612,8 @@ function StatutoryCard({ data, actions, disabled }: CardProps) {
                     aadhaarLast4: v.aadhaarLast4,
                     uan: v.uan,
                     prevPfMemberId: v.prevPfMemberId,
+                    pfMemberId: v.pfMemberId,
+                    paymentMode: v.paymentMode,
                     esicIp: v.esicIp,
                     pfApplicable: v.pfApplicable,
                     esiApplicable: v.esiApplicable,
@@ -642,8 +644,18 @@ function StatutoryCard({ data, actions, disabled }: CardProps) {
               <Field label="ESIC IP number" htmlFor="s-esic" error={s.errors.esicIp}>
                 <Input id="s-esic" inputMode="numeric" maxLength={17} value={v.esicIp} onChange={(e) => set("esicIp", e.target.value.replace(/\D/g, ""))} />
               </Field>
+              <Field label="PF member ID" htmlFor="s-pfm" hint="With this company, like TNMAS0012345000001234" error={s.errors.pfMemberId}>
+                <Input id="s-pfm" value={v.pfMemberId} onChange={(e) => set("pfMemberId", e.target.value.toUpperCase())} />
+              </Field>
               <Field label="Previous PF member ID" htmlFor="s-prev" error={s.errors.prevPfMemberId}>
                 <Input id="s-prev" value={v.prevPfMemberId} onChange={(e) => set("prevPfMemberId", e.target.value)} />
+              </Field>
+              <Field label="Salary paid by" htmlFor="s-pay" hint="Cash and cheque people don't need a bank account for payroll" error={s.errors.paymentMode}>
+                <Select id="s-pay" value={v.paymentMode} onChange={(e) => set("paymentMode", e.target.value as typeof v.paymentMode)}>
+                  <option value="BANK_TRANSFER">Bank transfer</option>
+                  <option value="CHEQUE">Cheque</option>
+                  <option value="CASH">Cash</option>
+                </Select>
               </Field>
             </div>
             <Field label="PF option" htmlFor="s-pfopt" error={s.errors.pfOption} hint="How PF is worked out for this person.">

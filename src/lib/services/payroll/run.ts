@@ -48,6 +48,7 @@ import {
   toPaise,
   toRupees,
   type PayrollEmployee,
+  salaryPaymentMode,
 } from "./common";
 import { automaticAttendance } from "./attendance-source";
 import { componentOverrides } from "./structures";
@@ -221,7 +222,7 @@ export async function readiness(ctx: AppContext, month: string): Promise<Result<
     people: emps.length,
     missingSalary: emps.filter((x) => !salaries.has(x.id)).map((x) => ({ id: x.id, code: x.code, name: x.fullName })),
     missingPan: emps.filter((x) => !x.panEnc).length,
-    missingBank: emps.filter((x) => !x.bankAccounts.length).length,
+    missingBank: emps.filter((x) => !x.bankAccounts.length && salaryPaymentMode(x) === "BANK_TRANSFER").length,
     missingUan: emps.filter((x) => x.pfApplicable && x.pfOption !== "EXCLUDED" && !x.uan).length,
     pendingRevisions: pending,
     joiners: emps.filter((x) => x.dateOfJoining && x.dateOfJoining >= s && x.dateOfJoining <= e).length,
@@ -839,7 +840,8 @@ export async function computeRunCore(tenantId: string, run: PayrollRun): Promise
     res.employeeId = emp.id;
     const flags = [...res.flags];
     const bank = emp.bankAccounts[0];
-    if (!bank || (bank.paymentMode === "BANK_TRANSFER" && !bank.ifsc)) flags.push("BANK_MISSING");
+    // People paid by cash or cheque don't need a bank account.
+    if (salaryPaymentMode(emp) === "BANK_TRANSFER" && (!bank || !bank.ifsc)) flags.push("BANK_MISSING");
     if (emp.dateOfJoining && emp.dateOfJoining >= s && emp.dateOfJoining <= e) flags.push("NEW_JOINER");
     if (emp.dateOfExit && emp.dateOfExit >= s && emp.dateOfExit <= e) flags.push("EXIT_THIS_MONTH");
     if (Array.isArray(si.salary)) flags.push("SALARY_CHANGED");

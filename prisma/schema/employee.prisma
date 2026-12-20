@@ -105,6 +105,8 @@ model Employee {
   aadhaarLast4        String?
   uan                 String?
   prevPfMemberId      String?
+  /// PF account / member ID with this employer (e.g. TSHYD1234567000/0001234)
+  pfMemberId          String?
   esicIp              String?
   pfApplicable        Boolean  @default(true)
   esiApplicable       Boolean  @default(false)
@@ -148,6 +150,9 @@ model Employee {
   dateOfExit          DateTime?       @db.Date
   status              EmployeeStatus  @default(ACTIVE)
   rehireEligible      Boolean         @default(true)
+  /// How salary is paid. null = from the current bank account's payment mode (bank transfer if none).
+  /// Cash or cheque lets payroll run for people with no bank account on file.
+  paymentMode         PaymentMode?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

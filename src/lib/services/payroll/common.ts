@@ -1,6 +1,6 @@
 // Payroll module: shared helpers (access, money, months, engine context, employee profiles).
 import "server-only";
-import type { Prisma } from "@prisma/client";
+import type { PaymentMode, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { AppContext } from "@/lib/auth/session";
 import { can } from "@/lib/rbac";
@@ -242,11 +242,17 @@ export const PAYROLL_EMPLOYEE_SELECT = {
   grade: { select: { name: true } },
   legalEntity: { select: { stateCode: true } },
   jobs: { select: { effectiveFrom: true, effectiveTo: true, workStateCode: true }, orderBy: { effectiveFrom: "asc" as const } },
+  paymentMode: true,
   bankAccounts: { where: { isCurrent: true }, select: { accountNumberEnc: true, accountLast4: true, ifsc: true, bankName: true, holderName: true, paymentMode: true }, take: 1 },
   esiCoverages: { select: { periodStart: true, covered: true, periodStartWagesPaise: true }, orderBy: { periodStart: "desc" as const } },
 } satisfies Prisma.EmployeeSelect;
 
 export type PayrollEmployee = Prisma.EmployeeGetPayload<{ select: typeof PAYROLL_EMPLOYEE_SELECT }>;
+
+/** How salary is paid: the current bank account's mode, else the employee's own setting (people paid by cash or cheque with no account), else bank transfer. */
+export function salaryPaymentMode(e: { paymentMode?: PaymentMode | null; bankAccounts: { paymentMode: PaymentMode }[] }): PaymentMode {
+  return e.bankAccounts[0]?.paymentMode ?? e.paymentMode ?? "BANK_TRANSFER";
+}
 
 /** People payroll covers in a month: joined by month end, not exited before the month, not drafts. */
 export async function payrollEmployees(tenantId: string, month: string, ids?: string[]): Promise<PayrollEmployee[]> {

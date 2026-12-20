@@ -42,6 +42,7 @@ import {
   salaryInputFor,
   toRupees,
   type PayrollEmployee,
+  salaryPaymentMode,
 } from "./common";
 
 const VISIBLE = ["PUBLISHED", "PAID", "LOCKED"] as const;
@@ -125,7 +126,10 @@ async function payslipData(tenantId: string, r: NonNullable<ResultWithRun>): Pro
       location: emp?.branch?.city ?? undefined,
       grade: emp?.grade?.name ?? undefined,
       bankName: bank?.bankName ?? undefined,
-      paymentMode: bank?.paymentMode === "CHEQUE" ? "Cheque" : bank?.paymentMode === "CASH" ? "Cash" : "Bank transfer",
+      paymentMode: (() => {
+        const m = emp ? salaryPaymentMode(emp) : "BANK_TRANSFER";
+        return m === "CHEQUE" ? "Cheque" : m === "CASH" ? "Cash" : "Bank transfer";
+      })(),
     },
     options: {
       showEmployerContributions: true,
@@ -294,7 +298,8 @@ export async function runFile(ctx: AppContext, runId: string, kind: string, stat
     case "BANK": {
       if (run.isParallel) return fail(400, "This is a parallel run, so there's no bank file. Pay from your current payroll this month.");
       if (!["APPROVED", "PUBLISHED", "PAID", "LOCKED"].includes(run.status)) return fail(409, "The bank file is ready once the MD approves the payroll.");
-      const toPay = rows.filter((x) => x.row.payAction === "PAY" && x.result.netPay > 0);
+      // Cash and cheque people are paid outside the bank file.
+      const toPay = rows.filter((x) => x.row.payAction === "PAY" && x.result.netPay > 0 && salaryPaymentMode(x.emp) === "BANK_TRANSFER");
       const lookup: Record<string, ReportEmployee> = Object.fromEntries(toPay.map((x) => [x.emp.id, { ...x.profile, name: x.emp.bankAccounts[0]?.holderName ?? x.emp.fullName }]));
       // The company's salary account, if set in Payroll settings (otherSettings.salaryDebitAccount). Blank is fine for most net-banking uploads.
       const setting = await prisma.payrollSetting.findUnique({ where: { tenantId: ctx.tenant.id }, select: { otherSettings: true } });

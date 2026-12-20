@@ -323,7 +323,9 @@ export function EmployeeProfile({
                 )}
                 {p.statutory.uan !== undefined && <Fact label="UAN"><span className="tnum">{p.statutory.uan}</span></Fact>}
                 {p.statutory.esicIp !== undefined && <Fact label="ESIC IP number"><span className="tnum">{p.statutory.esicIp}</span></Fact>}
+                {p.statutory.pfMemberId !== undefined && <Fact label="PF member ID">{p.statutory.pfMemberId}</Fact>}
                 {p.statutory.prevPfMemberId !== undefined && <Fact label="Previous PF member ID">{p.statutory.prevPfMemberId}</Fact>}
+                <Fact label="Salary paid by">{p.statutory.paymentMode}</Fact>
                 <Fact label="Voluntary PF">
                   {p.statutory.vpfPercent != null ? `${p.statutory.vpfPercent}% of PF wages` : p.statutory.vpfAmount != null ? `₹${p.statutory.vpfAmount.toLocaleString("en-IN")} a month` : null}
                 </Fact>

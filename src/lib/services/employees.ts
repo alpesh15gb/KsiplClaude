@@ -183,7 +183,7 @@ export async function listManagerOptions(ctx: AppContext): Promise<ManagerOption
 
 export const DIRECTORY_PAGE_SIZE = 50;
 
-function directoryWhere(ctx: AppContext, p: DirectoryParams): Prisma.EmployeeWhereInput {
+export function directoryWhere(ctx: AppContext, p: DirectoryParams): Prisma.EmployeeWhereInput {
   const all = seesAllStatuses(ctx);
   const and: Prisma.EmployeeWhereInput[] = [{ tenantId: ctx.tenant.id }];
 
@@ -229,7 +229,7 @@ function directoryWhere(ctx: AppContext, p: DirectoryParams): Prisma.EmployeeWhe
   return { AND: and };
 }
 
-function directoryOrder(sort: string | undefined): Prisma.EmployeeOrderByWithRelationInput[] {
+export function directoryOrder(sort: string | undefined): Prisma.EmployeeOrderByWithRelationInput[] {
   switch (sort) {
     case "-name":
       return [{ fullName: "desc" }];
@@ -844,6 +844,8 @@ export async function getEmployeeProfile(ctx: AppContext, id: string) {
             uan: uanAccess === "full" ? e.uan : uanAccess === "masked" && e.uan ? maskAccount(e.uan.slice(-4)) : uanAccess === "none" ? undefined : null,
             esicIp: uanAccess === "full" ? e.esicIp : uanAccess === "masked" && e.esicIp ? maskAccount(e.esicIp.slice(-4)) : uanAccess === "none" ? undefined : null,
             prevPfMemberId: uanAccess === "full" ? e.prevPfMemberId : undefined,
+            pfMemberId: uanAccess === "full" ? e.pfMemberId : undefined,
+            paymentMode: LABELS.paymentMode[e.bankAccounts?.[0]?.paymentMode ?? e.paymentMode ?? "BANK_TRANSFER"],
             pfApplicable: e.pfApplicable,
             esiApplicable: e.esiApplicable,
             ptApplicable: e.ptApplicable,
@@ -987,6 +989,8 @@ export async function getEmployeeForEdit(ctx: AppContext, id: string) {
       aadhaarLast4: e.aadhaarLast4 ?? "",
       uan: e.uan ?? "",
       prevPfMemberId: e.prevPfMemberId ?? "",
+      pfMemberId: e.pfMemberId ?? "",
+      paymentMode: bank?.paymentMode ?? e.paymentMode ?? "BANK_TRANSFER",
       esicIp: e.esicIp ?? "",
       pfApplicable: e.pfApplicable,
       esiApplicable: e.esiApplicable,
@@ -1100,6 +1104,7 @@ export async function updateStatutory(ctx: AppContext, id: string, input: unknow
     aadhaarLast4: nul(v.aadhaarLast4),
     uan: nul(v.uan),
     prevPfMemberId: nul(v.prevPfMemberId),
+    pfMemberId: nul(v.pfMemberId),
     esicIp: nul(v.esicIp),
     pfApplicable: v.pfApplicable,
     esiApplicable: v.esiApplicable,
@@ -1121,7 +1126,10 @@ export async function updateStatutory(ctx: AppContext, id: string, input: unknow
     data.panLast4 = null;
     panAfter = null;
   }
-  const before = { panLast4: emp.panLast4, aadhaarLast4: emp.aadhaarLast4, uan: emp.uan, prevPfMemberId: emp.prevPfMemberId, esicIp: emp.esicIp, pfApplicable: emp.pfApplicable, esiApplicable: emp.esiApplicable, ptApplicable: emp.ptApplicable, vpfPercent: emp.vpfPercent,
+  const curBank = await prisma.employeeBankAccount.findFirst({ where: { employeeId: emp.id, isCurrent: true }, orderBy: { effectiveFrom: "desc" }, select: { id: true, paymentMode: true } });
+  const modeBefore = curBank?.paymentMode ?? emp.paymentMode ?? "BANK_TRANSFER";
+  if (v.paymentMode) data.paymentMode = v.paymentMode;
+  const before = { panLast4: emp.panLast4, aadhaarLast4: emp.aadhaarLast4, uan: emp.uan, prevPfMemberId: emp.prevPfMemberId, pfMemberId: emp.pfMemberId, paymentMode: modeBefore, esicIp: emp.esicIp, pfApplicable: emp.pfApplicable, esiApplicable: emp.esiApplicable, ptApplicable: emp.ptApplicable, vpfPercent: emp.vpfPercent,
     // BigInt can't go into audit JSON: compare and log rupees as strings.
     vpfAmount: emp.vpfAmountPaise == null ? null : (Number(emp.vpfAmountPaise) / 100).toFixed(2),
     pfOption: emp.pfOption, internationalWorker: emp.internationalWorker, epsMember: emp.epsMember, higherPension: emp.higherPension };
@@ -1132,7 +1140,10 @@ export async function updateStatutory(ctx: AppContext, id: string, input: unknow
   const d = diff(before, after);
   // A re-entered identical PAN still counts as a change worth noting.
   if (!d.changed && !pan) return;
-  await prisma.employee.update({ where: { id: emp.id }, data });
+  await prisma.$transaction(async (tx) => {
+    await tx.employee.update({ where: { id: emp.id }, data });
+    if (v.paymentMode && curBank && curBank.paymentMode !== v.paymentMode) await tx.employeeBankAccount.update({ where: { id: curBank.id }, data: { paymentMode: v.paymentMode } });
+  });
   await writeAudit(ctx, "employee.update.statutory", emp.id, { before: d.before, after: { ...d.after, ...(pan ? { panLast4: panAfter, panUpdated: true } : {}) } });
 }
 

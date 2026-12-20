@@ -194,6 +194,8 @@ export const statutoryEditSchema = z.object({
   aadhaarLast4: opt(aadhaarLast4Field),
   uan: opt(uanField),
   prevPfMemberId: opt(text(30)),
+  /** PF account / member ID with this employer (from the ECR or the PF portal). */
+  pfMemberId: opt(text(30)),
   esicIp: opt(esicField),
   pfApplicable: z.boolean(),
   esiApplicable: z.boolean(),
@@ -206,6 +208,8 @@ export const statutoryEditSchema = z.object({
   internationalWorker: z.boolean().default(false),
   epsMember: z.boolean().default(true),
   higherPension: z.boolean().default(false),
+  /** How salary is paid. Saved on the person and on their current bank account. */
+  paymentMode: z.enum(PAYMENT_MODES).optional(),
 }).superRefine((v, c) => {
   if (v.vpfMode === "PERCENT" && !v.vpfPercent) c.addIssue({ code: "custom", path: ["vpfPercent"], message: "Enter the VPF percentage" });
   if (v.vpfMode === "AMOUNT" && !v.vpfAmount) c.addIssue({ code: "custom", path: ["vpfAmount"], message: "Enter the monthly VPF amount" });
