@@ -41,3 +41,10 @@ services:
 
 volumes:
   pgdata:
+
+# The server's Docker has used up its default address pools, so this network gets its own range.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.214.0.0/24
