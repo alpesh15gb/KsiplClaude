@@ -11,6 +11,8 @@ import { TeamTimesheets } from "@/components/tasks/timesheet-team";
 import { TimesheetReview } from "@/components/tasks/timesheet-review";
 import { TimesheetEmpty, TimesheetWeek } from "@/components/tasks/timesheet-week";
 import { TimesheetExportMenu } from "@/components/tasks/timesheet-export";
+import { TimesheetScopeSwitch } from "@/components/tasks/timesheet-scope-switch";
+import { can } from "@/lib/rbac";
 
 export const metadata = { title: "Team timesheets" };
 
@@ -32,6 +34,7 @@ export default async function TeamTimesheetsPage({ searchParams }: { searchParam
   const sp = await searchParams;
   const week = validKey(sp.week);
   const everyone = seesAllTasks(ctx) || ctx.roles.includes("HR_ADMIN");
+  const selfSwitch = ctx.employee && can(ctx.roles, "timesheet.self") ? <TimesheetScopeSwitch value="team" week={week} /> : null;
 
   // ── One person's week, read-only, with Approve / Return / Unlock ──
   const employeeId = sp.employee?.slice(0, 40);
@@ -81,7 +84,12 @@ export default async function TeamTimesheetsPage({ searchParams }: { searchParam
       <PageHeader
         title="Team timesheets"
         description={data.counts.waiting ? `${data.counts.waiting} waiting for approval this week.` : "Who has submitted, who hasn't, and how logged hours compare with the device."}
-        actions={<TimesheetExportMenu from={data.range.fromKey} to={data.range.toKey} scopes={everyone ? ["team", "all"] : ["team"]} />}
+        actions={
+          <>
+            {selfSwitch}
+            <TimesheetExportMenu from={data.range.fromKey} to={data.range.toKey} scopes={everyone ? ["team", "all"] : ["team"]} />
+          </>
+        }
       />
       <TeamTimesheets data={data} flags={flags} scope={scope} showScope={showScope} allLabel={everyone ? "Everyone" : "Whole team"} today={today} roster={roster} lookups={lookups} />
     </div>

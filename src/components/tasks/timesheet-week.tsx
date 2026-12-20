@@ -1,15 +1,16 @@
 "use client";
 
 // "My timesheet" (spec §8.1–8.4, ui-guide §7.7): week grid on desktop (type
-// hours into cells, Tab across, autosave), day-by-day list with an "Add time"
-// sheet on phones. Device hours and gap flags sit under every day. The same
+// hours into cells, Tab across, autosave), and on phones the selected day's
+// lines with an hours box each. New lines are picked inline from a list, so
+// logging time needs no dialog; the "More options" sheet is kept for notes. Device hours and gap flags sit under every day. The same
 // component renders a person's week read-only for their manager.
 import * as React from "react";
 import { CheckCircle2, ChevronRight, Clock, Copy, Info, Lock, MessageSquareWarning, Plus, RotateCcw, Send, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
-import { Field, Textarea } from "@/components/ui/input";
+import { Field, Select, Textarea } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/misc";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toaster";
@@ -92,20 +93,30 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }
   const suggestions = editable ? view.suggestions.filter((s) => !usedTaskIds.has(s.id)) : [];
   const lineComments = view.entries.filter((e) => e.approverComment);
 
+  /** Add an empty row (task, or project + activity) and put the cursor in today's box. */
+  const addLine = (line: Line) => {
+    if (!allLines.some((l) => l.key === line.key)) setExtraLines((xs) => [...xs, line]);
+    const day = mobileDay <= today ? mobileDay : defaultDay;
+    requestAnimationFrame(() => {
+      const desktop = window.matchMedia("(min-width: 1024px)").matches;
+      const el = document.querySelector<HTMLInputElement>(`[data-scope="${desktop ? "g" : "m"}"][data-line="${CSS.escape(line.key)}"][data-day="${desktop ? defaultDay : day}"]`);
+      el?.focus();
+    });
+  };
+
   const addSuggestion = (s: WeekView["suggestions"][number]) => {
-    const desktop = typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
-    if (!desktop || mode === "DAILY_SUMMARY") {
+    if (mode === "DAILY_SUMMARY") {
       openAdd({ taskId: s.id, taskTitle: s.title });
       return;
     }
     const pm = new Map(view.projects.map((p) => [p.id, p]));
     const d = describeLine({ taskId: s.id, taskTitle: s.title, projectId: s.projectId, activityId: null, note: null }, pm, new Map());
-    setExtraLines((xs) => [...xs, { key: `t:${s.id}`, kind: "task", taskId: s.id, projectId: s.projectId, activityId: null, note: null, title: d.title, sub: d.sub, taskStatus: s.status, cells: {}, total: 0 }]);
-    requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLInputElement>(`[data-line="t:${s.id}"][data-day="${defaultDay}"]`);
-      el?.focus();
-    });
+    addLine({ key: `t:${s.id}`, kind: "task", taskId: s.id, projectId: s.projectId, activityId: null, note: null, title: d.title, sub: d.sub, taskStatus: s.status, cells: {}, total: 0 });
   };
+
+  const adder = editable && mode !== "DAILY_SUMMARY" ? (
+    <AddLineInline mode={mode} tasks={tasks} suggestions={view.suggestions} projects={view.projects} activities={view.activities} usedKeys={new Set(allLines.map((l) => l.key))} onAdd={addLine} onMore={() => openAdd({ workDate: mobileDay <= today ? mobileDay : defaultDay })} />
+  ) : null;
 
   /** Autosave one grid cell. Returns false to keep the typed value for correction. */
   const commitCell = async (line: Line, day: string, text: string): Promise<boolean> => {
@@ -271,6 +282,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }
                       return (
                         <td key={d.key} className={cn("px-1.5 py-1.5", d.key === today && "bg-primary-soft/30")}>
                           <HoursCell
+                            scope="g"
                             line={line}
                             day={d.key}
                             row={r}
@@ -293,16 +305,14 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }
                 {allLines.length === 0 && (
                   <tr className="border-b border-border">
                     <td colSpan={days.length + 2} className="px-4 py-10 text-center text-sm text-fg-muted">
-                      {editable ? "No time logged yet. Add a line, pick a suggested task above, or copy last week." : "No time logged for this period."}
+                      {editable ? "No time logged yet. Pick the work below and type the hours in the boxes, or copy last week." : "No time logged for this period."}
                     </td>
                   </tr>
                 )}
                 {editable && (
                   <tr className="border-b border-border">
-                    <td colSpan={days.length + 2} className="px-2 py-1.5">
-                      <Button variant="tertiary" size="sm" onClick={() => openAdd({ workDate: defaultDay })}>
-                        <Plus /> Add a line
-                      </Button>
+                    <td colSpan={days.length + 2} className="px-4 py-2">
+                      {adder}
                     </td>
                   </tr>
                 )}
@@ -382,6 +392,55 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }
         )}
         {(() => {
           const d = days.find((x) => x.key === mobileDay) ?? days[0];
+          if (editable && showGrid && !d.future) {
+            return (
+              <Card className="overflow-hidden">
+                <DayHeader day={d} logged={dayLogged(d)} />
+                {allLines.length ? (
+                  <ul className="divide-y divide-border border-t border-border">
+                    {allLines.map((line, r) => {
+                      const entries = line.cells[d.key] ?? [];
+                      return (
+                        <li key={line.key} className="flex min-h-14 items-center gap-3 px-4 py-2">
+                          <div className="min-w-0 flex-1">
+                            <LineLabel line={line} />
+                          </div>
+                          <div className="w-24 shrink-0">
+                            <HoursCell
+                              scope="m"
+                              line={line}
+                              day={d.key}
+                              row={r}
+                              col={0}
+                              minutes={cellMinutes(line, d.key)}
+                              count={entries.length}
+                              disabled={false}
+                              future={false}
+                              comment={entries.find((e) => e.approverComment)?.approverComment ?? null}
+                              team={entries.some((e) => e.source === "TEAM_ENTRY")}
+                              onCommit={commitCell}
+                              onOpenDay={() => setDayOpen(d.key)}
+                              boxed
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="border-t border-border px-4 py-6 text-center text-sm text-fg-muted">Pick the work below, then type the hours in its box.</div>
+                )}
+                <div className="flex flex-col gap-2 border-t border-border p-3">
+                  {adder}
+                  {entriesOf(d.key).length > 0 && (
+                    <Button variant="tertiary" size="sm" className="self-start" onClick={() => setDayOpen(d.key)}>
+                      Notes and entry details
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            );
+          }
           return <DayPanel day={d} entries={entriesOf(d.key)} editable={editable} onEdit={openEdit} onAdd={() => openAdd({ workDate: d.key })} projects={view.projects} activities={view.activities} />;
         })()}
       </div>
@@ -487,6 +546,8 @@ function LineLabel({ line }: { line: Line }) {
 }
 
 function HoursCell({
+  scope,
+  boxed = false,
   line,
   day,
   row,
@@ -500,6 +561,10 @@ function HoursCell({
   onCommit,
   onOpenDay,
 }: {
+  /** "g" = desktop grid, "m" = phone list; keeps keyboard moves inside the visible layout. */
+  scope: "g" | "m";
+  /** Always show the box border (phone list), not only on hover. */
+  boxed?: boolean;
   line: Line;
   day: string;
   row: number;
@@ -537,7 +602,7 @@ function HoursCell({
   const commit = async (el: HTMLInputElement | null, moveDown = false) => {
     const text = draftRef.current;
     if (text === null) {
-      if (moveDown) focusCell(row + 1, col);
+      if (moveDown) focusCell(scope, row + 1, col);
       return;
     }
     draftRef.current = null; // claimed: a second call (blur after Enter) sees nothing to save
@@ -545,7 +610,7 @@ function HoursCell({
     if (okay) {
       setDraft(null);
       setBad(false);
-      if (moveDown) focusCell(row + 1, col);
+      if (moveDown) focusCell(scope, row + 1, col);
     } else {
       setDraft(text);
       setBad(true);
@@ -557,14 +622,15 @@ function HoursCell({
     <div className="relative">
       <input
         type="text"
-        inputMode="text"
+        inputMode="decimal"
         autoComplete="off"
+        data-scope={scope}
         data-line={line.key}
         data-day={day}
-        data-cell={`${row}:${col}`}
+        data-cell={`${scope}:${row}:${col}`}
         disabled={disabled}
         value={draft ?? shown}
-        placeholder={future || disabled ? "" : "·"}
+        placeholder={future || disabled ? "" : boxed ? "0:00" : "·"}
         aria-label={label}
         aria-invalid={bad || undefined}
         title={team ? "Entered by your supervisor" : undefined}
@@ -584,15 +650,16 @@ function HoursCell({
             e.currentTarget.blur();
           } else if (e.key === "ArrowDown") {
             e.preventDefault();
-            focusCell(row + 1, col);
+            focusCell(scope, row + 1, col);
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            focusCell(row - 1, col);
+            focusCell(scope, row - 1, col);
           }
         }}
         className={cn(
           "h-10 w-full rounded-md border bg-transparent px-1 text-center text-sm tnum transition-colors outline-none placeholder:text-muted/60",
-          "border-transparent hover:border-border focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20",
+          boxed ? "h-11 border-border bg-surface" : "border-transparent hover:border-border",
+          "focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20",
           minutes ? "font-medium text-fg" : "text-fg-muted",
           team && "bg-info-soft/40",
           disabled && "cursor-not-allowed hover:border-transparent",
@@ -608,8 +675,8 @@ function CommentDot({ comment }: { comment: string }) {
   return <span title={comment} aria-label={`Comment: ${comment}`} role="img" className="absolute top-1 right-1 size-2 rounded-full bg-warning ring-2 ring-surface" />;
 }
 
-function focusCell(row: number, col: number) {
-  const el = document.querySelector<HTMLInputElement>(`[data-cell="${row}:${col}"]`);
+function focusCell(scope: "g" | "m", row: number, col: number) {
+  const el = document.querySelector<HTMLInputElement>(`[data-cell="${scope}:${row}:${col}"]`);
   if (el && !el.disabled) el.focus();
 }
 
@@ -623,6 +690,139 @@ function DeviceCell({ day }: { day: WeekDay }) {
     <div className="leading-tight">
       <div className="font-medium tnum">{day.incomplete ? <span className="text-danger">Incomplete</span> : formatMinutes(day.deviceMinutes)}</div>
       {times && <div className="mt-0.5 text-[11px] text-fg-muted tnum">{times}</div>}
+    </div>
+  );
+}
+
+// ─── Inline "add work" picker (no dialog) ─────────────────────────────────
+
+function AddLineInline({
+  mode,
+  tasks,
+  suggestions,
+  projects,
+  activities,
+  usedKeys,
+  onAdd,
+  onMore,
+}: {
+  mode: string;
+  tasks: TaskOption[];
+  suggestions: WeekView["suggestions"];
+  projects: WeekView["projects"];
+  activities: WeekView["activities"];
+  usedKeys: Set<string>;
+  onAdd: (line: Line) => void;
+  onMore: () => void;
+}) {
+  const [projectId, setProjectId] = React.useState("");
+  const pm = new Map(projects.map((p) => [p.id, p]));
+  const am = new Map(activities.map((a) => [a.id, a]));
+  const site = mode === "SITE";
+
+  const projectLine = (pid: string, aid: string | null): Line => {
+    const d = describeLine({ taskId: null, projectId: pid || null, activityId: aid, note: null }, pm, am);
+    return { key: `p:${pid}:${aid ?? ""}`, kind: "project", taskId: null, projectId: pid || null, activityId: aid, note: null, title: d.title, sub: d.sub, taskStatus: null, cells: {}, total: 0 };
+  };
+
+  const pick = (value: string) => {
+    if (!value) return;
+    if (value.startsWith("t:")) {
+      const id = value.slice(2);
+      const t = suggestions.find((x) => x.id === id) ?? tasks.find((x) => x.id === id);
+      if (!t) return;
+      const d = describeLine({ taskId: id, taskTitle: t.title, projectId: t.projectId, activityId: null, note: null }, pm, am);
+      onAdd({ key: value, kind: "task", taskId: id, projectId: t.projectId, activityId: null, note: null, title: d.title, sub: d.sub, taskStatus: t.status, cells: {}, total: 0 });
+    } else if (value.startsWith("p:")) {
+      onAdd(projectLine(value.slice(2), null));
+    }
+  };
+
+  // Tasks first (this week's suggestions, then the rest), then projects. Rows already on the sheet are left out.
+  const seen = new Set<string>();
+  const taskOpts = [...suggestions, ...tasks].filter((t) => {
+    if (seen.has(t.id) || usedKeys.has(`t:${t.id}`)) return false;
+    seen.add(t.id);
+    return true;
+  });
+  const projectOpts = projects.filter((p) => !usedKeys.has(`p:${p.id}:`));
+  const more = (
+    <Button variant="tertiary" size="sm" onClick={onMore} className="shrink-0">
+      More options
+    </Button>
+  );
+
+  if (site) {
+    return (
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Select aria-label="Site or project" value={projectId} onChange={(e) => {
+          const pid = e.target.value;
+          setProjectId(pid);
+          if (pid && !activities.length) {
+            onAdd(projectLine(pid, null));
+            setProjectId("");
+          }
+        }} className="sm:max-w-64">
+          <option value="">+ Add a site or project…</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>{p.code} · {p.name}</option>
+          ))}
+        </Select>
+        {projectId && activities.length > 0 && (
+          <Select aria-label="Activity" value="" onChange={(e) => {
+            if (!e.target.value) return;
+            onAdd(projectLine(projectId, e.target.value));
+            setProjectId("");
+          }} className="sm:max-w-56" autoFocus>
+            <option value="">Pick the activity…</option>
+            {activities.filter((a) => !usedKeys.has(`p:${projectId}:${a.id}`)).map((a) => (
+              <option key={a.id} value={a.id}>{a.name}</option>
+            ))}
+          </Select>
+        )}
+        {more}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <Select aria-label="Add work to the timesheet" value="" onChange={(e) => pick(e.target.value)} className="sm:max-w-80">
+        <option value="">+ Add a task or project…</option>
+        {taskOpts.length > 0 && (
+          <optgroup label="My tasks">
+            {taskOpts.map((t) => (
+              <option key={t.id} value={`t:${t.id}`}>{t.title}</option>
+            ))}
+          </optgroup>
+        )}
+        {projectOpts.length > 0 && (
+          <optgroup label="Projects">
+            {projectOpts.map((p) => (
+              <option key={p.id} value={`p:${p.id}`}>{p.code} · {p.name}</option>
+            ))}
+          </optgroup>
+        )}
+      </Select>
+      {more}
+    </div>
+  );
+}
+
+function DayHeader({ day, logged }: { day: WeekDay; logged: number }) {
+  const times = punchRange(day.firstIn, day.lastOut);
+  const deviceText = day.incomplete ? "Device: incomplete" : day.deviceMinutes !== null ? `Device ${formatMinutes(day.deviceMinutes)}` : day.weekOff ? null : "No punches";
+  return (
+    <div className="flex items-start justify-between gap-3 p-4 pb-3">
+      <div className="min-w-0">
+        <div className="font-semibold">{`${weekdayLong(day.key)}, ${formatShortDate(day.key)}`}</div>
+        <div className="mt-0.5 text-[13px] text-fg-muted tnum">
+          Logged <span className="font-semibold text-fg">{formatMinutes(logged)}</span>
+          {deviceText && <> · {deviceText}</>}
+          {times && <span className="block text-xs">{times}</span>}
+        </div>
+      </div>
+      <FlagPill flag={day.flag} logged={day.loggedMinutes} device={day.deviceMinutes} className="shrink-0" />
     </div>
   );
 }

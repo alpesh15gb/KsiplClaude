@@ -38,12 +38,76 @@ export async function periodFor(tenantId: string, dateKey: string, departmentId?
 }
 
 /** Who may see / act on this person's timesheet. */
-export function timesheetRole(ctx: AppContext, employeeId: string) {
+export function timesheetRole(ctx: AppContext, employeeId: string, approverEmployeeId?: string | null) {
   const self = ctx.employee?.id === employeeId;
   const manager = ctx.actor.teamIds.has(employeeId) && can(ctx.roles, "timesheet.team");
   const hr = ctx.roles.includes("HR_ADMIN");
   const all = seesAllTasks(ctx) || hr;
-  return { self, manager, hr, canView: self || manager || all, canEdit: self, canApprove: manager && !self, canUnlock: hr };
+  // The person the sheet was routed to (manager, the level above, or HR / MD as a fallback) may decide it.
+  const assigned = !!ctx.employee && !!approverEmployeeId && approverEmployeeId === ctx.employee.id;
+  // Nobody approves their own timesheet, whatever roles they hold.
+  return { self, manager, hr, canView: self || manager || all || assigned, canEdit: self, canApprove: !self && (manager || assigned), canUnlock: hr };
+}
+
+// ─── Who approves a timesheet ─────────────────────────────────────────────
+
+export type ApproverVia = "manager" | "upper" | "hr" | "md";
+
+/**
+ * Pure rule: the first active person above the requester in the reporting
+ * line (their manager, then that manager's manager, and so on), else an
+ * HR Admin, else the MD. Never the requester. Null only when the company has
+ * nobody else who could approve.
+ */
+export function pickTimesheetApprover(input: {
+  requesterId: string;
+  managerOf: (id: string) => string | null;
+  isActive: (id: string) => boolean;
+  hrIds: string[];
+  mdIds: string[];
+  maxDepth?: number;
+}): { approverId: string | null; via: ApproverVia | null } {
+  const seen = new Set<string>([input.requesterId]);
+  let cur = input.managerOf(input.requesterId);
+  for (let depth = 1; cur && depth <= (input.maxDepth ?? 8); depth++) {
+    if (seen.has(cur)) break; // a loop in the reporting line
+    seen.add(cur);
+    if (input.isActive(cur)) return { approverId: cur, via: depth === 1 ? "manager" : "upper" };
+    cur = input.managerOf(cur);
+  }
+  const hr = input.hrIds.find((id) => id !== input.requesterId && input.isActive(id));
+  if (hr) return { approverId: hr, via: "hr" };
+  const md = input.mdIds.find((id) => id !== input.requesterId && input.isActive(id));
+  if (md) return { approverId: md, via: "md" };
+  return { approverId: null, via: null };
+}
+
+const ACTIVE_STATUSES = new Set(["ACTIVE", "ON_NOTICE"]);
+
+export async function resolveTimesheetApprover(tenantId: string, requesterId: string, db: Prisma.TransactionClient | typeof prisma = prisma) {
+  const managers = new Map<string, string | null>();
+  const status = new Map<string, string>();
+  let cur: string | null = requesterId;
+  for (let i = 0; i < 9 && cur && !managers.has(cur); i++) {
+    const row: { reportingManagerId: string | null; status: string } | null = await db.employee.findFirst({ where: { tenantId, id: cur }, select: { reportingManagerId: true, status: true } });
+    managers.set(cur, row?.reportingManagerId ?? null);
+    if (row) status.set(cur, row.status);
+    cur = row?.reportingManagerId ?? null;
+  }
+  const roleRows = await db.userRole.findMany({
+    where: { tenantId, role: { in: ["HR_ADMIN", "MD"] }, user: { employeeId: { not: null } } },
+    select: { role: true, user: { select: { employeeId: true, employee: { select: { status: true } } } } },
+    orderBy: { grantedAt: "asc" },
+  });
+  for (const r of roleRows) if (r.user.employeeId && r.user.employee) status.set(r.user.employeeId, r.user.employee.status);
+  const ids = (k: string) => [...new Set(roleRows.filter((r) => r.role === k).map((r) => r.user.employeeId!))];
+  return pickTimesheetApprover({
+    requesterId,
+    managerOf: (id) => managers.get(id) ?? null,
+    isActive: (id) => ACTIVE_STATUSES.has(status.get(id) ?? ""),
+    hrIds: ids("HR_ADMIN"),
+    mdIds: ids("MD"),
+  });
 }
 
 async function employeeDept(tenantId: string, employeeId: string) {
@@ -143,10 +207,12 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
     : [];
 
   const projectIds = [...new Set([...entries.map((e) => e.projectId ?? e.task?.projectId ?? null), ...suggestions.map((s) => s.projectId)].filter((x): x is string => !!x))];
+  // Before submitting, show who it will go to; after, who it went to.
+  const nextApproverId = sheet?.approverEmployeeId ?? (role.self ? (await resolveTimesheetApprover(ctx.tenant.id, employeeId)).approverId : emp.reportingManagerId);
   const [projects, activities, approver] = await Promise.all([
     prisma.project.findMany({ where: { tenantId: ctx.tenant.id, OR: [{ id: { in: projectIds } }, { status: "ACTIVE" }] }, select: { id: true, code: true, name: true, status: true } }),
     prisma.activityType.findMany({ where: { tenantId: ctx.tenant.id, isActive: true }, orderBy: { name: "asc" }, select: { id: true, code: true, name: true, billable: true } }),
-    peopleByIds(ctx.tenant.id, [sheet?.approverEmployeeId ?? emp.reportingManagerId]),
+    peopleByIds(ctx.tenant.id, [nextApproverId]),
   ]);
   const totalDevice = days.reduce((s, d) => s + (d.deviceMinutes ?? 0), 0);
   const status = (sheet?.status ?? "DRAFT") as TimesheetStatusKey;
@@ -157,7 +223,7 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
     sheet: sheet ? { id: sheet.id, status, totalMinutes: sheet.totalMinutes, submittedAt: sheet.submittedAt, approvedAt: sheet.approvedAt, approverComment: sheet.approverComment, employeeNote: sheet.employeeNote, round: sheet.round } : null,
     status,
     editable: role.canEdit && isTimesheetEditable(status),
-    role,
+    role: { ...role, canApprove: timesheetRole(ctx, employeeId, sheet?.approverEmployeeId).canApprove },
     days,
     entries: entries.map((e) => ({
       id: e.id,
@@ -174,7 +240,7 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
     suggestions,
     projects,
     activities,
-    approver: approver.get(sheet?.approverEmployeeId ?? emp.reportingManagerId ?? "") ?? null,
+    approver: approver.get(nextApproverId ?? "") ?? null,
     totals: { logged: days.reduce((s, d) => s + d.loggedMinutes, 0), device: totalDevice, flags: days.filter((d) => d.flag === "amber" || d.flag === "red").length },
     today,
   };
@@ -323,8 +389,8 @@ export async function submitTimesheet(ctx: AppContext, dateKey: string, note?: s
   if (!v.editable) throw new TaskError("This week is already submitted.", 409);
   const red = v.days.filter((d) => d.flag === "red");
   if (v.policy.requireNoteOnRed && red.length && !note?.trim()) throw new TaskError("Add a note: you logged more than the device hours on some days.", 400, "note");
-  const emp = await employeeDept(ctx.tenant.id, me);
-  const approverId = emp.reportingManagerId;
+  // Goes to the next level up, never to the person themselves (see pickTimesheetApprover).
+  const { approverId, via } = await resolveTimesheetApprover(ctx.tenant.id, me);
   const flags = { amber: v.days.filter((d) => d.flag === "amber").map((d) => d.key), red: red.map((d) => d.key), incomplete: v.days.filter((d) => d.flag === "incomplete").map((d) => d.key) };
   const sheetId = v.sheet.id;
   await prisma.$transaction(async (tx) => {
@@ -366,7 +432,7 @@ export async function submitTimesheet(ctx: AppContext, dateKey: string, note?: s
   });
   await auditSafe(ctx, "timesheet.submit", "Timesheet", sheetId, {
     before: { status: v.status },
-    after: { status: approverId ? "SUBMITTED" : "APPROVED", totalMinutes: v.totals.logged, deviceMinutes: v.totals.device, approverEmployeeId: approverId, flags },
+    after: { status: approverId ? "SUBMITTED" : "APPROVED", totalMinutes: v.totals.logged, deviceMinutes: v.totals.device, approverEmployeeId: approverId, approverVia: via ?? "none", flags },
     reason: note?.trim() || undefined,
   });
   if (approverId) {
@@ -398,7 +464,8 @@ export async function withdrawTimesheet(ctx: AppContext, sheetId: string, now = 
 export async function decideTimesheet(ctx: AppContext, sheetId: string, decision: "approve" | "return", comment?: string | null, now = new Date(), entryComments: Record<string, string> = {}) {
   const s = await prisma.timesheet.findFirst({ where: { id: sheetId, tenantId: ctx.tenant.id } });
   if (!s) throw new TaskError("We couldn't find that timesheet.", 404);
-  const role = timesheetRole(ctx, s.employeeId);
+  if (ctx.employee && s.employeeId === ctx.employee.id) throw new TaskError("You can't approve or return your own timesheet. It goes to the person above you.", 403);
+  const role = timesheetRole(ctx, s.employeeId, s.approverEmployeeId);
   if (!role.canApprove) throw new TaskError("Only the person's manager can approve this timesheet.", 403);
   if (s.status !== "SUBMITTED") throw new TaskError("This timesheet isn't waiting for approval any more. Refresh to see the latest.", 409);
   if (decision === "return" && !comment?.trim()) throw new TaskError("Say what needs fixing so they can correct it.", 400, "comment");
@@ -489,7 +556,7 @@ export async function teamTimesheets(ctx: AppContext, opts: { dateKey?: string; 
         device,
         flag: gapFlag(logged, device || null, { amberGapMinutes: policy.amberGapMinutes * 5, redOverMinutes: policy.redOverMinutes * 5 }),
         submittedAt: s?.submittedAt ?? null,
-        canApprove: s?.status === "SUBMITTED" && timesheetRole(ctx, id).canApprove,
+        canApprove: s?.status === "SUBMITTED" && timesheetRole(ctx, id, s.approverEmployeeId).canApprove,
       };
     })
     .filter((r) => r.person)

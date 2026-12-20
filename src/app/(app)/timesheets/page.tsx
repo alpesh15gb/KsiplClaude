@@ -11,6 +11,7 @@ import { timesheetExtras, timesheetTaskOptions } from "@/lib/services/tasks/admi
 import { TimesheetEmpty, TimesheetWeek } from "@/components/tasks/timesheet-week";
 import { TimesheetExportMenu } from "@/components/tasks/timesheet-export";
 import { MODE_LABEL } from "@/components/tasks/timesheet-common";
+import { TimesheetScopeSwitch } from "@/components/tasks/timesheet-scope-switch";
 
 export const metadata = { title: "My timesheet" };
 
@@ -21,7 +22,9 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
   const ctx = await requirePermission(["timesheet.self", "timesheet.team"]);
   const sp = await searchParams;
   const canTeam = can(ctx.roles, "timesheet.team");
-  const teamLink = canTeam ? (
+  const both = canTeam && !!ctx.employee && can(ctx.roles, "timesheet.self");
+  const week = validKey(sp.week);
+  const teamLink = both ? <TimesheetScopeSwitch value="self" week={week} /> : canTeam ? (
     <Link href="/timesheets/team" className={buttonVariants({ variant: "secondary" })}>
       <Users /> Team timesheets
     </Link>
@@ -36,7 +39,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
     );
   }
 
-  const r = await run(() => weekView(ctx, { dateKey: validKey(sp.week) }));
+  const r = await run(() => weekView(ctx, { dateKey: week }));
   if (!r.ok) {
     return (
       <div>
