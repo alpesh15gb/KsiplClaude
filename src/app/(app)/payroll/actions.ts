@@ -7,6 +7,7 @@ import * as S from "@/lib/services/payroll/structures";
 import * as P from "@/lib/services/payroll/salary";
 import * as R from "@/lib/services/payroll/run";
 import * as O from "@/lib/services/payroll/outputs";
+import * as F from "@/lib/services/payroll/settlement";
 
 type Ctx = Awaited<ReturnType<typeof assertPermission>>;
 type Perm = Parameters<typeof assertPermission>[0];
@@ -73,3 +74,9 @@ export const markFiledAction = async (input: unknown) => run("payroll.run", (c) 
 
 // Employee self-service
 export const saveDeclarationAction = async (input: unknown) => run("payroll.self", (c) => O.saveDeclaration(c, input));
+
+// Full and final settlement
+export const saveSettlementAction = async (input: unknown) => run("payroll.run", (c) => F.saveSettlement(c, input));
+export const approveSettlementAction = async (id: string) => run("payroll.approve", (c) => F.approveSettlement(c, id));
+export const paySettlementAction = async (input: unknown) => run("payroll.run", (c) => F.markSettlementPaid(c, input));
+export const cancelSettlementAction = async (id: string) => run("payroll.run", (c) => F.cancelSettlement(c, { settlementId: id }));

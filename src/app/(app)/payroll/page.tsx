@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileText, Layers, ReceiptIndianRupee, Rocket, ShieldOff, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileText, Layers, ReceiptIndianRupee, Rocket, ShieldOff, UserMinus, Users, Wallet } from "lucide-react";
 import type { PayrollRunStatus } from "@prisma/client";
 import { requirePermission } from "@/lib/auth/session";
 import { canAny } from "@/lib/rbac";
@@ -181,6 +181,7 @@ export default async function PayrollHome() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile href="/payroll/structures" icon={Layers} title="Salary structures" text="Components and how CTC splits" />
         {(a.view || a.run) && <Tile href="/payroll/employees" icon={Users} title="Employee pay" text="Salaries, revisions, loans" />}
+        {(a.view || a.approve) && <Tile href="/payroll/settlements" icon={UserMinus} title="Final settlements" text="Dues for people leaving" />}
         {a.run && <Tile href="/payroll/go-live" icon={Rocket} title="Go-live" text="Opening YTD and parallel run" />}
         {a.self && <Tile href={latestSlip ? `/payroll/payslips/${latestSlip.id}` : "/payroll/payslips"} icon={FileText} title="My payslip" text={latestSlip ? `${latestSlip.monthLabel}: ${rupees(latestSlip.net)}` : "Your payslips"} />}
       </div>

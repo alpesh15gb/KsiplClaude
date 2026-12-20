@@ -453,3 +453,45 @@ model PayrollFiling {
 
   @@unique([tenantId, month, kind, stateCode])
 }
+
+enum PayrollSettlementStatus {
+  DRAFT
+  APPROVED
+  PAID
+  CANCELLED
+}
+
+/// Full and final settlement for someone leaving. At most one settlement per person that isn't cancelled.
+/// The last month's salary goes through the regular payroll (so PF, ESI, PT and TDS returns stay complete);
+/// the settlement pays leave encashment, gratuity, notice pay, held salary and other dues, less recoveries.
+model PayrollSettlement {
+  id               String                  @id @default(cuid())
+  tenantId         String
+  employeeId       String
+  lastWorkingDay   DateTime                @db.Date
+  /// Engine exit reason: resignation, termination, retirement, death, ...
+  reason           String
+  status           PayrollSettlementStatus @default(DRAFT)
+  /// What payroll chose: leave days, notice days, payables, recoveries, held salary
+  inputs           Json                    @default("{}")
+  /// The worked-out statement (rupees)
+  result           Json                    @default("{}")
+  netPaise         BigInt                  @default(0)
+  recoverablePaise BigInt                  @default(0)
+  preparedById     String?
+  preparedAt       DateTime?
+  approvedById     String?
+  approvedAt       DateTime?
+  paidById         String?
+  paidAt           DateTime?
+  paidOn           DateTime?               @db.Date
+  paymentRef       String?
+  cancelledById    String?
+  cancelledAt      DateTime?
+  note             String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  @@index([tenantId, status])
+  @@index([tenantId, employeeId])
+}

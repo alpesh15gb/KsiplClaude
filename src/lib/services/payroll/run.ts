@@ -614,7 +614,7 @@ async function markStale(run: PayrollRun) {
 
 type PriorYtd = { gross: number; tds: number; pt: number; pfEe: number };
 
-async function priorYtd(tenantId: string, month: string, ids: string[]): Promise<Map<string, PriorYtd>> {
+export async function priorYtd(tenantId: string, month: string, ids: string[]): Promise<Map<string, PriorYtd>> {
   const fy = fiscalYear(month);
   const months = fiscalMonths(month).filter((m) => m < month);
   const out = new Map<string, PriorYtd>();
@@ -642,7 +642,7 @@ async function priorYtd(tenantId: string, month: string, ids: string[]): Promise
   return out;
 }
 
-const LOAN_CODE = { LOAN: "LOAN_EMI", ADVANCE: "ADV_REC" } as const;
+export const LOAN_CODE = { LOAN: "LOAN_EMI", ADVANCE: "ADV_REC" } as const;
 
 /** Arrears of back-dated revisions for months already paid; creates PENDING arrear rows. */
 async function detectArrears(tenantId: string, month: string, emps: PayrollEmployee[], engine: Awaited<ReturnType<typeof engineContext>>) {

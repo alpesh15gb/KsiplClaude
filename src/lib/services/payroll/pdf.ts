@@ -4,18 +4,18 @@ import "server-only";
 import type { PayslipData } from "@/lib/payroll/engine";
 
 type RGB = [number, number, number];
-const TEAL: RGB = [0x0b / 255, 0x6e / 255, 0x73 / 255];
-const TEAL_SOFT: RGB = [0xe6 / 255, 0xf4 / 255, 0xf4 / 255];
-const MARIGOLD: RGB = [0xe9 / 255, 0xa2 / 255, 0x3b / 255];
-const MARIGOLD_SOFT: RGB = [0xfd / 255, 0xf3 / 255, 0xe2 / 255];
-const INK: RGB = [0.11, 0.13, 0.15];
-const MUTED: RGB = [0.42, 0.45, 0.48];
-const LINE: RGB = [0.86, 0.88, 0.9];
-const WHITE: RGB = [1, 1, 1];
+export const TEAL: RGB = [0x0b / 255, 0x6e / 255, 0x73 / 255];
+export const TEAL_SOFT: RGB = [0xe6 / 255, 0xf4 / 255, 0xf4 / 255];
+export const MARIGOLD: RGB = [0xe9 / 255, 0xa2 / 255, 0x3b / 255];
+export const MARIGOLD_SOFT: RGB = [0xfd / 255, 0xf3 / 255, 0xe2 / 255];
+export const INK: RGB = [0.11, 0.13, 0.15];
+export const MUTED: RGB = [0.42, 0.45, 0.48];
+export const LINE: RGB = [0.86, 0.88, 0.9];
+export const WHITE: RGB = [1, 1, 1];
 
-const W = 595.28;
-const H = 841.89;
-const M = 36;
+export const W = 595.28;
+export const H = 841.89;
+export const M = 36;
 
 // Helvetica widths (1/1000 em) for ASCII 32..126.
 const HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
@@ -40,7 +40,7 @@ const esc = (s: string) => clean(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(")
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
 const rgb = (c: RGB) => c.map((x) => f(x)).join(" ");
 
-class Page {
+export class Page {
   ops: string[] = [];
   fill(c: RGB) { this.ops.push(`${rgb(c)} rg`); }
   stroke(c: RGB) { this.ops.push(`${rgb(c)} RG`); }
@@ -66,7 +66,7 @@ class Page {
   }
 }
 
-const money = (n: number) => {
+export const money = (n: number) => {
   const neg = n < 0;
   const [i, d] = Math.abs(n).toFixed(2).split(".");
   const last3 = i.slice(-3);
@@ -74,7 +74,7 @@ const money = (n: number) => {
   const grouped = rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + last3 : last3;
   return `${neg ? "-" : ""}${grouped}.${d}`;
 };
-const dmy = (iso?: string) => {
+export const dmy = (iso?: string) => {
   if (!iso) return "-";
   const [y, m, d] = iso.slice(0, 10).split("-");
   const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1];
@@ -211,7 +211,7 @@ export function payslipPdf(p: PayslipData): Uint8Array {
   return writePdf(pg.ops.join("\n"), `Payslip ${p.monthLabel}`);
 }
 
-function writePdf(content: string, title: string): Uint8Array {
+export function writePdf(content: string, title: string): Uint8Array {
   const objs: string[] = [];
   objs.push("<< /Type /Catalog /Pages 2 0 R >>");
   objs.push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
