@@ -4,6 +4,8 @@
 // servers (or an overlapping cron) never run a tick at the same time.
 //   attendance-recompute  every tick: days whose punches or rules changed
 //   attendance-health     every 10 minutes: silent machines and relays, HR alerts
+//   missed-punches        every minute it looks for connections whose own check interval is over: asks eBioServer for
+//                         punches its live push didn't deliver (today and yesterday; the last 7 days once a night)
 //   tasks                 every 5 minutes: recurring tasks, overdue pushes, end-of-day and MD summaries
 //   nightly               once a day after 02:00 IST, per company (?job=nightly runs it again now): re-checks the last 7 days of
 //                         attendance, deletes phone selfies never used for a punch, expires old comp-offs,
@@ -12,15 +14,16 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { istNow, nightlyRecompute, processRecomputeQueue } from "@/lib/services/attendance/compute";
 import { checkConnectionHealth } from "@/lib/services/attendance/health";
+import { checkMissedPunches } from "@/lib/services/attendance/missed-punches";
 import { deleteUnusedSelfies } from "@/lib/services/attendance/selfies";
 import { expireCompOffs } from "@/lib/services/leave/admin";
 import { runTaskJobs } from "@/lib/services/tasks/jobs";
 import { sendExpiryReminders } from "@/lib/services/documents";
 
-export type JobName = "attendance-recompute" | "attendance-health" | "tasks" | "nightly";
-export const JOB_NAMES: JobName[] = ["attendance-recompute", "attendance-health", "tasks", "nightly"];
+export type JobName = "attendance-recompute" | "attendance-health" | "tasks" | "nightly" | "missed-punches";
+export const JOB_NAMES: JobName[] = ["attendance-recompute", "attendance-health", "tasks", "nightly", "missed-punches"];
 
-const EVERY_MIN: Record<Exclude<JobName, "nightly">, number> = { "attendance-recompute": 1, "attendance-health": 10, tasks: 5 };
+const EVERY_MIN: Record<Exclude<JobName, "nightly">, number> = { "attendance-recompute": 1, "attendance-health": 10, tasks: 5, "missed-punches": 1 };
 const NIGHTLY_AFTER = "02:00";
 const NIGHTLY_KIND = "NIGHTLY";
 const LOCK_KEY = 482_719_311; // any fixed number; pg_try_advisory_xact_lock
@@ -80,6 +83,8 @@ async function runOne(job: JobName, now: Date, asked: boolean): Promise<unknown>
       const reports = await runTaskJobs("all", { now });
       return reports.map((r) => ({ tenantId: r.tenantId, ran: r.ran }));
     }
+    case "missed-punches":
+      return checkMissedPunches({ now, force: asked });
     case "nightly":
       return runNightly(now, asked);
   }

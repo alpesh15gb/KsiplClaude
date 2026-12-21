@@ -153,6 +153,7 @@ extra: start it with `npm run build && npm start` and they run.
 | --- | --- | --- |
 | attendance-recompute | every minute | works out the days whose punches, leave or shifts changed |
 | attendance-health | every 10 minutes | marks silent biometric machines and relays, alerts HR |
+| missed-punches | each connection's own interval (Devices screen) | asks eBioServer for punches its live push didn't deliver: today and yesterday, and the last 7 days once a night. Only for connections this server reaches directly |
 | tasks | every 5 minutes | recurring tasks, overdue reminders, end-of-day and MD summaries |
 | nightly | once a day after 02:00 IST | rechecks the last 7 days, deletes unused punch selfies, expires old comp-offs |
 
