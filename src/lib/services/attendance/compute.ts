@@ -158,7 +158,7 @@ export async function recomputeRange(
     const approvalIds = details.map((d) => d.approvalRequestId).filter((x): x is string => !!x);
     const approvals = approvalIds.length ? await db.approvalRequest.findMany({ where: { id: { in: approvalIds } }, select: { id: true, status: true } }) : [];
     const approvalStatus = new Map(approvals.map((a) => [a.id, a.status as ApprovalStatus]));
-    const mobile = new Map<string, MobilePunchState>(details.map((d) => [d.rawPunchId, { insideGeofence: d.insideGeofence && !d.isMockLocation, approvalStatus: d.approvalRequestId ? approvalStatus.get(d.approvalRequestId) ?? null : null }]));
+    const mobile = new Map<string, MobilePunchState>(details.map((d) => [d.rawPunchId, { insideGeofence: d.insideGeofence && !d.isMockLocation && !d.approvalRequestId, approvalStatus: d.approvalRequestId ? approvalStatus.get(d.approvalRequestId) ?? null : null }]));
     const rawRows = raw.map(rawRow);
     const rawIds = new Set(raw.map((r) => r.id));
     const ovRows: PunchOverrideRow[] = overrides.filter((o) => rawIds.has(o.rawPunchId)).map((o) => ({ tenantId, rawPunchId: o.rawPunchId, ignore: o.ignore, directionOverride: o.directionOverride, regularisationRequestId: o.regularisationRequestId }));

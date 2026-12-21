@@ -14,8 +14,8 @@ export async function raiseAlert(
   db: Db = prisma,
 ) {
   // One open alert per kind and subject: repeats refresh it instead of piling up (except faked locations,
-  // where each attempt matters).
-  if (a.kind !== "MOCK_LOCATION") {
+  // and punches that look wrong, where each attempt matters).
+  if (a.kind !== "MOCK_LOCATION" && a.kind !== "SUSPECT_PUNCH") {
     const open = await db.attendanceAlert.findFirst({
       where: { tenantId, kind: a.kind, employeeId: a.employeeId ?? null, resolvedAt: null, title: a.title },
       select: { id: true },

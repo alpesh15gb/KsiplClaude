@@ -31,6 +31,12 @@ export const MobilePunchRequestSchema = z
     /** Id from POST /api/v1/attendance/selfies (upload the photo first). Must be yours, unused and under 15 minutes old. */
     selfieDocumentId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/, "Invalid selfie reference").optional(),
     isMockLocation: z.boolean().optional(),
+    /** True when the punch was saved on the phone without network and is being sent later. */
+    savedOffline: z.boolean().optional(),
+    /** Phone time since boot (Android elapsedRealtime, iOS systemUptime) when the button was pressed, in ms. Send with elapsedAtSendMs. */
+    elapsedAtTapMs: z.number().int().min(0).max(1e13).optional(),
+    /** Phone time since boot when this request is sent, in ms. Lets the server check the phone clock wasn't changed. */
+    elapsedAtSendMs: z.number().int().min(0).max(1e13).optional(),
     /** Optional reason, shown to the approvers when the punch is outside the allowed locations. */
     note: z.string().trim().max(300).optional(),
   })
@@ -99,6 +105,8 @@ export const PunchSettingsSchema = z.object({
   hasAssignedLocations: z.boolean(),
   geofences: z.array(PunchGeofenceSchema),
   todayPunches: z.array(TodayPunchSchema),
+  /** How many days a punch saved on the phone without network may wait before it's sent. */
+  offlineMaxDays: z.number().int(),
   /** One line for the punch screen. */
   message: z.string(),
 });

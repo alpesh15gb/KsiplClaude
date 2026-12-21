@@ -50,7 +50,7 @@ person; it is written for them.
 | 422 | `outside_geofence` | Phone punch outside every allowed location and the branch refuses those. Nothing stored |
 | 422 | `mock_location` | The phone reported a faked location and the company refuses those. Nothing stored; HR is alerted |
 | 422 | `selfie_required` | The branch needs a selfie with each phone punch |
-| 422 | `invalid_punch_time` | Phone time in the future, or more than 7 days old (offline outbox too old) |
+| 422 | `invalid_punch_time` | Phone time in the future, or older than the company's offline limit (offline outbox too old) |
 
 ---
 
@@ -277,6 +277,7 @@ allowed locations, what happens outside them, and today's punches. See `PunchSet
     "geofences": [
       { "id": "gf_1", "name": "Hinjewadi site", "lat": 18.5913, "lng": 73.7389, "radiusM": 300, "origin": "ASSIGNED" }
     ],
+    "offlineMaxDays": 7,
     "todayPunches": [
       { "id": "raw_990", "at": "2026-12-11T02:55:10.000Z", "punchLocal": "2026-12-11T08:25:10", "direction": "IN", "source": "PHONE", "insideGeofence": true, "status": "AUTO_APPROVED" }
     ],
@@ -318,13 +319,27 @@ approvers of that punch. Anyone else, and an unknown id, gets `404 not_found`. T
   "direction": "IN",
   "selfieDocumentId": "cmxsel01",
   "isMockLocation": false,
-  "note": "At the client office"
+  "note": "At the client office",
+  "savedOffline": false,
+  "elapsedAtTapMs": 81234567,
+  "elapsedAtSendMs": 81236012
 }
 ```
 
 - `clientMutationId` is the app's outbox id. Sending the same id again never creates a second punch: the answer is
   `200` with `result: "DUPLICATE"` and the stored punch. A new punch answers `201` with `result: "APPLIED"`.
-- `clientAt` is the phone's time when the button was pressed. Punches queued offline are accepted for up to 7 days.
+- `clientAt` is the phone's time when the button was pressed. Punches queued offline are accepted for up to
+  `offlineMaxDays` from `punch-settings` (HR sets 1 to 7 days, default 7).
+- Sites with no network: save the punch (and the selfie file) on the phone, then upload the selfie and send the
+  punch when the network is back, with `savedOffline: true`. Keep the same `clientMutationId` for every retry.
+- `elapsedAtTapMs` and `elapsedAtSendMs`: the phone's time since boot (Android `SystemClock.elapsedRealtime()`,
+  iOS `ProcessInfo.systemUptime` in ms) at the tap and when sending. Send both, from the same boot; if the phone
+  restarted before sending, leave both out. The server works out the real tap time from them, and when the phone
+  clock is off by more than 5 minutes it records the punch at the real time with the flag `CLOCK_CHANGED`.
+- Other checks on every punch: `IMPOSSIBLE_TRAVEL` (too far from the person's nearest other phone punch within 6
+  hours to have got there), `SAME_SPOT` (exactly the same coordinates as a punch on another day) and
+  `ZERO_ACCURACY` (accuracy reported as 0 m). By default these punches are kept but sent to the manager and HR
+  (`status: "PENDING_APPROVAL"`); HR can choose to only flag them. HR sees them under Attendance > Phone punch checks.
 - `isMockLocation`: send what the phone's location API reports (Android `isMock` / `isFromMockProvider`, iOS
   `sourceInformation.isSimulatedBySoftware`).
 

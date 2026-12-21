@@ -15,6 +15,8 @@ export type AttendanceSettingsView = {
   otRoundingMin: number;
   offDayWorkEarns: "COMP_OFF" | "OT" | "NONE";
   unresolvedMpAtLock: "A" | "HD" | "P";
+  suspectPunchAction: "RECORD_FOR_APPROVAL" | "FLAG_ONLY";
+  offlinePunchDays: number;
   updatedAt: Date | null;
 };
 
@@ -28,6 +30,8 @@ export const DEFAULT_ATTENDANCE_SETTINGS: AttendanceSettingsView = {
   otRoundingMin: 15,
   offDayWorkEarns: "COMP_OFF",
   unresolvedMpAtLock: "A",
+  suspectPunchAction: "RECORD_FOR_APPROVAL",
+  offlinePunchDays: 7,
   updatedAt: null,
 };
 
@@ -44,6 +48,8 @@ export async function getAttendanceSettings(tenantId: string, db: Db = prisma): 
     otRoundingMin: row.otRoundingMin,
     offDayWorkEarns: (["COMP_OFF", "OT", "NONE"].includes(row.offDayWorkEarns) ? row.offDayWorkEarns : "COMP_OFF") as AttendanceSettingsView["offDayWorkEarns"],
     unresolvedMpAtLock: (["A", "HD", "P"].includes(row.unresolvedMpAtLock) ? row.unresolvedMpAtLock : "A") as AttendanceSettingsView["unresolvedMpAtLock"],
+    suspectPunchAction: row.suspectPunchAction === "FLAG_ONLY" ? "FLAG_ONLY" : "RECORD_FOR_APPROVAL",
+    offlinePunchDays: Number.isInteger(row.offlinePunchDays) && row.offlinePunchDays >= 1 ? row.offlinePunchDays : 7,
     updatedAt: row.updatedAt,
   };
 }

@@ -21,6 +21,7 @@ export const attendanceModule = defineModule({
     { prefix: "/attendance/export", any: ["attendance.all", "attendance.team"] },
     { prefix: "/attendance/alerts", any: ["attendance.manage", "devices.manage"] },
     { prefix: "/attendance/settings", any: ["attendance.manage"] },
+    { prefix: "/attendance/punch-checks", any: ["attendance.manage", "attendance.all"] },
     { prefix: "/team/attendance", any: ["attendance.team", "attendance.all"] },
     { prefix: "/shifts", any: ["attendance.manage", "attendance.all", "attendance.team"] },
     { prefix: "/devices", any: ["devices.manage"] },

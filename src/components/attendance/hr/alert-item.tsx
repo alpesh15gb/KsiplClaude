@@ -1,6 +1,7 @@
 // One HR alert: kind icon, title, message, when, employee, details and the handled state.
 import Link from "next/link";
-import { Bell, CircleCheck, Lock, MapPinOff, ServerOff, ShieldX, WifiOff, type LucideIcon } from "lucide-react";
+import { Bell, CircleCheck, Lock, MapPinOff, ScanSearch, ServerOff, ShieldX, WifiOff, type LucideIcon } from "lucide-react";
+import { PUNCH_FLAG_TEXT } from "@/lib/attendance/punch-flags";
 import type { AlertRow } from "@/lib/services/attendance/alerts";
 import { cn } from "@/lib/utils";
 import { fmtIstDateTime, fmtRelative } from "./format";
@@ -13,6 +14,7 @@ const KIND: Record<string, { icon: LucideIcon; label: string; tone: Tone }> = {
   RELAY_SILENT: { icon: ServerOff, label: "Relay silent", tone: "warning" },
   WEBHOOK_REJECTED: { icon: ShieldX, label: "Punches turned away", tone: "danger" },
   LOCKED_PERIOD_PUNCH: { icon: Lock, label: "Punch in a locked month", tone: "info" },
+  SUSPECT_PUNCH: { icon: ScanSearch, label: "Punch looks wrong", tone: "warning" },
   OTHER: { icon: Bell, label: "Other", tone: "neutral" },
 };
 const TONE: Record<Tone, string> = {
@@ -33,6 +35,13 @@ function detailFacts(kind: string, details: unknown): { label: string; value: st
     if (lat !== null && lng !== null) out.push({ label: "Phone said it was at", value: `${lat.toFixed(5)}, ${lng.toFixed(5)}${acc !== null ? ` (±${Math.round(acc)} m)` : ""}` });
     if (d.direction === "IN" || d.direction === "OUT") out.push({ label: "Punch", value: d.direction === "IN" ? "In" : "Out" });
     if (typeof d.refused === "boolean") out.push({ label: "Result", value: d.refused ? "Refused, not recorded" : "Recorded, sent for approval" });
+    return out;
+  }
+  if (kind === "SUSPECT_PUNCH") {
+    if (Array.isArray(d.flags)) out.push({ label: "Why", value: d.flags.map((f) => PUNCH_FLAG_TEXT[String(f)] ?? String(f)).join(", "), href: "/attendance/punch-checks" });
+    const lat = num(d.lat), lng = num(d.lng), acc = num(d.accuracyM);
+    if (lat !== null && lng !== null) out.push({ label: "Phone said it was at", value: `${lat.toFixed(5)}, ${lng.toFixed(5)}${acc !== null ? ` (±${Math.round(acc)} m)` : ""}` });
+    if (typeof d.held === "boolean") out.push({ label: "Result", value: d.held ? "Recorded, sent for approval" : "Recorded and counted" });
     return out;
   }
   if (kind === "DEVICE_OFFLINE") {

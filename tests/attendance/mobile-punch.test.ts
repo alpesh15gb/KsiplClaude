@@ -24,7 +24,7 @@ const OUT = { lat: 18.5304, lng: 73.8567 }; // about 1.1 km north
 let db: FakeDb;
 const ctx = { tenant: { id: T, outsidePunchApproval: "ANY_ONE" }, user: { id: "user_1", employeeId: E } } as unknown as AppContext;
 
-function seed(opts: { mock?: "REFUSE_AND_ALERT" | "RECORD_FOR_APPROVAL"; assigned?: boolean; outside?: "BLOCK" | "FLAG" } = {}) {
+function seed(opts: { mock?: "REFUSE_AND_ALERT" | "RECORD_FOR_APPROVAL"; assigned?: boolean; outside?: "BLOCK" | "FLAG"; suspect?: "RECORD_FOR_APPROVAL" | "FLAG_ONLY"; offlineDays?: number } = {}) {
   db = createFakeDb({
     tenant: [{ id: T, outsidePunchApproval: "ANY_ONE" }],
     employee: [
@@ -39,8 +39,8 @@ function seed(opts: { mock?: "REFUSE_AND_ALERT" | "RECORD_FOR_APPROVAL"; assigne
       ? [{ id: "epl", tenantId: T, employeeId: E, validFrom: new Date("2026-01-01T00:00:00Z"), validTo: null, geofence: { id: "site", name: "Hinjewadi site", lat: 18.5913, lng: 73.7389, radiusM: 300 } }]
       : [],
     userRole: [{ tenantId: T, role: "HR_ADMIN", revokedAt: null, user: { employeeId: "hr" } }],
-    attendanceSettings: opts.mock
-      ? [{ tenantId: T, mockLocationAction: opts.mock, regularisationWindowDays: 7, regularisationMonthlyLimit: 3, lateEveryN: 3, hoursMode: "GROSS", otEnabled: true, otRoundingMin: 15, offDayWorkEarns: "COMP_OFF", unresolvedMpAtLock: "A", updatedAt: new Date() }]
+    attendanceSettings: opts.mock || opts.suspect || opts.offlineDays
+      ? [{ tenantId: T, mockLocationAction: opts.mock ?? "REFUSE_AND_ALERT", regularisationWindowDays: 7, regularisationMonthlyLimit: 3, lateEveryN: 3, hoursMode: "GROSS", otEnabled: true, otRoundingMin: 15, offDayWorkEarns: "COMP_OFF", unresolvedMpAtLock: "A", suspectPunchAction: opts.suspect ?? "RECORD_FOR_APPROVAL", offlinePunchDays: opts.offlineDays ?? 7, updatedAt: new Date() }]
       : [],
   }, { approvalRequest: { status: "PENDING" } });
   holder.db = db;
@@ -141,3 +141,68 @@ describe("locations", () => {
     expect(e.code).toBe("invalid_punch_time");
   });
 });
+
+describe("punches saved offline and checks for a faked clock or GPS", () => {
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+
+  it("accepts a punch saved offline hours ago, at its own time, and marks it sent later", async () => {
+    const r = await recordMobilePunch(ctx, body({ clientAt: ago(5 * 3600_000), savedOffline: true, elapsedAtTapMs: 1_000_000, elapsedAtSendMs: 1_000_000 + 5 * 3600_000 }));
+    expect(r.status).toBe(201);
+    expect(r.data.status).toBe("AUTO_APPROVED");
+    expect(r.data.flags).toContain("LATE_SYNC");
+    expect(r.data.flags).not.toContain("CLOCK_CHANGED");
+  });
+
+  it("records the real time and sends it for approval when the phone clock was moved back", async () => {
+    // The tap really was 10 minutes ago, but the phone clock was set to say 3 hours ago.
+    const r = await recordMobilePunch(ctx, body({ clientAt: ago(3 * 3600_000), savedOffline: true, elapsedAtTapMs: 50_000, elapsedAtSendMs: 50_000 + 10 * 60_000 }));
+    expect(r.data.flags).toContain("CLOCK_CHANGED");
+    expect(r.data.status).toBe("PENDING_APPROVAL");
+    const raw = db.tables.rawPunch[0] as { punchUtc: Date };
+    expect(Math.abs(raw.punchUtc.getTime() - (Date.now() - 10 * 60_000))).toBeLessThan(5_000);
+    expect(db.tables.attendanceAlert.some((a) => (a as { kind: string }).kind === "SUSPECT_PUNCH")).toBe(true);
+    expect(db.tables.approvalRequest).toHaveLength(1);
+  });
+
+  it("flags a punch too far from the person's other punch to have travelled", async () => {
+    await recordMobilePunch(ctx, body({ clientAt: ago(30 * 60_000) }));
+    seedFence(18.5913, 73.7389); // add a far fence so the second punch is still inside a location
+    const r = await recordMobilePunch(ctx, body({ lat: 18.5913, lng: 73.7389, clientAt: ago(27 * 60_000) }));
+    expect(r.data.flags).toContain("IMPOSSIBLE_TRAVEL");
+    expect(r.data.status).toBe("PENDING_APPROVAL");
+  });
+
+  it("flags exactly the same coordinates as another day, and 0 m accuracy", async () => {
+    await recordMobilePunch(ctx, body({ clientAt: ago(2 * 86400_000), lat: 18.520512, lng: 73.856834 }));
+    const r = await recordMobilePunch(ctx, body({ lat: 18.520512, lng: 73.856834, accuracyM: 0 }));
+    expect(r.data.flags).toEqual(expect.arrayContaining(["SAME_SPOT", "ZERO_ACCURACY"]));
+  });
+
+  it("with FLAG_ONLY keeps a punch that looks wrong as approved and still alerts HR", async () => {
+    seed({ suspect: "FLAG_ONLY" });
+    const r = await recordMobilePunch(ctx, body({ accuracyM: 0 }));
+    expect(r.data.status).toBe("AUTO_APPROVED");
+    expect(r.data.flags).toContain("ZERO_ACCURACY");
+    expect(db.tables.approvalRequest ?? []).toHaveLength(0);
+    expect(db.tables.attendanceAlert).toHaveLength(1);
+  });
+
+  it("refuses a punch saved offline longer than the company allows", async () => {
+    seed({ offlineDays: 2 });
+    const e = await refusal(recordMobilePunch(ctx, body({ clientAt: ago(3 * 86400_000), savedOffline: true })));
+    expect(e.code).toBe("invalid_punch_time");
+    expect(e.message).toContain("2 days");
+  });
+
+  it("returns the same answer for a retry of a punch sent for checking", async () => {
+    const b = body({ accuracyM: 0 });
+    await recordMobilePunch(ctx, b);
+    const again = await recordMobilePunch(ctx, b);
+    expect(again.data.result).toBe("DUPLICATE");
+    expect(again.data.status).toBe("PENDING_APPROVAL");
+  });
+});
+
+function seedFence(lat: number, lng: number) {
+  (db.tables.geofence as unknown[]).push({ id: "gf2", tenantId: T, branchId: "br", name: "Hinjewadi site", lat, lng, radiusM: 300, isActive: true });
+}

@@ -476,6 +476,11 @@ enum AttendanceMockLocationAction {
   RECORD_FOR_APPROVAL // keep the punch and send it to the manager and HR
 }
 
+enum AttendanceSuspectPunchAction {
+  RECORD_FOR_APPROVAL // keep the punch and send it to the manager and HR (default)
+  FLAG_ONLY // keep the punch as approved, mark it and alert HR
+}
+
 /// Company-wide attendance rules the engine and the punch route read (one row per tenant; absent = defaults).
 model AttendanceSettings {
   id                         String                       @id @default(cuid())
@@ -489,6 +494,8 @@ model AttendanceSettings {
   otRoundingMin              Int                          @default(15)
   offDayWorkEarns            String                       @default("COMP_OFF") // COMP_OFF, OT, NONE
   unresolvedMpAtLock         String                       @default("A") // A, HD, P
+  suspectPunchAction         AttendanceSuspectPunchAction @default(RECORD_FOR_APPROVAL) // phone clock changed, impossible travel, repeated exact spot
+  offlinePunchDays           Int                          @default(7) // how old a punch saved on the phone without network may be when it reaches us
   updatedAt                  DateTime                     @updatedAt
   updatedById                String?
 }
@@ -499,6 +506,7 @@ enum AttendanceAlertKind {
   RELAY_SILENT
   WEBHOOK_REJECTED
   LOCKED_PERIOD_PUNCH
+  SUSPECT_PUNCH
   OTHER
 }
 

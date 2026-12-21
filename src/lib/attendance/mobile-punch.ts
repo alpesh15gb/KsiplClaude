@@ -25,6 +25,7 @@ import { getAttendanceSettings } from "@/lib/services/attendance/settings";
 import { raiseAlert } from "@/lib/services/attendance/alerts";
 import { enqueueRecompute } from "./recompute";
 import { SelfieError, checkSelfieForPunch, linkSelfie } from "@/lib/services/attendance/selfies";
+import { clockCheck, suspectChecks } from "./punch-checks";
 
 export class PunchError extends Error {
   constructor(
@@ -36,7 +37,7 @@ export class PunchError extends Error {
   }
 }
 
-const OFFLINE_LIMIT_MS = 7 * 24 * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
 const FUTURE_SLACK_MS = 2 * 60 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 
@@ -136,8 +137,11 @@ function statusFromApproval(s: string | null | undefined): PunchStatus {
   return "PENDING_APPROVAL";
 }
 
-function resultMessage(status: PunchStatus, inside: boolean, fenceName: string | null, outsideByM: number | null, mode: "ANY_ONE" | "BOTH") {
-  if (inside && status === "PENDING_APPROVAL") return "Punch saved, but your phone reported a faked location, so it was sent to your manager and HR for approval.";
+function resultMessage(status: PunchStatus, inside: boolean, fenceName: string | null, outsideByM: number | null, mode: "ANY_ONE" | "BOTH", why?: "MOCK" | "SUSPECT") {
+  if (inside && status === "PENDING_APPROVAL")
+    return why === "SUSPECT"
+      ? "Punch saved, but something about it looks wrong (phone clock or location), so it was sent to your manager and HR to check."
+      : "Punch saved, but your phone reported a faked location, so it was sent to your manager and HR for approval.";
   if (inside) return `Punch recorded at ${fenceName ?? "your work location"}.`;
   const where = fenceName && outsideByM !== null ? ` You were ${formatDistance(outsideByM)} outside ${fenceName}.` : "";
   if (status === "PENDING_APPROVAL")
@@ -156,7 +160,7 @@ async function describeStored(tenantId: string, rawPunchId: string, result: Mobi
     : null;
   const fence = detail?.geofenceId ? await prisma.geofence.findFirst({ where: { id: detail.geofenceId, tenantId }, select: { id: true, name: true } }) : null;
   const inside = detail?.insideGeofence ?? false;
-  const status: PunchStatus = inside ? "AUTO_APPROVED" : statusFromApproval(appr?.status ?? "PENDING");
+  const status: PunchStatus = detail?.approvalRequestId ? statusFromApproval(appr?.status ?? "PENDING") : inside ? "AUTO_APPROVED" : statusFromApproval("PENDING");
   const outsideByM = inside ? 0 : ((raw.payload as { outsideByM?: number | null } | null)?.outsideByM ?? null);
   return {
     result,
@@ -169,7 +173,7 @@ async function describeStored(tenantId: string, rawPunchId: string, result: Mobi
     status,
     approvalRequestId: appr?.id ?? null,
     flags: raw.flags,
-    message: resultMessage(status, inside, fence?.name ?? null, outsideByM, mode),
+    message: resultMessage(status, inside, fence?.name ?? null, outsideByM, mode, detail?.isMockLocation ? "MOCK" : "SUSPECT"),
   };
 }
 
@@ -187,11 +191,24 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
 
   const receivedAt = new Date();
   const clientAt = new Date(body.clientAt);
-  if (clientAt.getTime() > receivedAt.getTime() + FUTURE_SLACK_MS || receivedAt.getTime() - clientAt.getTime() > OFFLINE_LIMIT_MS)
-    throw new PunchError(422, "invalid_punch_time", "The punch time on your phone isn't valid. Check the phone's date and time, or raise a regularisation instead.");
+  const settings = await getAttendanceSettings(tenantId);
+  // Saved on the phone at a site with no network: the phone's time since boot shows when the tap
+  // really was, so a changed phone clock doesn't move the punch.
+  const proof = { elapsedAtTapMs: body.elapsedAtTapMs, elapsedAtSendMs: body.elapsedAtSendMs };
+  const clock = clockCheck(clientAt, receivedAt, proof);
+  const punchAt = clock.flag && clock.realAt ? clock.realAt : clientAt;
+  const offlineMs = settings.offlinePunchDays * DAY_MS;
+  if (punchAt.getTime() > receivedAt.getTime() + FUTURE_SLACK_MS || receivedAt.getTime() - punchAt.getTime() > offlineMs)
+    throw new PunchError(
+      422,
+      "invalid_punch_time",
+      receivedAt.getTime() - punchAt.getTime() > offlineMs
+        ? `This punch was saved on the phone more than ${settings.offlinePunchDays} day${settings.offlinePunchDays === 1 ? "" : "s"} ago, so it can't be sent now. Raise a regularisation for that day instead.`
+        : "The punch time on your phone isn't valid. Check the phone's date and time, or raise a regularisation instead.",
+    );
 
-  const punchLocal = istWallClock(clientAt);
-  const day = istDate(clientAt);
+  const punchLocal = istWallClock(punchAt);
+  const day = istDate(punchAt);
   const pc = await loadPunchContext(tenantId, employeeId, day);
   if (!pc || pc.emp.status === "EXITED") throw new PunchError(403, "forbidden", "Your employment record is closed, so you can't punch. Ask HR.");
   if (!allowsPhone(pc.source)) throw new PunchError(403, "forbidden", "Phone punching is not switched on for you. Use the biometric machine, or ask HR.");
@@ -212,7 +229,6 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
   // to "record it and send for approval" (manager and HR decide, even when the faked point is inside a fence).
   const mock = !!body.isMockLocation;
   if (mock) {
-    const settings = await getAttendanceSettings(tenantId);
     const refuse = settings.mockLocationAction === "REFUSE_AND_ALERT";
     await raiseAlert(tenantId, {
       kind: "MOCK_LOCATION",
@@ -234,15 +250,34 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
     throw new PunchError(422, "outside_geofence", msg);
   }
 
+  const suspect = await suspectChecks(tenantId, employeeId, { clientAt, receivedAt, lat: body.lat, lng: body.lng, accuracyM: body.accuracyM, proof, istDay: day });
+  const suspectHold = suspect.flags.length > 0 && settings.suspectPunchAction === "RECORD_FOR_APPROVAL";
   const flags = [
     ...(fr.inside ? [] : ["OUTSIDE_GEOFENCE"]),
     ...(body.isMockLocation ? ["MOCK_LOCATION"] : []),
-    ...(Math.abs(receivedAt.getTime() - clientAt.getTime()) > CLOCK_SKEW_MS ? ["LATE_SYNC"] : []),
+    ...(body.savedOffline || Math.abs(receivedAt.getTime() - punchAt.getTime()) > CLOCK_SKEW_MS ? ["LATE_SYNC"] : []),
+    ...suspect.flags,
   ];
   const { selfieDocumentId: _selfie, ...rest } = body;
   void _selfie;
-  const payload = { ...rest, outsideByM: fr.outsideByM, nearestGeofenceId: fr.fence?.id ?? null, receivedAt: receivedAt.toISOString() };
-  const needsApproval = !fr.inside || mock;
+  const payload = {
+    ...rest,
+    outsideByM: fr.outsideByM,
+    nearestGeofenceId: fr.fence?.id ?? null,
+    receivedAt: receivedAt.toISOString(),
+    ...(suspect.flags.length ? { checks: suspect.reasons } : {}),
+    ...(clock.flag ? { phoneClockOffByMs: clock.offByMs, recordedAt: punchAt.toISOString() } : {}),
+  };
+  const needsApproval = !fr.inside || mock || suspectHold;
+  if (suspect.flags.length) {
+    await raiseAlert(tenantId, {
+      kind: "SUSPECT_PUNCH",
+      employeeId,
+      title: suspectHold ? "Phone punch sent for checking" : "Phone punch that looks wrong",
+      message: `${pc.emp.fullName} punched at ${formatWallClock(punchLocal)}. ${suspect.reasons.join(" ")}${suspectHold ? " It waits for the manager and HR." : " It was kept as approved."}`,
+      details: { flags: suspect.flags, lat: body.lat, lng: body.lng, accuracyM: body.accuracyM, phoneTime: body.clientAt, recordedAt: punchAt.toISOString(), held: suspectHold },
+    });
+  }
   const approvers = needsApproval ? await outsideApprovers(tenantId, employeeId, pc.emp.reportingManagerId) : [];
   const mode = pc.approvalMode;
 
@@ -257,7 +292,7 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
           source: "MOBILE",
           employeeId,
           punchLocal,
-          punchUtc: clientAt,
+          punchUtc: punchAt,
           direction: body.direction ?? null,
           gpsLat: body.lat,
           gpsLng: body.lng,
@@ -268,7 +303,7 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
       });
       let apprId: string | null = null;
       if (needsApproval) {
-        const where = fr.inside && fr.fence ? `Faked location reported inside ${fr.fence.name}` : fr.fence
+        const where = fr.inside && fr.fence ? `${mock ? "Faked location reported" : "Punched"} inside ${fr.fence.name}` : fr.fence
           ? `${formatDistance(fr.outsideByM ?? 0)} outside ${fr.fence.name}`
           : "No punch location set up";
         const appr = await tx.approvalRequest.create({
@@ -281,7 +316,7 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
             requesterEmployeeId: employeeId,
             chainSnapshot: { mode, approvers } as Prisma.InputJsonValue,
             summary: {
-              title: mock ? "Phone punch with a faked location" : pc.hasAssigned ? "Phone punch outside assigned locations" : "Phone punch outside the branch location",
+              title: mock ? "Phone punch with a faked location" : fr.inside && suspectHold ? "Phone punch that needs checking" : pc.hasAssigned ? "Phone punch outside assigned locations" : "Phone punch outside the branch location",
               when: formatWallClock(punchLocal),
               where,
               reason: body.note ?? null,
@@ -292,6 +327,8 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
               lng: body.lng,
               accuracyM: Math.round(body.accuracyM),
               mockLocation: !!body.isMockLocation,
+              checks: suspect.reasons.length ? suspect.reasons : null,
+              savedOffline: flags.includes("LATE_SYNC"),
             },
           },
         });
@@ -347,7 +384,7 @@ export async function recordMobilePunch(ctx: AppContext, body: MobilePunchReques
       status,
       approvalRequestId,
       flags,
-      message: resultMessage(status, fr.inside, fr.fence?.name ?? null, fr.outsideByM, mode),
+      message: resultMessage(status, fr.inside, fr.fence?.name ?? null, fr.outsideByM, mode, mock ? "MOCK" : "SUSPECT"),
     },
   };
 }
@@ -386,7 +423,7 @@ export async function getPunchSettings(ctx: AppContext): Promise<PunchSettings> 
       direction: p.direction,
       source: phone ? "PHONE" : "MACHINE",
       insideGeofence: phone ? (d?.insideGeofence ?? null) : null,
-      status: !phone ? "NOT_NEEDED" : d?.insideGeofence ? "AUTO_APPROVED" : statusFromApproval(d?.approvalRequestId ? (apprStatus.get(d.approvalRequestId) ?? "PENDING") : "PENDING"),
+      status: !phone ? "NOT_NEEDED" : d?.approvalRequestId ? statusFromApproval(apprStatus.get(d.approvalRequestId) ?? "PENDING") : d?.insideGeofence ? "AUTO_APPROVED" : statusFromApproval("PENDING"),
     };
   });
 
@@ -413,6 +450,7 @@ export async function getPunchSettings(ctx: AppContext): Promise<PunchSettings> 
     hasAssignedLocations: pc.hasAssigned,
     geofences: pc.fences.map((f) => ({ id: f.id, name: f.name, lat: f.lat, lng: f.lng, radiusM: f.radiusM, origin: f.origin })),
     todayPunches,
+    offlineMaxDays: (await getAttendanceSettings(tenantId)).offlinePunchDays,
     message,
   };
 }

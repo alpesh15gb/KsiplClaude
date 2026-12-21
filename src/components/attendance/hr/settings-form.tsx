@@ -12,7 +12,7 @@ import { saveAttendanceSettingsAction } from "@/app/(app)/attendance/settings/ac
 import { cn } from "@/lib/utils";
 
 type Errors = Record<string, string[] | undefined>;
-const RANGES = { regularisationWindowDays: [1, 60], regularisationMonthlyLimit: [0, 31], lateEveryN: [0, 31] } as const;
+const RANGES = { regularisationWindowDays: [1, 60], regularisationMonthlyLimit: [0, 31], lateEveryN: [0, 31], offlinePunchDays: [1, 7] } as const;
 
 export function AttendanceSettingsForm({ initial }: { initial: Omit<AttendanceSettingsView, "updatedAt"> }) {
   const router = useRouter();
@@ -69,6 +69,23 @@ export function AttendanceSettingsForm({ initial }: { initial: Omit<AttendanceSe
               { value: "RECORD_FOR_APPROVAL", label: "Record it and send for approval", help: "The punch is saved but doesn't count until the manager and HR approve it, even if the faked point is inside the site." },
             ]}
           />
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="font-medium">Punches that look wrong</p>
+            <p className="mb-3 text-[13px] text-fg-muted">The phone clock was changed, the person is too far from their other punch to have got there, or the location is exactly the same as another day.</p>
+            <RadioCards
+              name="suspectPunchAction"
+              value={v.suspectPunchAction}
+              onChange={(x) => set("suspectPunchAction", x as typeof v.suspectPunchAction)}
+              error={errors.suspectPunchAction}
+              options={[
+                { value: "RECORD_FOR_APPROVAL", label: "Record it and send for approval", badge: "Default", help: "The punch is saved but doesn't count until the manager and HR approve it. HR also gets an alert." },
+                { value: "FLAG_ONLY", label: "Record it and alert HR", help: "The punch counts straight away. It's marked on the Phone punch checks page and HR gets an alert." },
+              ]}
+            />
+          </div>
+          <div className="mt-5 max-w-sm border-t border-border pt-4">
+            <NumberField id="offlinePunchDays" label="Punches saved with no network can wait" suffix="days" min={1} max={7} value={v.offlinePunchDays} onChange={(x) => set("offlinePunchDays", x)} error={errors.offlinePunchDays} hint="At sites with no network the app saves the punch and sends it later. Older than this, it's refused and the person raises a fix. 1 to 7." />
+          </div>
         </Group>
 
         <Group icon={Wrench} title="Fixes (regularisation)" description="How far back people can ask to fix a missed or wrong punch, and how many fixes their manager approves alone.">

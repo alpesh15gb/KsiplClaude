@@ -19,6 +19,8 @@ export const AttendanceSettingsInput = z.object({
   otRoundingMin: z.coerce.number().int().refine((v) => [0, 5, 10, 15, 30, 60].includes(v), "Pick 0, 5, 10, 15, 30 or 60 minutes"),
   offDayWorkEarns: z.enum(["COMP_OFF", "OT", "NONE"]),
   unresolvedMpAtLock: z.enum(["A", "HD", "P"]),
+  suspectPunchAction: z.enum(["RECORD_FOR_APPROVAL", "FLAG_ONLY"]).default("RECORD_FOR_APPROVAL"),
+  offlinePunchDays: z.coerce.number().int().min(1, "At least 1 day").max(7, "At most 7 days").default(7),
 });
 
 export async function updateAttendanceSettings(ctx: AppContext, input: unknown): Promise<Result<AttendanceSettingsView>> {

@@ -14,6 +14,7 @@ export async function attendanceNavItems(ctx: AppContext) {
   if (can(ctx.roles, "attendance.manage") || can(ctx.roles, "devices.manage")) {
     items.push({ href: "/attendance/alerts", label: "Alerts", badge: (await countOpenAlerts(ctx.tenant.id)) || undefined });
   }
+  if (can(ctx.roles, "attendance.manage") || can(ctx.roles, "attendance.all")) items.push({ href: "/attendance/punch-checks", label: "Phone punch checks" });
   if (can(ctx.roles, "attendance.manage")) items.push({ href: "/attendance/settings", label: "Settings" });
   return items;
 }
