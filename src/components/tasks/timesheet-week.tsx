@@ -763,7 +763,7 @@ function AddLineInline({
             setProjectId("");
           }
         }} className="sm:max-w-64">
-          <option value="">+ Add a site or project…</option>
+          <option value="" disabled hidden>+ Add a site or project…</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>{p.code} · {p.name}</option>
           ))}
@@ -774,7 +774,7 @@ function AddLineInline({
             onAdd(projectLine(projectId, e.target.value));
             setProjectId("");
           }} className="sm:max-w-56" autoFocus>
-            <option value="">Pick the activity…</option>
+            <option value="" disabled hidden>Pick the activity…</option>
             {activities.filter((a) => !usedKeys.has(`p:${projectId}:${a.id}`)).map((a) => (
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
@@ -788,7 +788,7 @@ function AddLineInline({
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <Select aria-label="Add work to the timesheet" value="" onChange={(e) => pick(e.target.value)} className="sm:max-w-80">
-        <option value="">+ Add a task or project…</option>
+        <option value="" disabled hidden>+ Add a task or project…</option>
         {taskOpts.length > 0 && (
           <optgroup label="My tasks">
             {taskOpts.map((t) => (

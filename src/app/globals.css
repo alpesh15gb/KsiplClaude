@@ -112,6 +112,34 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  color-scheme: light;
+}
+
+/* Tell the browser the page is dark, so native controls (dropdown lists,
+   date pickers, scrollbars) are drawn dark too instead of light with our pale text. */
+html.dark,
+.dark {
+  color-scheme: dark;
+}
+
+/* Native <select> lists: set the colours explicitly in both themes, because
+   the list is drawn by the browser and otherwise mixes its own light
+   background with the text colour the select inherited. */
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--neutral-900);
+}
+select optgroup {
+  font-weight: 600;
+  color: var(--neutral-600);
+}
+select option:checked {
+  background-color: var(--primary-50);
+  color: var(--neutral-900);
+}
+select option:disabled {
+  color: var(--neutral-600);
 }
 
 body {
