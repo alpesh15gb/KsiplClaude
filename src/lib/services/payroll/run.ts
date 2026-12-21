@@ -53,6 +53,7 @@ import {
 import { automaticAttendance } from "./attendance-source";
 import { componentOverrides } from "./structures";
 import { minimumWageBelowCount } from "./minimum-wage";
+import { settleExpensesForRun } from "@/lib/services/expenses/payroll-link";
 
 // ─── Views ─────────────────────────────────────────────────────────────────
 
@@ -569,7 +570,7 @@ export async function deleteInput(ctx: AppContext, inputId: string): Promise<Res
   const row = await prisma.payrollInput.findFirst({ where: { id: inputId, tenantId: ctx.tenant.id }, include: { run: true } });
   if (!row) return fail(404, "That item isn't there any more.");
   if (!inputsEditable(row.run)) return fail(409, "This payroll has gone for approval. Reopen it to change inputs.");
-  if (row.sourceRef) return fail(400, "This line is added automatically (arrears). It can't be removed here.");
+  if (row.sourceRef) return fail(400, row.sourceRef.startsWith("exp:") ? "This line comes from Expenses. Take it out of payroll there." : "This line is added automatically (arrears). It can't be removed here.");
   await prisma.payrollInput.delete({ where: { id: row.id } });
   await markStale(row.run);
   await writeAudit(ctx, "payroll.input.delete", "PayrollInput", row.id, { before: row });
@@ -611,7 +612,7 @@ export async function importInputs(ctx: AppContext, input: { runId: string; csv:
   return ok({ added: data.length, skipped }, `${data.length} line${data.length === 1 ? "" : "s"} added${skipped.length ? `, ${skipped.length} skipped` : ""}.`);
 }
 
-async function markStale(run: PayrollRun) {
+export async function markStale(run: PayrollRun) {
   if (run.status === "COMPUTED") await prisma.payrollRun.update({ where: { id: run.id }, data: { status: "ATTENDANCE_LOCKED" } });
 }
 
@@ -753,7 +754,7 @@ export async function computeRunCore(tenantId: string, run: PayrollRun): Promise
   const [salaries, att, inputs, loans, decls, ytd, arrears, prevRun, existing] = await Promise.all([
     salariesForMonth(tenantId, month, ids),
     prisma.payrollAttendanceEntry.findMany({ where: { runId: run.id } }),
-    prisma.payrollInput.findMany({ where: { runId: run.id, sourceRef: null } }),
+    prisma.payrollInput.findMany({ where: { runId: run.id, OR: [{ sourceRef: null }, { sourceRef: { startsWith: "exp:" } }] } }),
     prisma.payrollLoan.findMany({ where: { tenantId, status: "ACTIVE", startMonth: { lte: month }, employeeId: { in: ids } }, orderBy: { createdAt: "asc" } }),
     prisma.payrollTaxDeclaration.findMany({ where: { tenantId, fiscalYear: fiscalYear(month), employeeId: { in: ids } } }),
     priorYtd(tenantId, month, ids),
@@ -1193,6 +1194,7 @@ export async function lockRun(ctx: AppContext, runId: string): Promise<Result<un
         }
       }
       await tx.payrollArrear.updateMany({ where: { runId: run.id, status: "PENDING" }, data: { status: "INCLUDED" } });
+      await settleExpensesForRun(tx, run.id, new Set(results.map((r) => r.employeeId)));
     }
     await tx.payrollRun.update({ where: { id: run.id }, data: { status: "LOCKED", lockedAt: new Date(), lockedBy: ctx.user.id, stepLog: appendLog(run, logEntry(ctx, "Locked the month")) } });
   });

@@ -1,0 +1,109 @@
+// MODULE: expenses (owner: expenses thread). Expense claims, salary advances and site cash.
+// Approved claims are paid through payroll (a REIMBURSEMENT line in the month's run) or
+// outside it; a salary advance becomes a payroll advance recovered in instalments; site cash
+// (imprest) is settled against the claims spent from it. Money is integer paise.
+// Employee, project and payroll ids are plain strings, as in the other module files.
+
+enum ExpenseCategory {
+  TRAVEL
+  LOCAL_CONVEYANCE
+  FOOD
+  LODGING
+  FUEL
+  SITE_PURCHASE
+  LABOUR_PAYMENT
+  TRANSPORT
+  PHONE
+  OTHER
+}
+
+enum ExpenseClaimStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum ExpensePaidVia {
+  PAYROLL
+  SITE_CASH
+  OUTSIDE
+}
+
+enum AdvanceKind {
+  SALARY_ADVANCE
+  SITE_CASH
+}
+
+enum AdvanceStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+  CLOSED
+}
+
+model ExpenseClaim {
+  id             String             @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  /// Site (core Project id), when the money was spent for a site
+  projectId      String?
+  category       ExpenseCategory
+  spentOn        DateTime           @db.Date
+  amountPaise    BigInt
+  description    String
+  /// Bill or receipt, encrypted like employee documents
+  receiptName    String?
+  receiptMime    String?
+  receiptSize    Int?
+  receiptEnc     Bytes?
+  /// Spent out of this site cash advance
+  advanceId      String?
+  status         ExpenseClaimStatus @default(SUBMITTED)
+  decidedById    String?
+  decidedAt      DateTime?
+  rejectReason   String?
+  paidVia        ExpensePaidVia?
+  /// Payroll month the claim went into, or the month it was paid outside
+  paidMonth      String?
+  payrollInputId String?
+  paidRef        String?
+  createdById    String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([tenantId, employeeId, status])
+  @@index([tenantId, status, spentOn])
+  @@index([tenantId, advanceId])
+}
+
+model EmployeeAdvance {
+  id             String        @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  kind           AdvanceKind
+  amountPaise    BigInt
+  /// Salary advance: instalments to recover it in
+  months         Int           @default(1)
+  reason         String
+  projectId      String?
+  status         AdvanceStatus @default(REQUESTED)
+  decidedById    String?
+  decidedAt      DateTime?
+  rejectReason   String?
+  paidOn         DateTime?     @db.Date
+  paidRef        String?
+  /// Salary advance: the payroll advance that recovers it
+  loanId         String?
+  /// Site cash: how it was settled
+  closedAt       DateTime?
+  settlement     Json?
+  payrollInputId String?
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([tenantId, employeeId, status])
+  @@index([tenantId, status])
+}

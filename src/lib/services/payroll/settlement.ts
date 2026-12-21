@@ -44,6 +44,7 @@ import { LOAN_CODE, priorYtd } from "./run";
 import { getLeaveEncashOnExit } from "@/lib/services/leave/payroll";
 import { postLedger, rebuildBalance } from "@/lib/services/leave/balances";
 import { leaveYearOf } from "@/lib/services/leave/engine/dates";
+import { openDuesFor } from "@/lib/services/expenses";
 
 // ─── Inputs ────────────────────────────────────────────────────────────────
 
@@ -293,6 +294,7 @@ async function gather(tenantId: string, emp: Emp) {
     assets,
     leave,
     facts,
+    expenses: await openDuesFor(tenantId, emp.id),
   };
 }
 type Gathered = Awaited<ReturnType<typeof gather>>;
@@ -316,8 +318,12 @@ function suggestedInputs(emp: Emp, g: Gathered): SettlementInputs {
     waiveNoticeRecovery: false,
     noticePayDaysToEmployee: 0,
     releaseHeld: true,
-    payables: [],
-    recoveries: g.loanOut.map((l) => ({ label: l.kind === "LOAN" ? "Loan balance" : "Salary advance balance", amount: l.outstanding, source: l.kind })),
+    // Approved claims and site cash: settle them here, then mark them paid or close the cash in Expenses.
+    payables: g.expenses.claimsDue > BigInt(0) ? [{ label: "Approved expense claims not yet paid", amount: toRupees(g.expenses.claimsDue) }] : [],
+    recoveries: [
+      ...g.loanOut.map((l) => ({ label: l.kind === "LOAN" ? "Loan balance" : "Salary advance balance", amount: l.outstanding, source: l.kind })),
+      ...(g.expenses.siteCashLeft > BigInt(0) ? [{ label: "Site cash not accounted for", amount: toRupees(g.expenses.siteCashLeft), source: "MANUAL" as const }] : []),
+    ],
     note: null,
   };
 }
@@ -405,6 +411,7 @@ async function compute(tenantId: string, emp: Emp, g: Gathered, inputs: Settleme
   if (res.setOffAgainstNonWageDues > 0) notes.push(`₹${res.setOffAgainstNonWageDues.toLocaleString("en-IN")} of recoveries is above the 50% limit on wage deductions and is set off against gratuity. Get the employee's written consent for this.`);
   if (res.recoverableFromEmployee > 0) notes.push(`₹${res.recoverableFromEmployee.toLocaleString("en-IN")} is still owed by the employee after the settlement. Recover it separately.`);
   if (inputs.waiveNoticeRecovery && inputs.noticeShortfallDays) notes.push("Notice recovery is waived.");
+  if (g.expenses.claimsDue > BigInt(0) || g.expenses.openSiteCash > 0) notes.push("They have approved expense claims or open site cash. Once the settlement is paid, mark those claims paid and close the site cash in Expenses so nothing is paid twice.");
   const balance = r2(g.leave.reduce((t, l) => t + l.available, 0));
   if (inputs.leaveDays > balance) notes.push(`${inputs.leaveDays} leave days are encashed but the leave balance has ${balance}. Only ${balance} come off the balance when it's paid.`);
   if (res.flags.includes("LEAVE_ENCASHMENT_AVG_SALARY_ASSUMED_CURRENT") && res.leaveEncashment) notes.push("The leave encashment tax test uses the current Basic and DA as the 10-month average.");
