@@ -519,6 +519,8 @@ model TimesheetEntry {
   activityTypeId       String?
   activityType         ActivityType?        @relation(fields: [activityTypeId], references: [id], onDelete: SetNull)
   minutes              Int
+  /// Minutes after midnight (IST) the block started, from the day timeline. Null = hours only.
+  startMinute          Int?
   note                 String?
   summaryText          String?
   quantity             Decimal?             @db.Decimal(12, 2)

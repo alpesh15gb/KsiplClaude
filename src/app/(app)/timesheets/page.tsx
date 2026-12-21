@@ -11,6 +11,7 @@ import { timesheetExtras, timesheetTaskOptions } from "@/lib/services/tasks/admi
 import { TimesheetEmpty, TimesheetWeek } from "@/components/tasks/timesheet-week";
 import { TimesheetExportMenu } from "@/components/tasks/timesheet-export";
 import { MODE_LABEL } from "@/components/tasks/timesheet-common";
+import { Segmented } from "@/components/ui/segmented";
 import { TimesheetScopeSwitch } from "@/components/tasks/timesheet-scope-switch";
 
 export const metadata = { title: "My timesheet" };
@@ -18,7 +19,7 @@ export const metadata = { title: "My timesheet" };
 const KEY = /^\d{4}-\d{2}-\d{2}$/;
 const validKey = (v: string | undefined) => (v && KEY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) ? v : undefined);
 
-export default async function TimesheetsPage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
+export default async function TimesheetsPage({ searchParams }: { searchParams: Promise<{ week?: string; view?: string }> }) {
   const ctx = await requirePermission(["timesheet.self", "timesheet.team"]);
   const sp = await searchParams;
   const canTeam = can(ctx.roles, "timesheet.team");
@@ -49,6 +50,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
     );
   }
   const view = r.data;
+  const layout: "day" | "week" = sp.view === "week" ? "week" : "day";
   const [tasks, extras] = await Promise.all([timesheetTaskOptions(ctx, ctx.employee.id), view.sheet ? timesheetExtras(ctx, view.sheet.id) : Promise.resolve(null)]);
 
   if (view.policy.mode === "OFF" && view.entries.length === 0) {
@@ -87,7 +89,17 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
       {view.policy.mode === "OFF" && (
         <Card className="mb-4 border-dashed px-4 py-3 text-sm text-fg-muted">Timesheets are switched off for your department. You can still see the hours you logged earlier.</Card>
       )}
-      <TimesheetWeek view={view} tasks={tasks} extras={extras} navBase="/timesheets?" readOnly={view.policy.mode === "OFF"} />
+      <div className="mb-3">
+        <Segmented
+          label="How to show your time"
+          value={layout}
+          items={[
+            { key: "day", label: "Day", href: `/timesheets?view=day&week=${view.range.fromKey}` },
+            { key: "week", label: "Week grid", href: `/timesheets?view=week&week=${view.range.fromKey}` },
+          ]}
+        />
+      </div>
+      <TimesheetWeek view={view} tasks={tasks} extras={extras} navBase={`/timesheets?view=${layout}&`} readOnly={view.policy.mode === "OFF"} layout={layout} />
     </div>
   );
 }

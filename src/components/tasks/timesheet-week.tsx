@@ -40,6 +40,7 @@ import {
   type WeekView,
 } from "./timesheet-common";
 import { EntrySheet, useRunner, type EntryDraft } from "./timesheet-client";
+import { DayTimeline } from "./timesheet-day";
 
 export type TimesheetExtras = Awaited<ReturnType<typeof timesheetExtras>>;
 
@@ -50,9 +51,11 @@ type Props = {
   navBase: string;
   /** Manager / HR reading someone's week. */
   readOnly?: boolean;
+  /** "day": the visual day timeline; "week": the hours grid. */
+  layout?: "day" | "week";
 };
 
-export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }: Props) {
+export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, layout = "week" }: Props) {
   const editable = !readOnly && view.editable;
   const mode = view.policy.mode;
   const days = view.days;
@@ -224,8 +227,10 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }
       {/* Week summary */}
       <WeekSummary view={view} logged={weekLogged} />
 
+      {layout === "day" && <DayTimeline view={view} tasks={tasks} editable={editable} dayKey={mobileDay} onDayChange={setMobileDay} />}
+
       {/* Suggestions */}
-      {suggestions.length > 0 && (
+      {layout === "week" && suggestions.length > 0 && (
         <section aria-label="Suggested tasks">
           <h2 className="mb-2 text-sm font-medium">You worked on these tasks this week</h2>
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
@@ -247,7 +252,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }
       )}
 
       {/* Desktop week grid */}
-      {showGrid ? (
+      {layout === "day" ? null : showGrid ? (
         <Card className="hidden overflow-hidden lg:block">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
@@ -363,7 +368,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false }
       )}
 
       {/* Phone: day strip + the selected day's entries */}
-      <div className="flex flex-col gap-3 lg:hidden">
+      <div className={cn("flex flex-col gap-3 lg:hidden", layout === "day" && "hidden")}>
         {days.length > 1 && (
           <div className="grid grid-cols-7 gap-1" role="tablist" aria-label="Day">
             {days.map((d) => {

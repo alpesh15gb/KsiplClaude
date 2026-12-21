@@ -168,6 +168,9 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
   ]);
   const myPunches = punches.get(employeeId) ?? new Map();
   const weekOffRule = shift.get(employeeId)?.weekOff ?? {};
+  // The day timeline is drawn around the person's shift (9:00–18:00 when none is set).
+  const myShift = shift.get(employeeId);
+  const shiftWindow = { start: myShift?.shiftStart ?? "09:00", end: myShift?.shiftEnd ?? "18:00", assigned: !!myShift?.shiftStart && !!myShift?.shiftEnd };
   const entries = sheet?.entries ?? [];
   const days: DayView[] = range.days.map((key) => {
     const logged = entries.filter((e) => keyOf(e.workDate) === key).reduce((s, e) => s + e.minutes, 0);
@@ -222,6 +225,7 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
     policy: { mode: policy.mode, period: policy.period, amberGapMinutes: policy.amberGapMinutes, redOverMinutes: policy.redOverMinutes, requireNoteOnRed: policy.requireNoteOnRed },
     sheet: sheet ? { id: sheet.id, status, totalMinutes: sheet.totalMinutes, submittedAt: sheet.submittedAt, approvedAt: sheet.approvedAt, approverComment: sheet.approverComment, employeeNote: sheet.employeeNote, round: sheet.round } : null,
     status,
+    shift: shiftWindow,
     editable: role.canEdit && isTimesheetEditable(status),
     role: { ...role, canApprove: timesheetRole(ctx, employeeId, sheet?.approverEmployeeId).canApprove },
     days,
@@ -229,6 +233,7 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
       id: e.id,
       workDate: keyOf(e.workDate),
       minutes: e.minutes,
+      startMinute: e.startMinute,
       note: e.note,
       source: e.source,
       approverComment: e.approverComment,
@@ -262,7 +267,15 @@ export type EntryInput = {
   note?: string | null;
   billable?: boolean | null;
   employeeId?: string | null; // team entry by a manager
+  /** Day timeline: minutes after midnight the block starts. Undefined = keep what's there. */
+  startMinute?: number | null;
 };
+
+/** Pure: does [start, start+minutes) clash with any of the other timed blocks of the day? */
+export function blockClash(start: number, minutes: number, others: { startMinute: number | null; minutes: number }[]) {
+  const end = start + minutes;
+  return others.some((o) => o.startMinute !== null && o.startMinute < end && start < o.startMinute + o.minutes);
+}
 
 export async function saveEntry(ctx: AppContext, input: EntryInput, now = new Date(), source: TimesheetEntrySource = "MANUAL") {
   const employeeId = input.employeeId ?? ctx.employee?.id;
@@ -292,9 +305,25 @@ export async function saveEntry(ctx: AppContext, input: EntryInput, now = new Da
     const v = validateEntry({ minutes: input.minutes, workDate: input.workDate, today, dayTotalOtherMinutes: others._sum.minutes ?? 0 });
     if (!v.ok) throw new TaskError(v.reason, 400, "minutes");
     if (policy.maxMinutesPerDay && (others._sum.minutes ?? 0) + input.minutes > policy.maxMinutesPerDay) throw new TaskError(`A day can have at most ${formatMinutes(policy.maxMinutesPerDay)}.`, 400, "minutes");
+    // Day timeline: a block keeps its start unless a new one is given; it must fit the day and not overlap.
+    const cur0 = input.id ? await tx.timesheetEntry.findFirst({ where: { id: input.id, timesheetId: sheet.id }, select: { startMinute: true } }) : null;
+    let startMinute: number | null = input.startMinute !== undefined ? input.startMinute : (cur0?.startMinute ?? null);
+    if (startMinute !== null) {
+      const mins = Math.round(input.minutes);
+      const fits = Number.isInteger(startMinute) && startMinute >= 0 && startMinute + mins <= 1440;
+      const sameDay = await tx.timesheetEntry.findMany({ where: { timesheetId: sheet.id, workDate: dbDate(input.workDate), startMinute: { not: null }, NOT: input.id ? { id: input.id } : undefined }, select: { startMinute: true, minutes: true } });
+      const clash = fits && blockClash(startMinute, mins, sameDay);
+      if (input.startMinute !== undefined) {
+        if (!fits) throw new TaskError("That block runs past midnight. End it by 12 am.", 400, "startMinute");
+        if (clash) throw new TaskError("That time overlaps another block on the same day.", 400, "startMinute");
+      } else if (!fits || clash) {
+        startMinute = null; // hours changed in the grid: keep the hours, drop the time of day
+      }
+    }
     const data = {
       workDate: dbDate(input.workDate),
       minutes: Math.round(input.minutes),
+      startMinute,
       taskId: input.taskId ?? null,
       projectId,
       activityTypeId: input.activityTypeId ?? null,
@@ -370,7 +399,7 @@ export async function copyLastPeriod(ctx: AppContext, dateKey: string, now = new
     if (key > today) continue;
     const taskId = e.task && e.task.status !== "CANCELLED" && e.task.status !== "VERIFIED" ? e.taskId : null;
     try {
-      await saveEntry(ctx, { workDate: key, minutes: e.minutes, taskId, projectId: e.projectId, activityTypeId: e.activityTypeId, note: e.note }, now, "COPIED");
+      await saveEntry(ctx, { workDate: key, minutes: e.minutes, taskId, projectId: e.projectId, activityTypeId: e.activityTypeId, note: e.note, startMinute: e.startMinute }, now, "COPIED");
       copied++;
     } catch {
       // skip days that would break a rule (leave, 24 h cap)

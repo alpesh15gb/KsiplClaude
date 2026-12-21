@@ -38,6 +38,7 @@ const entrySchema = z.object({
   note: z.string().max(1000, "Keep the note under 1,000 characters.").nullish().transform((v) => v?.trim() || null),
   billable: z.boolean().nullish().transform((v) => v ?? null),
   employeeId: optId,
+  startMinute: z.number().int().min(0).max(1439).nullish(),
 });
 
 function bad(e: z.ZodError) {
