@@ -6,7 +6,8 @@
 //   attendance-health     every 10 minutes: silent machines and relays, HR alerts
 //   tasks                 every 5 minutes: recurring tasks, overdue pushes, end-of-day and MD summaries
 //   nightly               once a day after 02:00 IST, per company (?job=nightly runs it again now): re-checks the last 7 days of
-//                         attendance, deletes phone selfies never used for a punch, expires old comp-offs
+//                         attendance, deletes phone selfies never used for a punch, expires old comp-offs,
+//                         reminds people and HR about documents that are about to expire
 import "server-only";
 import { prisma } from "@/lib/db";
 import { istNow, nightlyRecompute, processRecomputeQueue } from "@/lib/services/attendance/compute";
@@ -14,6 +15,7 @@ import { checkConnectionHealth } from "@/lib/services/attendance/health";
 import { deleteUnusedSelfies } from "@/lib/services/attendance/selfies";
 import { expireCompOffs } from "@/lib/services/leave/admin";
 import { runTaskJobs } from "@/lib/services/tasks/jobs";
+import { sendExpiryReminders } from "@/lib/services/documents";
 
 export type JobName = "attendance-recompute" | "attendance-health" | "tasks" | "nightly";
 export const JOB_NAMES: JobName[] = ["attendance-recompute", "attendance-health", "tasks", "nightly"];
@@ -51,7 +53,8 @@ async function runNightly(now: Date, force: boolean) {
       const recompute = await nightlyRecompute(t.id);
       const selfiesDeleted = await deleteUnusedSelfies(t.id);
       const compOffsExpired = await expireCompOffs(t.id);
-      const stats = { recompute, selfiesDeleted, compOffsExpired };
+      const documentReminders = (await sendExpiryReminders(t.id)).reminded;
+      const stats = { recompute, selfiesDeleted, compOffsExpired, documentReminders };
       await prisma.syncRunLog.update({ where: { id: log.id }, data: { finishedAt: new Date(), outcome: "OK", stats: JSON.parse(JSON.stringify(stats)) } });
       out.push({ tenantId: t.id, ...stats });
     } catch (e) {

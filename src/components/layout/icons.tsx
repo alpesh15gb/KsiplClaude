@@ -1,13 +1,13 @@
 import {
   Home, User, ListChecks, Kanban, CalendarCheck, Inbox, Users, Fingerprint, Plane, Clock, IndianRupee,
   Laptop, BarChart3, Network, ListTodo, Building2, MapPin, Layers, BadgeCheck, GitFork, Database, Cpu,
-  Shield, Plus, ScrollText, Settings, HardHat, type LucideIcon,
+  Shield, Plus, ScrollText, Settings, HardHat, FileText, type LucideIcon,
 } from "lucide-react";
 
 export const ICONS: Record<string, LucideIcon> = {
   home: Home, user: User, "list-checks": ListChecks, kanban: Kanban, "calendar-check": CalendarCheck,
   inbox: Inbox, users: Users, fingerprint: Fingerprint, plane: Plane, clock: Clock,
-  "indian-rupee": IndianRupee, laptop: Laptop, "hard-hat": HardHat, "bar-chart": BarChart3, network: Network,
+  "indian-rupee": IndianRupee, laptop: Laptop, "hard-hat": HardHat, "file-text": FileText, "bar-chart": BarChart3, network: Network,
   "list-todo": ListTodo, building: Building2, "map-pin": MapPin, layers: Layers, badge: BadgeCheck,
   "git-fork": GitFork, database: Database, cpu: Cpu, shield: Shield, plus: Plus, scroll: ScrollText, settings: Settings,
 };

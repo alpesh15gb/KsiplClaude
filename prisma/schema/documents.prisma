@@ -1,0 +1,64 @@
+// Employee documents: ID proofs, certificates, licences and letters, with expiry
+// reminders. Files are stored encrypted (AES-256-GCM with FIELD_ENCRYPTION_KEY).
+
+enum EmployeeDocumentType {
+  AADHAAR
+  PAN
+  PASSPORT
+  DRIVING_LICENCE
+  VOTER_ID
+  PHOTO
+  EDUCATION
+  EXPERIENCE
+  OFFER_LETTER
+  APPOINTMENT_LETTER
+  RELIEVING_LETTER
+  BANK_PROOF
+  MEDICAL_FITNESS
+  POLICE_VERIFICATION
+  TRADE_LICENCE
+  SAFETY_TRAINING
+  VISA_WORK_PERMIT
+  OTHER
+}
+
+enum EmployeeDocumentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model EmployeeDocument {
+  id            String                 @id @default(cuid())
+  tenantId      String
+  employeeId    String
+  type          EmployeeDocumentType
+  title         String
+  /// Last 4 characters of the document number only
+  numberLast4   String?
+  issuedOn      DateTime?              @db.Date
+  expiresOn     DateTime?              @db.Date
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  sha256        String
+  /// iv (12 bytes) + auth tag (16 bytes) + ciphertext
+  dataEnc       Bytes
+  status        EmployeeDocumentStatus @default(PENDING)
+  rejectReason  String?
+  note          String?
+  uploadedById  String
+  verifiedById  String?
+  verifiedAt    DateTime?
+  /// Expiry reminders already sent: 1 = 30 days before, 2 = 7 days before, 3 = expired
+  remindedStage Int                    @default(0)
+  /// Set when a newer copy replaces this one (kept for the record)
+  archivedAt    DateTime?
+  replacedById  String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([tenantId, employeeId])
+  @@index([tenantId, expiresOn])
+  @@index([tenantId, status])
+}

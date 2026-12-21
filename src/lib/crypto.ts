@@ -32,3 +32,19 @@ export function decryptField(stored: string | null | undefined): string | null {
 export function last4(value: string): string {
   return value.replace(/\s+/g, "").slice(-4);
 }
+
+/** Encrypts a file for storage: iv (12 bytes) + auth tag (16 bytes) + ciphertext. */
+export function encryptBytes(plain: Uint8Array): Buffer {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const ct = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ct]);
+}
+
+export function decryptBytes(stored: Uint8Array): Buffer {
+  const b = Buffer.from(stored);
+  if (b.length < 28) throw new Error("Unrecognised encrypted file");
+  const d = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12));
+  d.setAuthTag(b.subarray(12, 28));
+  return Buffer.concat([d.update(b.subarray(28)), d.final()]);
+}

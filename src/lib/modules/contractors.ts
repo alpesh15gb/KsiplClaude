@@ -22,7 +22,7 @@ export const contractorsModule = defineModule({
     { key: "contractors.muster", label: "Mark the muster for contract workers on sites they manage", roles: ["MANAGER"] },
   ] satisfies ModulePermissionDef<string>[] as unknown as readonly ModulePermissionDef<never>[],
   nav: [
-    { group: "Workforce", href: "/contractors", label: "Contract labour", icon: "hard-hat", any: [CONTRACTORS_MANAGE, CONTRACTORS_VIEW, CONTRACTORS_MUSTER], after: "/assets" },
+    { group: "Workforce", href: "/contractors", label: "Contract labour", icon: "hard-hat", any: [CONTRACTORS_MANAGE, CONTRACTORS_VIEW, CONTRACTORS_MUSTER], after: "/documents" },
   ],
   routes: [{ prefix: "/contractors", any: [CONTRACTORS_MANAGE, CONTRACTORS_VIEW, CONTRACTORS_MUSTER] }],
 });
