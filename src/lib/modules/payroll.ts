@@ -14,6 +14,7 @@ export const payrollModule = defineModule({
     { prefix: "/payroll/runs", any: ["payroll.view", "payroll.approve", "reports.payroll"] },
     { prefix: "/payroll/structures", any: ["payroll.view", "payroll.approve", "reports.payroll"] },
     { prefix: "/payroll/employees", any: ["payroll.view", "payroll.approve"] },
+    { prefix: "/payroll/minimum-wage", any: ["payroll.view", "payroll.approve", "reports.payroll"] },
     { prefix: "/payroll/go-live", any: ["payroll.run"] },
     { prefix: "/payroll/payslips", any: ["payroll.self", "payroll.view", "payroll.approve", "reports.payroll"] },
     { prefix: "/payroll/tax", any: ["payroll.self"] },

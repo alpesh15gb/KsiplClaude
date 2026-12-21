@@ -1,0 +1,55 @@
+// MODULE: payroll minimum wage check (owner: payroll thread).
+// The tenant keeps the notified rates for its states; nothing is hardcoded because
+// states revise VDA (usually on 1 April and 1 October) and rates differ by zone and
+// scheduled employment. Skill uses the same four levels as contract workers.
+
+enum MinimumWageMapKind {
+  DESIGNATION
+  EMPLOYEE
+}
+
+/// A notified minimum rate (basic + VDA) for one state, zone and skill, from a date.
+model MinimumWageRate {
+  id            String        @id @default(cuid())
+  tenantId      String
+  stateCode     String
+  /// Empty when the rate covers the whole state.
+  zone          String        @default("")
+  skill         ContractSkill
+  monthlyPaise  BigInt
+  /// Daily rate as notified. When empty the check uses monthly / 26.
+  dailyPaise    BigInt?
+  effectiveFrom DateTime      @db.Date
+  /// Where the figure came from, such as the notification number.
+  source        String?
+  createdById   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([tenantId, stateCode, zone, skill, effectiveFrom])
+  @@index([tenantId, stateCode])
+}
+
+/// Skill level for a designation, or for one employee (which wins over the designation).
+model MinimumWageSkillMap {
+  id        String             @id @default(cuid())
+  tenantId  String
+  kind      MinimumWageMapKind
+  /// Designation id or employee id.
+  refId     String
+  skill     ContractSkill
+  updatedAt DateTime           @updatedAt
+
+  @@unique([tenantId, kind, refId])
+}
+
+/// Which notified zone a branch falls in, for states that set rates by zone.
+model MinimumWageBranchZone {
+  id        String   @id @default(cuid())
+  tenantId  String
+  branchId  String
+  zone      String
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, branchId])
+}

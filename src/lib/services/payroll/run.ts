@@ -52,6 +52,7 @@ import {
 } from "./common";
 import { automaticAttendance } from "./attendance-source";
 import { componentOverrides } from "./structures";
+import { minimumWageBelowCount } from "./minimum-wage";
 
 // ─── Views ─────────────────────────────────────────────────────────────────
 
@@ -204,17 +205,20 @@ export type Readiness = {
   joiners: number;
   exits: number;
   caConfirmed: boolean;
+  /** People paid below the minimum wage entered for their state and skill. */
+  belowMinimumWage: number;
 };
 
 /** What stands between HR and a clean run for a month. */
 export async function readiness(ctx: AppContext, month: string): Promise<Result<Readiness>> {
   if (!canSeeCompanyPay(payrollAccess(ctx))) return noCompanyAccess(ctx);
   const T = ctx.tenant.id;
-  const [emps, salaries, pending, setting] = await Promise.all([
+  const [emps, salaries, pending, setting, belowMinimumWage] = await Promise.all([
     payrollEmployees(T, month),
     salariesForMonth(T, month),
     prisma.payrollEmployeeSalary.count({ where: { tenantId: T, status: "PENDING_APPROVAL" } }),
     prisma.payrollSetting.findUnique({ where: { tenantId: T }, select: { confirmedByCaAt: true } }),
+    minimumWageBelowCount(T, month),
   ]);
   const s = monthStart(month), e = monthEnd(month);
   return ok({
@@ -228,6 +232,7 @@ export async function readiness(ctx: AppContext, month: string): Promise<Result<
     joiners: emps.filter((x) => x.dateOfJoining && x.dateOfJoining >= s && x.dateOfJoining <= e).length,
     exits: emps.filter((x) => x.dateOfExit && x.dateOfExit >= s && x.dateOfExit <= e).length,
     caConfirmed: !!setting?.confirmedByCaAt,
+    belowMinimumWage,
   });
 }
 

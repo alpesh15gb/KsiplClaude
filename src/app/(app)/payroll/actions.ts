@@ -8,6 +8,7 @@ import * as P from "@/lib/services/payroll/salary";
 import * as R from "@/lib/services/payroll/run";
 import * as O from "@/lib/services/payroll/outputs";
 import * as F from "@/lib/services/payroll/settlement";
+import * as MW from "@/lib/services/payroll/minimum-wage";
 
 type Ctx = Awaited<ReturnType<typeof assertPermission>>;
 type Perm = Parameters<typeof assertPermission>[0];
@@ -80,3 +81,10 @@ export const saveSettlementAction = async (input: unknown) => run("payroll.run",
 export const approveSettlementAction = async (id: string) => run("payroll.approve", (c) => F.approveSettlement(c, id));
 export const paySettlementAction = async (input: unknown) => run("payroll.run", (c) => F.markSettlementPaid(c, input));
 export const cancelSettlementAction = async (id: string) => run("payroll.run", (c) => F.cancelSettlement(c, { settlementId: id }));
+
+// Minimum wage
+export const saveMinWageRateAction = async (input: Record<string, unknown>) => run("payroll.run", (c) => MW.saveRate(c, input));
+export const deleteMinWageRateAction = async (id: string) => run("payroll.run", (c) => MW.deleteRate(c, id));
+export const saveDesignationSkillsAction = async (input: Record<string, unknown>) => run("payroll.run", (c) => MW.saveDesignationSkills(c, input));
+export const saveBranchZonesAction = async (input: Record<string, unknown>) => run("payroll.run", (c) => MW.saveBranchZones(c, input));
+export const saveEmployeeSkillAction = async (input: { employeeId: string; skill: string }) => run("payroll.run", (c) => MW.saveEmployeeSkill(c, input.employeeId, input.skill));

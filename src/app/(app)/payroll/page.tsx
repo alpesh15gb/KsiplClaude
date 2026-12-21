@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileText, Layers, ReceiptIndianRupee, Rocket, ShieldOff, UserMinus, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileText, Layers, ReceiptIndianRupee, Rocket, Scale, ShieldOff, UserMinus, Users, Wallet } from "lucide-react";
 import type { PayrollRunStatus } from "@prisma/client";
 import { requirePermission } from "@/lib/auth/session";
 import { canAny } from "@/lib/rbac";
@@ -147,6 +147,7 @@ export default async function PayrollHome() {
               { n: r.missingBank, text: `${r.missingBank} without a bank account`, href: "/payroll/employees" },
               { n: r.missingPan, text: `${r.missingPan} without PAN (TDS at 20%)`, href: "/payroll/employees" },
               { n: r.missingUan, text: `${r.missingUan} PF members without UAN`, href: "/payroll/employees" },
+              { n: r.belowMinimumWage, text: `${r.belowMinimumWage} paid below the minimum wage`, href: `/payroll/minimum-wage?month=${r.month}` },
               { n: r.caConfirmed ? 0 : 1, text: "CA hasn't confirmed payroll settings", href: canAny(ctx.roles, ["payroll.run", "settings.manage"]) ? "/organization/payroll" : null },
             ]}
             note={r.joiners > 0 || r.exits > 0 ? `${r.joiners} joining and ${r.exits} leaving this month` : null}
@@ -182,6 +183,7 @@ export default async function PayrollHome() {
         <Tile href="/payroll/structures" icon={Layers} title="Salary structures" text="Components and how CTC splits" />
         {(a.view || a.run) && <Tile href="/payroll/employees" icon={Users} title="Employee pay" text="Salaries, revisions, loans" />}
         {(a.view || a.approve) && <Tile href="/payroll/settlements" icon={UserMinus} title="Final settlements" text="Dues for people leaving" />}
+        <Tile href="/payroll/minimum-wage" icon={Scale} title="Minimum wage" text="Pay against state rates" />
         {a.run && <Tile href="/payroll/go-live" icon={Rocket} title="Go-live" text="Opening YTD and parallel run" />}
         {a.self && <Tile href={latestSlip ? `/payroll/payslips/${latestSlip.id}` : "/payroll/payslips"} icon={FileText} title="My payslip" text={latestSlip ? `${latestSlip.monthLabel}: ${rupees(latestSlip.net)}` : "Your payslips"} />}
       </div>
