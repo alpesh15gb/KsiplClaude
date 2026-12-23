@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, FileSpreadsheet, Upload, UserPlus, Users, ChevronLeft, ChevronRight } from "lucide-react";
+import { Camera, Download, FileSpreadsheet, Upload, UserPlus, Users, ChevronLeft, ChevronRight } from "lucide-react";
 import { requirePermission } from "@/lib/auth/session";
 import { can } from "@/lib/rbac";
 import { listEmployees, getDirectoryFilterOptions } from "@/lib/services/employees";
@@ -63,6 +63,13 @@ export default async function PeoplePage({ searchParams }: { searchParams: SP })
                 <a href={`/people/export${withParams(sp, { page: null, format: "xlsx" })}`} download>
                   <FileSpreadsheet /> Export Excel
                 </a>
+              </Button>
+            )}
+            {canAdd && (
+              <Button asChild variant="secondary">
+                <Link href="/people/photos">
+                  <Camera /> Photos
+                </Link>
               </Button>
             )}
             {canAdd && (

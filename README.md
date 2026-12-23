@@ -96,6 +96,9 @@ Every demo login uses the password **Demo@1234**.
 - **People**: directory, three-step add form with Indian fields (PAN, Aadhaar last 4,
   UAN, ESI, bank, emergency contacts), profile, edit, masked CSV export, My profile.
   Employee ID and Machine ID are separate fields; Machine ID history is kept.
+  Profile photos: HR takes one with the phone camera, picks a file, or uses a recent
+  punch selfie; People > Photos uploads many at once, matched by file name (employee
+  code or Machine ID, e.g. `EMP0012.jpg`). Photos are stored in the database.
 - **Hierarchy**: change manager, move a whole team, schedule a change for a future
   date, checks for loops and gaps, history, and an org chart.
 - **My team**: supervisors see direct reports by default and can switch to everyone
@@ -112,8 +115,13 @@ Every demo login uses the password **Demo@1234**.
 - **Attendance** (module): my attendance and team attendance by day, regularisation
   requests with approval, phone punches with location and selfie (the selfie shows
   on the approval card), eBioServer punches through the attendance engine, shift
-  changes that recalculate the affected days, alerts, reports, the monthly summary
-  that payroll reads, period locks, and attendance settings.
+  changes that recalculate the affected days, alerts, the monthly summary that
+  payroll reads, period locks, and attendance settings. Attendance > Reports gives
+  daily (a day, a week or a month), weekly, monthly muster, late and early, absent,
+  missed punch, overtime, site summary, payroll summary and raw punches, each as a
+  coloured Excel file, CSV, or an A4 page to print or save as PDF; plus a monthly
+  photo sheet, one page per person with their photo and a calendar of the month.
+  Supervisors get the attendance reports for their own team.
 - **Leave and holidays** (module): balances, apply with a working-day count,
   approvals, team calendar, comp-off, holiday calendars with optional holidays,
   year-end carry-forward and encashment, reports and leave settings.

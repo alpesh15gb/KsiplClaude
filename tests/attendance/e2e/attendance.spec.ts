@@ -32,7 +32,7 @@ const PAGES: { path: string; name: string; allowed: Role[] }[] = [
   { path: "/attendance", name: "my-calendar", allowed: EVERYONE },
   { path: "/attendance?view=list", name: "my-list", allowed: EVERYONE },
   { path: "/attendance/payroll", name: "month-close", allowed: ["md", "hr", "payroll"] },
-  { path: "/attendance/reports", name: "reports", allowed: ["md", "hr", "payroll"] },
+  { path: "/attendance/reports", name: "reports", allowed: MANAGERS },
   { path: "/attendance/alerts", name: "alerts", allowed: ["hr"] },
   { path: "/attendance/settings", name: "settings", allowed: ["hr"] },
   { path: "/team/attendance", name: "team-today", allowed: MANAGERS },

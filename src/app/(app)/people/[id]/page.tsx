@@ -7,6 +7,9 @@ import { getEmployeeAttendanceInfo, listEsiCoverage } from "@/lib/services/emplo
 import { employeeDocuments } from "@/lib/services/documents";
 import { EmployeeProfile } from "@/components/people/employee-profile";
 import { Card, CardBody } from "@/components/ui/card";
+import { canManagePhotos, recentSelfies } from "@/lib/services/employee-photos";
+import { selfieUrl } from "@/lib/services/attendance/selfies";
+import { PhotoManager } from "@/components/people/photo-manager";
 import { revealFieldAction } from "./actions";
 
 export const metadata = { title: "Profile · HRMS" };
@@ -16,10 +19,12 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
   const ctx = await requirePermission(["directory.view", "employee.view.all", "employee.view.team"]);
   const profile = await getEmployeeProfile(ctx, id);
   if (!profile) notFound();
-  const [attendance, esi, docs] = await Promise.all([
+  const photos = canManagePhotos(ctx);
+  const [attendance, esi, docs, selfies] = await Promise.all([
     profile.work ? getEmployeeAttendanceInfo(ctx, id) : null,
     profile.statutory ? listEsiCoverage(ctx, id) : null,
     employeeDocuments(ctx, id),
+    photos ? recentSelfies(ctx, id) : [],
   ]);
   // Shown only to people who may see this person's documents (HR, MD, their supervisor, themselves).
   const docList = docs.ok ? docs.data.current : null;
@@ -31,6 +36,9 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
         attendance={attendance}
         esi={esi}
         revealAction={revealFieldAction}
+        photoAction={
+          photos ? <PhotoManager employeeId={profile.id} name={profile.fullName} photoUrl={profile.photoUrl} selfies={selfies.map((s) => ({ ...s, url: selfieUrl(s.id) }))} /> : undefined
+        }
         backLink={
           <Link href="/people" className="mb-2 inline-flex min-h-9 items-center gap-1 text-sm text-fg-muted hover:text-primary">
             <ChevronLeft className="size-4" /> People

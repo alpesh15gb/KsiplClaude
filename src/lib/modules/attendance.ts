@@ -17,7 +17,8 @@ export const attendanceModule = defineModule({
   routes: [
     { prefix: "/attendance", any: ["attendance.self", "attendance.team", "attendance.all"] },
     { prefix: "/attendance/payroll", any: ["attendance.all"] },
-    { prefix: "/attendance/reports", any: ["attendance.all"] },
+    { prefix: "/attendance/reports", any: ["attendance.all", "attendance.team"] },
+    { prefix: "/attendance/print", any: ["attendance.all", "attendance.team"] },
     { prefix: "/attendance/export", any: ["attendance.all", "attendance.team"] },
     { prefix: "/attendance/alerts", any: ["attendance.manage", "devices.manage"] },
     { prefix: "/attendance/settings", any: ["attendance.manage"] },

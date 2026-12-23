@@ -7,10 +7,8 @@ import { countOpenAlerts } from "./alerts";
 export async function attendanceNavItems(ctx: AppContext) {
   const items: { href: string; label: string; badge?: number }[] = [];
   if (can(ctx.roles, "attendance.self")) items.push({ href: "/attendance", label: "My attendance" });
-  if (can(ctx.roles, "attendance.all")) {
-    items.push({ href: "/attendance/payroll", label: "Month close" });
-    items.push({ href: "/attendance/reports", label: "Reports" });
-  }
+  if (can(ctx.roles, "attendance.all")) items.push({ href: "/attendance/payroll", label: "Month close" });
+  if (can(ctx.roles, "attendance.all") || can(ctx.roles, "attendance.team")) items.push({ href: "/attendance/reports", label: "Reports" });
   if (can(ctx.roles, "attendance.manage") || can(ctx.roles, "devices.manage")) {
     items.push({ href: "/attendance/alerts", label: "Alerts", badge: (await countOpenAlerts(ctx.tenant.id)) || undefined });
   }

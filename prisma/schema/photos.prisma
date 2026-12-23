@@ -1,0 +1,27 @@
+/// Where an employee's profile photo came from.
+enum EmployeePhotoSource {
+  UPLOAD // HR chose or took a photo on the profile
+  BULK // HR's bulk upload, matched by employee code in the file name
+  SELFIE // copied from one of the person's phone punch selfies
+}
+
+/// The profile photo of one employee (one row per person; a new photo replaces it). The bytes live in the row,
+/// a small square JPEG the browser makes before upload (at most 600 KB). Employee.photoUrl points at
+/// /people/photos/{employeeId}?v={first 10 of sha256}, so a new photo shows at once everywhere.
+model EmployeePhoto {
+  id               String              @id @default(cuid())
+  tenantId         String
+  employeeId       String              @unique
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  data             Bytes
+  source           EmployeePhotoSource @default(UPLOAD)
+  /// The punch selfie it was copied from, if any
+  selfieId         String?
+  uploadedByUserId String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([tenantId])
+}

@@ -36,6 +36,7 @@ export function EmployeeProfile({
   backLink,
   attendance,
   esi,
+  photoAction,
 }: {
   p: Profile;
   /** Attendance facts (deep access only). */
@@ -46,6 +47,8 @@ export function EmployeeProfile({
   /** /me only: edit buttons for the fields people may change themselves. */
   selfEdit?: { personal?: React.ReactNode; emergency?: React.ReactNode };
   backLink?: React.ReactNode;
+  /** HR only: the button that adds or changes the photo. */
+  photoAction?: React.ReactNode;
 }) {
   const selfMode = !!selfEdit;
   const firstName = p.preferredName ?? p.fullName.split(" ")[0];
@@ -106,6 +109,7 @@ export function EmployeeProfile({
         </div>
       </div>
       <div className="flex flex-wrap gap-2 sm:flex-col sm:items-end">
+        {photoAction}
         {p.canEdit && !selfMode && (
           <Button asChild>
             <Link href={`/people/${p.id}/edit`}>
