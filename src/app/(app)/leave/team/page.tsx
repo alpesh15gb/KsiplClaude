@@ -1,3 +1,5 @@
+import { Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { requireRoute } from "@/lib/auth/session";
@@ -62,11 +64,11 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                 <form action="/leave/team" className="flex items-center gap-2">
                   <input type="hidden" name="month" value={res.data.month} />
                   <input type="hidden" name="scope" value="all" />
-                  <select name="branch" defaultValue={sp.branch ?? ""} aria-label="Branch" className="h-10 rounded-[10px] border border-border bg-surface px-3 text-sm">
+                  <Select name="branch" defaultValue={sp.branch ?? ""} aria-label="Branch" className="w-auto min-w-44">
                     <option value="">All branches</option>
                     {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select>
-                  <button className="h-10 rounded-[10px] border border-border px-3 text-sm hover:bg-subtle">Show</button>
+                  </Select>
+                  <Button type="submit" variant="secondary">Show</Button>
                 </form>
               )}
             </div>

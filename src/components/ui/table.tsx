@@ -3,9 +3,11 @@ import { cn } from "@/lib/utils";
 
 // Data table for web: grey header row, hairline rows, hover tint. On phones, pages should render a
 // card list instead (see <ResponsiveList> pattern in employee/master pages).
-export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
+// `stack`: on phones each row becomes a small card, one "label  value" line per cell (labels come from
+// TD's `label`); the first cell is the row's title. Use it for lists people read on a phone.
+export function Table({ className, stack, ...props }: React.TableHTMLAttributes<HTMLTableElement> & { stack?: boolean }) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className={cn("w-full overflow-x-auto", stack && "table-stack")}>
       <table className={cn("w-full border-collapse text-sm", className)} {...props} />
     </div>
   );
@@ -22,6 +24,6 @@ export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowEle
 export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return <th className={cn("h-11 px-4 text-left text-[13px] font-semibold whitespace-nowrap text-fg", className)} {...props} />;
 }
-export function TD({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("h-14 px-4 align-middle text-[13.5px]", className)} {...props} />;
+export function TD({ className, label, ...props }: React.TdHTMLAttributes<HTMLTableCellElement> & { label?: string }) {
+  return <td data-label={label} className={cn("h-14 px-4 align-middle text-[13.5px]", className)} {...props} />;
 }

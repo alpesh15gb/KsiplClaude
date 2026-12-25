@@ -42,7 +42,7 @@ export function ReportNav({
           )}
         >
           {it.label}
-          {it.count ? <span className="tnum rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-white">{it.count}</span> : null}
+          {it.count ? <span className="tnum rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-white">{it.count}</span> : null}
         </Link>
       ))}
     </nav>
@@ -94,7 +94,7 @@ export function KpiStrip({ items, className }: { items: Kpi[]; className?: strin
               {k.label}
             </span>
             <span className={cn("tnum mt-1 block text-[22px] leading-7 font-semibold", k.emphasise ? TONE_TEXT[k.tone] : "text-fg")}>{k.value}</span>
-            {k.hint ? <span className="mt-0.5 block truncate text-[11px] text-fg-muted">{k.hint}</span> : null}
+            {k.hint ? <span className="mt-0.5 block truncate text-xs text-fg-muted">{k.hint}</span> : null}
           </>
         );
         const cls = cn(
@@ -175,7 +175,7 @@ export function PersonBadges({ badges }: { badges: (keyof typeof BADGE_LABEL)[] 
   return (
     <>
       {badges.map((b) => (
-        <StatusPill key={b} tone={b === "not_punched" ? "warning" : b === "on_leave" ? "info" : "neutral"} className="text-[11px]">
+        <StatusPill key={b} tone={b === "not_punched" ? "warning" : b === "on_leave" ? "info" : "neutral"} className="text-xs">
           {BADGE_LABEL[b]}
         </StatusPill>
       ))}

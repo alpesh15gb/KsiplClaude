@@ -187,7 +187,7 @@ export function HolidaysCard({ holidays }: { holidays: HomeModuleData["holidays"
           {holidays.next.map((h) => (
             <div key={h.id} className="flex min-h-12 items-center gap-3 px-4 py-2">
               <div className="flex size-10 shrink-0 flex-col items-center justify-center rounded-[6px] bg-primary-soft text-primary">
-                <span className="text-[10px] leading-3 font-medium uppercase">{MONTHS[Number(h.date.slice(5, 7)) - 1]}</span>
+                <span className="text-[11px] leading-3 font-medium uppercase">{MONTHS[Number(h.date.slice(5, 7)) - 1]}</span>
                 <span className="tnum text-sm leading-4 font-semibold">{Number(h.date.slice(8, 10))}</span>
               </div>
               <div className="min-w-0 flex-1">

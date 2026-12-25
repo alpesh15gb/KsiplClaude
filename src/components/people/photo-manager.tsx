@@ -119,7 +119,7 @@ export function PhotoManager({
                   type="button"
                   disabled={!!busy}
                   onClick={() => pickSelfie(s.id)}
-                  className="group flex flex-col items-center gap-1 rounded-[8px] border border-border p-1.5 text-[11px] text-fg-muted hover:border-primary disabled:opacity-60"
+                  className="group flex flex-col items-center gap-1 rounded-[8px] border border-border p-1.5 text-xs text-fg-muted hover:border-primary disabled:opacity-60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.url} alt={`Selfie from ${fmtWhen(s.takenAt)}`} className="aspect-square w-full rounded-[6px] object-cover" loading="lazy" />

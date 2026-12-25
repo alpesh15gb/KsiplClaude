@@ -62,12 +62,12 @@ export function MusterGrid({
                   {editable ? (
                     <button type="button" className="w-full hover:text-primary" title={`Mark everyone present on day ${j + 1}`} onClick={() => fillDay(j + 1)}>
                       <span className="block">{j + 1}</span>
-                      <span className="block text-[10px] text-fg-muted">{DOW[weekdays[j]]}</span>
+                      <span className="block text-[11px] text-fg-muted">{DOW[weekdays[j]]}</span>
                     </button>
                   ) : (
                     <>
                       <span className="block">{j + 1}</span>
-                      <span className="block text-[10px] text-fg-muted">{DOW[weekdays[j]]}</span>
+                      <span className="block text-[11px] text-fg-muted">{DOW[weekdays[j]]}</span>
                     </>
                   )}
                 </th>
@@ -81,7 +81,7 @@ export function MusterGrid({
               <tr key={r.id} className="border-t border-border">
                 <td className="sticky left-0 z-10 bg-surface px-2 py-1">
                   <p className="max-w-40 truncate font-medium">{r.name}</p>
-                  <p className="text-[10px] text-fg-muted">
+                  <p className="text-[11px] text-fg-muted">
                     {r.code}
                     {editable && (
                       <button type="button" className="ml-2 text-primary hover:underline" onClick={() => fillRow(i)}>

@@ -143,11 +143,12 @@ export const MOBILE_TABS: Record<AppRole, (NavItem | "plus")[]> = {
     { href: "/org-chart", label: "Org chart", icon: "network" },
     { href: "/people", label: "People", icon: "users" },
   ],
+  // Timesheet and attendance are what site staff open daily; leave and tasks stay one tap away under "+" and Home.
   EMPLOYEE: [
     { href: "/", label: "Home", icon: "home" },
-    { href: "/tasks", label: "Tasks", icon: "list-checks" },
+    { href: "/timesheets", label: "Timesheet", icon: "clock" },
     "plus",
-    { href: "/leave", label: "Leave", icon: "plane" },
+    { href: "/attendance", label: "Attendance", icon: "fingerprint" },
     { href: "/me", label: "Me", icon: "user" },
   ],
   MANAGER: [

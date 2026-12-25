@@ -212,7 +212,7 @@ export function FileThumb({ taskId, file, size = 72, className }: { taskId: stri
       ) : (
         <span className="flex size-full flex-col items-center justify-center gap-1 px-1 text-fg-muted">
           <FileText className="size-6" aria-hidden />
-          <span className="w-full truncate text-center text-[10px]">{file.fileName}</span>
+          <span className="w-full truncate text-center text-[11px]">{file.fileName}</span>
         </span>
       )}
     </a>

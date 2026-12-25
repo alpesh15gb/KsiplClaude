@@ -980,7 +980,7 @@ function StatusCard({ data, actions }: CardProps) {
             onSubmit={() => exit.run(() => actions.exit(data.id, x), (r) => (toast.success(r.message ?? "Saved"), setExitOpen(false)))}
           >
             {hasReports && (
-              <div role="alert" className="rounded-[6px] border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
+              <div role="alert" className="rounded-[10px] border border-warning/35 bg-warning-soft px-4 py-3 text-sm">
                 <p className="font-medium">
                   {data.fullName} still manages {data.directReports.length} {data.directReports.length === 1 ? "person" : "people"}.
                 </p>

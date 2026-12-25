@@ -38,11 +38,11 @@ function FileGroup({ taskId, title, icon, files }: { taskId: string; title: stri
           {photos.map((f) => (
             <li key={f.id} className="flex min-w-0 flex-col gap-1">
               <FileThumb taskId={taskId} file={f} size="fill" />
-              <span className="truncate text-[11px] text-fg-muted tnum" title={[f.uploadedBy, formatDateTime(f.capturedAt ?? f.createdAt)].filter(Boolean).join(" · ")}>
+              <span className="truncate text-xs text-fg-muted tnum" title={[f.uploadedBy, formatDateTime(f.capturedAt ?? f.createdAt)].filter(Boolean).join(" · ")}>
                 {formatDateTime(f.capturedAt ?? f.createdAt, false)}
               </span>
               {f.gpsLat !== null && f.gpsLng !== null && (
-                <span className="inline-flex items-center gap-0.5 truncate text-[11px] text-fg-muted tnum" title="Location saved with the photo">
+                <span className="inline-flex items-center gap-0.5 truncate text-xs text-fg-muted tnum" title="Location saved with the photo">
                   <MapPin className="size-3 shrink-0" aria-hidden />
                   {f.gpsLat.toFixed(4)}, {f.gpsLng.toFixed(4)}
                 </span>

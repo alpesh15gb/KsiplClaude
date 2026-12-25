@@ -44,7 +44,7 @@ export function MyHolidayList({ holidays, left }: { holidays: MyHoliday[]; left:
               <li key={h.id} className={cn("flex min-h-16 items-center gap-3 px-4 py-2.5", h.isPast && "opacity-60")}>
                 <div className={cn("flex w-12 shrink-0 flex-col items-center rounded-[10px] py-1", h.optional ? "bg-info-soft text-info" : "bg-warning-soft text-warning")}>
                   <span className="text-lg leading-6 font-semibold tnum">{Number(h.date.slice(8))}</span>
-                  <span className="text-[10px] uppercase">{h.weekday}</span>
+                  <span className="text-[11px] uppercase">{h.weekday}</span>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{h.name}</div>

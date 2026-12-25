@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DirectoryFilters } from "@/components/people/directory-filters";
 import { DirectoryList } from "@/components/people/directory-list";
 
-export const metadata = { title: "People · HRMS" };
+export const metadata = { title: "People" };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

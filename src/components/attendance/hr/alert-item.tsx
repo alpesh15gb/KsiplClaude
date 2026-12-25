@@ -106,7 +106,7 @@ export function AlertItem({ a, resolvedBy, canResolve, now }: { a: AlertRow; res
         ) : null}
 
         {resolved ? (
-          <div className="mt-3 flex items-start gap-2 rounded-[6px] border border-success/25 bg-success-soft px-3 py-2 text-[13px]">
+          <div className="mt-3 flex items-start gap-2 rounded-[10px] border border-success/30 bg-success-soft px-3 py-2 text-[13px]">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
             <p>
               <span className="font-medium">Handled{resolvedBy ? ` by ${resolvedBy}` : " automatically"}</span>

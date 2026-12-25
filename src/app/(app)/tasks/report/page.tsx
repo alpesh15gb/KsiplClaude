@@ -147,8 +147,8 @@ export default async function WorkReportPage({ searchParams }: { searchParams: P
       <ReportNav active="board" items={nav} />
 
       {view.readOnly && (
-        <div className="flex items-start gap-2.5 rounded-[10px] border border-info/30 bg-info-soft px-4 py-3 text-sm text-info">
-          <Eye className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <div className="flex items-start gap-2.5 rounded-[10px] border border-info/30 bg-info-soft px-4 py-3 text-sm text-fg">
+          <Eye className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
           <p>
             Read-only view. You can open any task to see its details, proof and history, but changes stay with {drill ? drill.name : "the supervisor"}.
           </p>

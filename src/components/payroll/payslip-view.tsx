@@ -128,7 +128,7 @@ export function PayslipView({ data: d, held }: { data: PayslipData; held?: boole
           </div>
         )}
         {d.note && <p className="rounded-lg bg-subtle px-3 py-2 text-sm">{d.note}</p>}
-        <footer className="border-t border-border pt-3 text-[11px] leading-4 text-fg-muted">
+        <footer className="border-t border-border pt-3 text-xs leading-4 text-fg-muted">
           {d.footer}
           <span className="block">{d.formV.form} under {d.formV.rule}</span>
         </footer>

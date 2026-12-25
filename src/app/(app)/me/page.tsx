@@ -10,7 +10,7 @@ import { SelfDetailsButton, SelfEmergencyButton } from "@/components/people/self
 import { revealFieldAction } from "../people/[id]/actions";
 import { updateMyDetailsAction, updateMyEmergencyAction } from "./actions";
 
-export const metadata = { title: "My profile · HRMS" };
+export const metadata = { title: "My profile" };
 
 export default async function MePage() {
   const ctx = await requireContext();

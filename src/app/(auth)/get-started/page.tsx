@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { needsFirstRunSetup, setupCodeConfigured } from "@/lib/services/first-run";
 import { SetupForm } from "./setup-form";
 
-export const metadata: Metadata = { title: "Set up · HRMS" };
+export const metadata: Metadata = { title: "Set up" };
 export const dynamic = "force-dynamic";
 
 export default async function SetupPage() {
@@ -12,8 +12,8 @@ export default async function SetupPage() {
     <div className="flex min-h-dvh items-center justify-center bg-app p-4 sm:p-8">
       <div className="w-full max-w-[460px] rounded-[10px] border border-border bg-surface p-6 shadow-card sm:p-8">
         <div className="mb-6 flex items-center gap-2.5">
-          <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-white">HR</span>
-          <span className="text-lg font-semibold">HRMS</span>
+          <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-white">PN</span>
+          <span className="text-lg font-semibold">PeopleNexa</span>
         </div>
         <h2 className="text-[24px] leading-8 font-bold">Set up your company</h2>
         <p className="mt-1 text-sm text-fg-muted">

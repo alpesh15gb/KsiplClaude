@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/misc";
 import { AddEmployeeForm } from "@/components/people/add-employee-form";
 import { createEmployeeAction } from "./actions";
 
-export const metadata = { title: "Add employee · HRMS" };
+export const metadata = { title: "Add employee" };
 
 export default async function NewEmployeePage() {
   const ctx = await requirePermission("employee.manage");

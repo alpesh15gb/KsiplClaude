@@ -1,3 +1,5 @@
+import { Input, Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Search, Wallet } from "lucide-react";
 import { requireRoute } from "@/lib/auth/session";
@@ -31,13 +33,13 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       <form action="/leave/balances" className="flex flex-col gap-2 sm:flex-row">
         <label className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" />
-          <input name="q" defaultValue={sp.q} placeholder="Search by name or employee code" aria-label="Search" className="h-10 w-full rounded-[10px] border border-border bg-surface pr-3 pl-9 text-sm" />
+          <Input name="q" defaultValue={sp.q} placeholder="Search by name or employee code" aria-label="Search" className="pl-9" />
         </label>
-        <select name="branch" defaultValue={sp.branch ?? ""} aria-label="Branch" className="h-10 rounded-[10px] border border-border bg-surface px-3 text-sm">
+        <Select name="branch" defaultValue={sp.branch ?? ""} aria-label="Branch" className="w-auto min-w-44">
           <option value="">All branches</option>
           {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
-        <button className="h-10 rounded-[10px] bg-primary px-4 text-sm font-medium text-white">Search</button>
+        </Select>
+        <Button type="submit">Search</Button>
       </form>
       {!res.ok ? (
         <Card><EmptyState title={res.error} /></Card>
@@ -45,7 +47,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
         <Card><EmptyState icon={Wallet} title="No employees match." /></Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="table-stack overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-subtle text-xs text-fg-muted">
                 <tr>
@@ -64,8 +66,8 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
                     {codes.map((c) => {
                       const x = r.cards.find((y) => y.code === c.code);
                       return (
-                        <td key={c.code} className="px-3 py-2.5 text-right tnum">
-                          {x ? <><span className="font-medium">{fmtNum(x.available ?? 0)}</span>{x.pending ? <span className="block text-[11px] text-warning">{fmtNum(x.pending)} waiting</span> : null}</> : <span className="text-fg-muted">–</span>}
+                        <td key={c.code} data-label={c.name} className="px-3 py-2.5 text-right tnum">
+                          {x ? <><span className="font-medium">{fmtNum(x.available ?? 0)}</span>{x.pending ? <span className="block text-xs text-warning">{fmtNum(x.pending)} waiting</span> : null}</> : <span className="text-fg-muted">–</span>}
                         </td>
                       );
                     })}

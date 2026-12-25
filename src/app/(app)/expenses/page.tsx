@@ -136,7 +136,7 @@ export default async function ExpensesPage() {
             ) : undefined}
           />
           {o.toPay.length === 0 && o.inPayroll.length === 0 ? (
-            <CardBody><p className="text-sm text-fg-muted">Nothing approved is waiting to be paid.</p></CardBody>
+            <CardBody><EmptyState compact icon={HandCoins} title="Nothing approved is waiting to be paid." /></CardBody>
           ) : (
             <ul className="divide-y divide-border">
               {o.toPay.map((c) => (

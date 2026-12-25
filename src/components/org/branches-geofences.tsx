@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LocateFixed, MapPin, Pencil, Plus, X } from "lucide-react";
+import { EmptyState } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toaster";
@@ -46,7 +47,7 @@ export function GeofencesPanel({
       <p className="mb-3 text-xs text-fg-muted">A phone punch inside any of these circles is approved straight away. Use one per gate or building if the site is large.</p>
       {editing === "new" && <FenceForm owner={owner} save={save} initial={suggestedCenter ? { name: ownerName, ...suggestedCenter } : { name: ownerName }} onDone={() => setEditing(null)} />}
       {fences.length === 0 && editing === null ? (
-        <p className="py-2 text-sm text-fg-muted">No punch location yet. People here can&apos;t punch from the phone until you add one.</p>
+        <EmptyState compact icon={MapPin} title="No punch location yet. People here can't punch from the phone until you add one." />
       ) : (
         <ul className="divide-y divide-border">
           {fences.map((f) =>

@@ -24,7 +24,7 @@ import {
   saveLoginAction,
 } from "./actions";
 
-export const metadata = { title: "Edit employee · HRMS" };
+export const metadata = { title: "Edit employee" };
 
 export default async function EditEmployeePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

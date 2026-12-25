@@ -126,7 +126,7 @@ function CompanyMark({ name, compact }: { name: string; compact?: boolean }) {
       {!compact && (
         <span className="min-w-0">
           <span className="block truncate text-[15px] leading-5 font-bold">{name}</span>
-          <span className="block text-[11px] leading-4 text-fg-muted">HRMS</span>
+          <span className="block text-[11px] leading-4 text-fg-muted">PeopleNexa</span>
         </span>
       )}
     </Link>
@@ -238,7 +238,7 @@ function TopSearch() {
         name="q"
         aria-label="Search people"
         placeholder="Search people by name, code or mobile"
-        className="h-[38px] w-full rounded-[6px] border border-border bg-surface pr-16 pl-9 text-sm placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+        className="h-[38px] w-full rounded-[6px] border border-input bg-surface pr-16 pl-9 text-sm placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
       />
       <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-[4px] border border-border bg-subtle px-1.5 py-0.5 text-[10px] font-medium text-fg-muted">
         CTRL + /

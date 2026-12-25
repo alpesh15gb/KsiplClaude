@@ -35,7 +35,7 @@ export default async function AssetCategoriesPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{c.name}</span>
-                    <span className="rounded bg-subtle px-1.5 font-mono text-[11px] text-fg-muted">{c.code}</span>
+                    <span className="rounded bg-subtle px-1.5 font-mono text-xs text-fg-muted">{c.code}</span>
                     {!c.isActive && <StatusPill>Not in use</StatusPill>}
                     {c.isActive && !c.requestable && <StatusPill tone="info">HR issues only</StatusPill>}
                   </div>

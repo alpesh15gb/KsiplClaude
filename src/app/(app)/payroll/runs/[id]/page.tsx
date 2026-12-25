@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Inbox, Search } from "lucide-react";
 import { requirePermission } from "@/lib/auth/session";
-import { PageHeader, EmptyState } from "@/components/ui/misc";
+import { PageHeader, EmptyState, Callout } from "@/components/ui/misc";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,16 +91,14 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         </div>
       )}
       {run.needsRecompute && run.can.edit && (
-        <div className="flex items-start gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--warning-500,#d97706)_40%,transparent)] bg-[color-mix(in_srgb,#d97706_8%,var(--color-surface))] px-4 py-3 text-sm">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+        <Callout tone="warning" icon={AlertTriangle}>
           Days, one-off pay or salaries changed after pay was computed. Compute again before sending it to the MD.
-        </div>
+        </Callout>
       )}
       {one(sp.notice) && (
-        <div role="alert" className="flex items-start gap-2 rounded-[10px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b]">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <Callout tone="danger" icon={AlertTriangle} role="alert">
           {one(sp.notice)}
-        </div>
+        </Callout>
       )}
       <Card>
         <CardBody>
@@ -141,9 +139,9 @@ function Overview({ run }: { run: RunView }) {
                 <SplitBar
                   parts={[
                     { label: "Take-home", value: t.net, className: "bg-primary" },
-                    { label: "Income tax", value: t.tds, className: "bg-[#5b8def]" },
+                    { label: "Income tax", value: t.tds, className: "bg-info" },
                     { label: "PF (both shares)", value: t.pfEe + t.pfEr, className: "bg-accent" },
-                    { label: "ESI (both shares)", value: t.esiEe + t.esiEr, className: "bg-[#8a6fd1]" },
+                    { label: "ESI (both shares)", value: t.esiEe + t.esiEr, className: "bg-purple" },
                     { label: "PT and LWF", value: t.pt + t.lwf, className: "bg-muted" },
                   ]}
                 />
@@ -455,7 +453,7 @@ async function People({ run, q, filter }: { run: RunView; q: string; filter: str
                   {(r.flags.length > 0 || canHold) && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {r.flags.map((fl) => (
-                        <span key={fl.code} className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs ${fl.dismissed ? "bg-subtle text-fg-muted line-through" : fl.info ? "bg-subtle text-fg-muted" : fl.blocking ? "bg-[#fee2e2] text-[#991b1b]" : "bg-[#fef3c7] text-[#92400e]"}`}>
+                        <span key={fl.code} className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs ${fl.dismissed ? "bg-subtle text-fg-muted line-through" : fl.info ? "bg-subtle text-fg-muted" : fl.blocking ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning"}`}>
                           {fl.text}
                           {run.can.edit && !fl.blocking && !fl.info && run.status === "COMPUTED" && <FlagToggle resultId={r.id} flag={fl.code} dismissed={fl.dismissed} />}
                         </span>

@@ -151,7 +151,7 @@ export function ReportFilters({
         <div className="hidden flex-wrap items-center gap-2 lg:flex">{selects}</div>
         <Button type="button" variant="secondary" size="sm" className="h-11 lg:hidden" onClick={() => setOpen(true)}>
           <SlidersHorizontal /> Filters
-          {active.length ? <span className="tnum rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-white">{active.length}</span> : null}
+          {active.length ? <span className="tnum rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-white">{active.length}</span> : null}
         </Button>
         {pending && <Loader2 className="size-4 animate-spin text-fg-muted" aria-label="Updating" />}
       </div>

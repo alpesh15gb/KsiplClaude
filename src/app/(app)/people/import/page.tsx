@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { PageHeader } from "@/components/ui/misc";
 import { EmployeeImport } from "@/components/people/employee-import";
 
-export const metadata = { title: "Import employees · HRMS" };
+export const metadata = { title: "Import employees" };
 
 export default async function ImportEmployeesPage() {
   await requirePermission("employee.manage");

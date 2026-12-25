@@ -266,7 +266,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
                       <button type="button" onClick={() => setDayOpen(d.key)} className="w-full rounded-md px-1 py-1 hover:bg-subtle" aria-label={`Open ${dayLabel(d.key)}`}>
                         <span className={cn("block text-xs", d.key === today ? "font-semibold text-primary" : "text-fg-muted")}>{d.key === today ? "Today" : weekdayShort(d.key)}</span>
                         <span className={cn("block font-semibold tnum", d.weekOff && "text-fg-muted")}>{formatShortDate(d.key)}</span>
-                        {d.weekOff && <span className="block text-[11px] text-muted">Week off</span>}
+                        {d.weekOff && <span className="block text-xs text-muted">Week off</span>}
                       </button>
                     </th>
                   ))}
@@ -337,7 +337,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
                 <tr className="border-b border-border">
                   <th scope="row" className="sticky left-0 z-10 bg-[color-mix(in_srgb,var(--neutral-100)_40%,var(--surface))] px-4 py-2.5 text-left font-normal">
                     <span className="block text-[13px] font-medium">Device</span>
-                    <span className="block text-[11px] text-fg-muted">From attendance punches</span>
+                    <span className="block text-xs text-fg-muted">From attendance punches</span>
                   </th>
                   {days.map((d) => (
                     <td key={d.key} className="px-1.5 py-2 text-center align-top">
@@ -598,7 +598,7 @@ function HoursCell({
     return (
       <button type="button" onClick={onOpenDay} className="relative flex h-10 w-full flex-col items-center justify-center rounded-md border border-border bg-surface text-sm font-medium tnum hover:border-primary/50" aria-label={`${label}: ${shown} in ${count} entries. Open the day to edit.`}>
         {shown}
-        <span className="text-[10px] leading-none font-normal text-fg-muted">{count} entries</span>
+        <span className="text-[11px] leading-none font-normal text-fg-muted">{count} entries</span>
         {comment && <CommentDot comment={comment} />}
       </button>
     );
@@ -694,7 +694,7 @@ function DeviceCell({ day }: { day: WeekDay }) {
   return (
     <div className="leading-tight">
       <div className="font-medium tnum">{day.incomplete ? <span className="text-danger">Incomplete</span> : formatMinutes(day.deviceMinutes)}</div>
-      {times && <div className="mt-0.5 text-[11px] text-fg-muted tnum">{times}</div>}
+      {times && <div className="mt-0.5 text-xs text-fg-muted tnum">{times}</div>}
     </div>
   );
 }

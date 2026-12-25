@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // validity, role permissions) happen on the server in requireContext() /
 // requirePermission().
 // /api/v1 uses Bearer tokens (checked in each route); /api/integrations are device webhooks with their own secret.
-const PUBLIC = ["/login", "/get-started", "/api/health", "/api/webhooks", "/api/v1", "/api/integrations"];
+const PUBLIC = ["/login", "/get-started", "/api/health", "/api/webhooks", "/api/v1", "/api/integrations", "/manifest.webmanifest", "/apple-icon"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

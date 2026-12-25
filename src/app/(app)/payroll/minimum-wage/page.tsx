@@ -153,7 +153,7 @@ export default async function MinimumWagePage({ searchParams }: { searchParams: 
               action={async (v) => { "use server"; return saveMinWageRateAction(v); }} />
           ) : undefined}
         />
-        <CardBody>{rates.length ? <RateTable rows={rates} manage={manage} /> : <p className="text-sm text-fg-muted">No rates yet.</p>}</CardBody>
+        <CardBody>{rates.length ? <RateTable rows={rates} manage={manage} /> : <EmptyState compact icon={Scale} title="No rates yet." />}</CardBody>
       </Card>
 
       {setup && (
@@ -199,7 +199,7 @@ export default async function MinimumWagePage({ searchParams }: { searchParams: 
 function EmployeeTable({ rows, manage }: { rows: EmployeeCheck[]; manage: boolean }) {
   return (
     <div className="overflow-x-auto">
-      <Table>
+      <Table stack>
         <THead>
           <TR>
             <TH>Person</TH>
@@ -219,12 +219,12 @@ function EmployeeTable({ rows, manage }: { rows: EmployeeCheck[]; manage: boolea
                 <p className="font-medium">{r.name}</p>
                 <p className="text-xs text-fg-muted">{r.code}{r.designation ? ` · ${r.designation}` : ""}</p>
               </TD>
-              <TD className="text-sm">{r.branch ?? "No branch"}{r.zone ? <span className="text-fg-muted"> · {r.zone}</span> : null}</TD>
-              <TD className="text-sm">{r.skill ? SKILL_NAME[r.skill] : <span className="text-fg-muted">Not set</span>}{r.skillFrom === "employee" ? <span className="text-xs text-fg-muted"> (own)</span> : null}</TD>
-              <TD className="text-right tnum">{paise(r.wages)}</TD>
-              <TD className="text-right tnum">{paise(r.minimum)}</TD>
-              <TD className="text-right tnum font-semibold">{r.shortfall > BigInt(0) ? paise(r.shortfall) : ""}</TD>
-              <TD>
+              <TD label="Where" className="text-sm">{r.branch ?? "No branch"}{r.zone ? <span className="text-fg-muted"> · {r.zone}</span> : null}</TD>
+              <TD label="Skill" className="text-sm">{r.skill ? SKILL_NAME[r.skill] : <span className="text-fg-muted">Not set</span>}{r.skillFrom === "employee" ? <span className="text-xs text-fg-muted"> (own)</span> : null}</TD>
+              <TD label="Basic + DA" className="text-right tnum">{paise(r.wages)}</TD>
+              <TD label="Minimum" className="text-right tnum">{paise(r.minimum)}</TD>
+              <TD label="Short by" className="text-right tnum font-semibold">{r.shortfall > BigInt(0) ? paise(r.shortfall) : ""}</TD>
+              <TD label="Status">
                 <StatusPill tone={TONE[r.status]}>{STATUS_TEXT[r.status]}</StatusPill>
                 {r.note && <p className="mt-1 max-w-56 text-xs text-fg-muted">{r.note}</p>}
               </TD>
@@ -252,7 +252,7 @@ function EmployeeTable({ rows, manage }: { rows: EmployeeCheck[]; manage: boolea
 function WorkerTable({ rows }: { rows: WorkerCheck[] }) {
   return (
     <div className="overflow-x-auto">
-      <Table>
+      <Table stack>
         <THead>
           <TR>
             <TH>Worker</TH>
@@ -271,12 +271,12 @@ function WorkerTable({ rows }: { rows: WorkerCheck[] }) {
                 <Link href={`/contractors/${r.contractorId}`} className="font-medium hover:text-primary">{r.name}</Link>
                 <p className="text-xs text-fg-muted">{r.code} · {r.contractor}</p>
               </TD>
-              <TD className="text-sm">{r.site ?? <span className="text-fg-muted">No site</span>}</TD>
-              <TD className="text-sm">{SKILL_NAME[r.skill]}</TD>
-              <TD className="text-right tnum">{paise(r.dailyWage)}</TD>
-              <TD className="text-right tnum">{paise(r.dailyMinimum)}</TD>
-              <TD className="text-right tnum font-semibold">{r.shortfall > BigInt(0) ? paise(r.shortfall) : ""}</TD>
-              <TD>
+              <TD label="Site" className="text-sm">{r.site ?? <span className="text-fg-muted">No site</span>}</TD>
+              <TD label="Skill" className="text-sm">{SKILL_NAME[r.skill]}</TD>
+              <TD label="Daily wage" className="text-right tnum">{paise(r.dailyWage)}</TD>
+              <TD label="Daily minimum" className="text-right tnum">{paise(r.dailyMinimum)}</TD>
+              <TD label="Short by" className="text-right tnum font-semibold">{r.shortfall > BigInt(0) ? paise(r.shortfall) : ""}</TD>
+              <TD label="Status">
                 <StatusPill tone={TONE[r.status]}>{STATUS_TEXT[r.status]}</StatusPill>
                 {r.note && <p className="mt-1 max-w-56 text-xs text-fg-muted">{r.note}</p>}
               </TD>
@@ -291,7 +291,7 @@ function WorkerTable({ rows }: { rows: WorkerCheck[] }) {
 function RateTable({ rows, manage }: { rows: RateRow[]; manage: boolean }) {
   return (
     <div className="overflow-x-auto">
-      <Table>
+      <Table stack>
         <THead>
           <TR>
             <TH>State</TH>
@@ -307,11 +307,11 @@ function RateTable({ rows, manage }: { rows: RateRow[]; manage: boolean }) {
           {rows.map((r) => (
             <TR key={r.id}>
               <TD>{r.state}{r.zone ? <span className="text-fg-muted"> · {r.zone}</span> : null}</TD>
-              <TD>{SKILL_NAME[r.skill]}</TD>
-              <TD className="text-right tnum">{paise(r.monthly)}</TD>
-              <TD className="text-right tnum">{paise(r.daily)}{r.dailyEntered ? "" : <span className="text-xs text-fg-muted"> (÷26)</span>}</TD>
-              <TD>{formatDate(r.effectiveFrom)}</TD>
-              <TD className="max-w-56 text-xs text-fg-muted">{r.source ?? ""}</TD>
+              <TD label="Skill">{SKILL_NAME[r.skill]}</TD>
+              <TD label="Monthly" className="text-right tnum">{paise(r.monthly)}</TD>
+              <TD label="Daily" className="text-right tnum">{paise(r.daily)}{r.dailyEntered ? "" : <span className="text-xs text-fg-muted"> (÷26)</span>}</TD>
+              <TD label="From">{formatDate(r.effectiveFrom)}</TD>
+              <TD label="Source" className="max-w-56 text-xs text-fg-muted">{r.source ?? ""}</TD>
               {manage && (
                 <TD>
                   <div className="flex justify-end gap-1">

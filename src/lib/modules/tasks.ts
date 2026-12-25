@@ -46,6 +46,7 @@ export const tasksModule = defineModule({
   quickActions: [
     { href: "/timesheets", label: "Log timesheet", icon: "clock", permission: "timesheet.self", module: "timesheets" },
     { href: "/tasks/assign", label: "Assign task", icon: "list-checks", roles: ["MANAGER", "MD"], permission: "tasks.assign", module: "tasks" },
+    { href: "/tasks", label: "My tasks", icon: "list-checks", roles: ["EMPLOYEE"], permission: "tasks.self", module: "tasks" },
   ],
   apiLive: true,
   liveScreens: ["/tasks", "/tasks/report", "/timesheets"],

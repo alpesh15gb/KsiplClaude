@@ -224,7 +224,7 @@ export function ApplyForm({
                       <li
                         key={l.date}
                         title={l.isOff ? l.offLabel : l.isSandwich ? "Counted: sandwiched between leave days" : undefined}
-                        className={cn("flex min-w-[52px] flex-col items-center rounded-[6px] border px-2 py-1 text-[11px] leading-4", l.countedDays > 0 ? "border-transparent text-white" : "border-dashed border-border text-fg-muted")}
+                        className={cn("flex min-w-[52px] flex-col items-center rounded-[6px] border px-2 py-1 text-xs leading-4", l.countedDays > 0 ? "border-transparent text-white" : "border-dashed border-border text-fg-muted")}
                         style={l.countedDays > 0 ? { background: preview.type.colour } : undefined}
                       >
                         <span className="font-medium">{fmtWeekday(l.date).slice(0, 3)}</span>

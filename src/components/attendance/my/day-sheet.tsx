@@ -7,7 +7,7 @@ import { Fingerprint, Smartphone, PenLine, CircleAlert, Lock, Hourglass } from "
 import type { DayDetail, PunchView } from "@/lib/services/attendance/views";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/misc";
+import { Skeleton, EmptyState } from "@/components/ui/misc";
 import { StatusPill as Pill } from "@/components/ui/badge";
 import { StatusPill, statusMeta, fmtDate, fmtTime, fmtMinutes } from "@/components/attendance/status";
 import { cn } from "@/lib/utils";
@@ -114,7 +114,7 @@ function Body({ d, today }: { d: DayDetail; today: string }) {
           {sub ? <p className="text-sm text-fg-muted">{sub}</p> : null}
           {flags.length ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {flags.map((f) => <Pill key={f.label} tone={f.tone} className="px-2 py-0 text-[11px] leading-5">{f.label}</Pill>)}
+              {flags.map((f) => <Pill key={f.label} tone={f.tone} className="px-2 py-0 text-xs leading-5">{f.label}</Pill>)}
             </div>
           ) : null}
         </div>
@@ -136,7 +136,7 @@ function Body({ d, today }: { d: DayDetail; today: string }) {
             {d.punches.map((p, i) => <PunchRow key={p.id} p={p} date={day.date} last={i === d.punches.length - 1} />)}
           </ol>
         ) : (
-          <p className="rounded-[10px] border border-dashed border-border px-3 py-4 text-center text-sm text-fg-muted">No punches on this day.</p>
+          <EmptyState compact icon={Fingerprint} title="No punches on this day." />
         )}
       </section>
 
@@ -187,7 +187,7 @@ function PunchRow({ p, date, last }: { p: PunchView; date: string; last: boolean
       <div className="min-w-0 flex-1 pt-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className={cn("tnum font-semibold", p.counted ? "text-fg" : "text-fg-muted line-through decoration-fg-muted/60")}>{fmtTime(p.at)}</span>
-          {dir ? <Pill tone={dir === "In" ? "success" : "neutral"} className="px-2 py-0 text-[11px] leading-5">{dir}</Pill> : null}
+          {dir ? <Pill tone={dir === "In" ? "success" : "neutral"} className="px-2 py-0 text-xs leading-5">{dir}</Pill> : null}
           {nextDay ? <span className="text-xs text-fg-muted">next day</span> : null}
         </div>
         <p className="truncate text-[13px] text-fg-muted">

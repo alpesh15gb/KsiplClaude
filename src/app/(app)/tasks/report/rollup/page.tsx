@@ -193,7 +193,7 @@ export default async function RollupPage({ searchParams }: { searchParams: Promi
                     <span className="w-[88px] shrink-0 text-sm font-medium">{weekdayDate(h.dateKey)}</span>
                     <p className="min-w-0 flex-1 text-sm text-fg-muted">{h.headline}</p>
                     {h.sent && (
-                      <StatusPill tone="success" className="shrink-0 text-[11px]">
+                      <StatusPill tone="success" className="shrink-0 text-xs">
                         Sent
                       </StatusPill>
                     )}
@@ -213,7 +213,7 @@ function DigestFigure({ label, value, prev, pct, lowerIsBetter }: { label: strin
     <div>
       <div className="text-xs text-fg-muted">{label}</div>
       <div className="tnum text-lg font-semibold">{value === null ? "—" : pct ? `${value}%` : value.toLocaleString("en-IN")}</div>
-      <div className="text-[11px]">
+      <div className="text-xs">
         <Delta current={value} previous={prev} unit={pct ? " pts" : ""} goodWhenUp={!lowerIsBetter} />
       </div>
     </div>

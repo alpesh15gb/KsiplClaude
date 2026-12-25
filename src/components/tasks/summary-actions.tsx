@@ -202,11 +202,11 @@ function TaskSection({ title, danger, tasks, selected, toggle, readOnly, now, pe
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <span className={cn("tnum", t.overdue ? "font-medium text-danger" : "text-fg-muted")}>{dueText(t.dueAt, t.status, now)}</span>
                 {t.status === "BLOCKED" ? (
-                  <StatusPill tone="warning" className="text-[11px]">
+                  <StatusPill tone="warning" className="text-xs">
                     Blocked{t.blockedReason ? ` · ${t.blockedReason}` : ""}
                   </StatusPill>
                 ) : t.status === "IN_PROGRESS" ? (
-                  <StatusPill tone="info" className="text-[11px]">
+                  <StatusPill tone="info" className="text-xs">
                     In progress
                   </StatusPill>
                 ) : null}
@@ -255,7 +255,7 @@ export function SummaryDone({ tasks, readOnly }: { tasks: BoardTask[]; readOnly:
             <CheckCheck className="size-4 text-success" aria-hidden />
             Done <span className="tnum font-normal text-fg-muted">{tasks.length}</span>
             {awaiting.length > 0 && (
-              <StatusPill tone="accent" className="text-[11px]">
+              <StatusPill tone="accent" className="text-xs">
                 {awaiting.length} to check
               </StatusPill>
             )}
@@ -284,8 +284,8 @@ export function SummaryDone({ tasks, readOnly }: { tasks: BoardTask[]; readOnly:
                 </div>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                {t.late ? <StatusPill tone="warning" className="text-[11px]">{t.late}</StatusPill> : <StatusPill tone="success" className="text-[11px]">On time</StatusPill>}
-                {t.awaiting && <StatusPill tone="accent" className="text-[11px]">To check</StatusPill>}
+                {t.late ? <StatusPill tone="warning" className="text-xs">{t.late}</StatusPill> : <StatusPill tone="success" className="text-xs">On time</StatusPill>}
+                {t.awaiting && <StatusPill tone="accent" className="text-xs">To check</StatusPill>}
               </div>
             </li>
           ))}

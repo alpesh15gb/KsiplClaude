@@ -58,7 +58,7 @@ export function SummaryStrip({ view }: { view: MonthView }) {
             </dt>
             <dd>
               <span className="tnum block text-[22px] leading-7 font-semibold tracking-tight text-fg">{t.value}</span>
-              {t.sub ? <span className="block truncate text-[11px] text-fg-muted">{t.sub}</span> : null}
+              {t.sub ? <span className="block truncate text-xs text-fg-muted">{t.sub}</span> : null}
             </dd>
           </div>
         ))}

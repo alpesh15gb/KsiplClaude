@@ -168,7 +168,7 @@ export function DayTimeline({ view, tasks, editable, dayKey, onDayChange }: Prop
               >
                 <span className={cn(d.key === view.today && "font-semibold")}>{weekdayShort(d.key).slice(0, 3)}</span>
                 <span className={cn("text-base font-semibold tnum", active ? "text-primary" : "text-fg", d.future && "text-muted")}>{Number(d.key.slice(8, 10))}</span>
-                <span className="text-[10px] tnum">{d.loggedMinutes ? formatMinutes(d.loggedMinutes) : ""}</span>
+                <span className="text-[11px] tnum">{d.loggedMinutes ? formatMinutes(d.loggedMinutes) : ""}</span>
                 <span aria-hidden className={cn("size-1.5 rounded-full", DOT_CLASS[dayDot(d)])} />
               </button>
             );
@@ -215,7 +215,7 @@ export function DayTimeline({ view, tasks, editable, dayKey, onDayChange }: Prop
             {/* Hour labels */}
             <div className="relative w-16 shrink-0 border-r border-border" style={{ height: y(to) }} aria-hidden>
               {hours.map((h) => (
-                <div key={h} className="absolute right-2 -translate-y-1/2 text-[11px] text-fg-muted tnum" style={{ top: y(h) }}>
+                <div key={h} className="absolute right-2 -translate-y-1/2 text-xs text-fg-muted tnum" style={{ top: y(h) }}>
                   {h < 1440 && h > from ? clockLabel(h).replace(":00", "") : ""}
                 </div>
               ))}
@@ -243,7 +243,7 @@ export function DayTimeline({ view, tasks, editable, dayKey, onDayChange }: Prop
               <div className="pointer-events-none absolute inset-x-0 top-0 bg-subtle/70" style={{ height: y(shift.start) }} />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-subtle/70" style={{ top: y(shift.end) }} />
               <div className="pointer-events-none absolute right-3 left-0 rounded-md border-2 border-primary/50" style={{ top: y(shift.start), height: y(shift.end) - y(shift.start) }}>
-                <span className="absolute -top-2.5 left-2 rounded bg-surface px-1.5 text-[11px] font-semibold text-primary-text">
+                <span className="absolute -top-2.5 left-2 rounded bg-surface px-1.5 text-xs font-semibold text-primary-text">
                   Shift {clockLabel(shift.start)}–{shift.end === 1440 ? "12:00 am" : clockLabel(shift.end)}
                 </span>
               </div>
@@ -270,12 +270,12 @@ export function DayTimeline({ view, tasks, editable, dayKey, onDayChange }: Prop
                 <div className={cn("pointer-events-none absolute right-0 w-2 rounded-full", pout !== null ? "bg-success" : "bg-warning")} style={{ top: y(pin), height: y(punchEnd) - y(pin) }} title={punchRange(day.firstIn, day.lastOut) ?? undefined} />
               )}
               {pin !== null && (
-                <div className="pointer-events-none absolute right-3 -translate-y-full text-[10px] font-medium text-success" style={{ top: y(pin) }}>
+                <div className="pointer-events-none absolute right-3 -translate-y-full text-xs font-semibold text-success" style={{ top: y(pin) }}>
                   In {clockLabel(pin)}
                 </div>
               )}
               {pout !== null && (
-                <div className="pointer-events-none absolute right-3 text-[10px] font-medium text-success" style={{ top: y(pout) }}>
+                <div className="pointer-events-none absolute right-3 text-xs font-semibold text-success" style={{ top: y(pout) }}>
                   Out {clockLabel(pout)}
                 </div>
               )}
@@ -306,7 +306,7 @@ export function DayTimeline({ view, tasks, editable, dayKey, onDayChange }: Prop
                   >
                     <div className={cn("flex gap-2", h < 36 ? "items-center" : "flex-col gap-0 pt-1")}>
                       <span className="truncate text-[13px] font-medium">{titleOf(e)}</span>
-                      <span className="shrink-0 text-[11px] text-fg-muted tnum">
+                      <span className="shrink-0 text-xs text-fg-muted tnum">
                         {clockLabel(e.startMinute!)}–{clockLabel(e.startMinute! + e.minutes)} · {formatMinutes(e.minutes)}
                       </span>
                     </div>

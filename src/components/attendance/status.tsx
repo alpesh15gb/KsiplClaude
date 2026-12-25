@@ -44,7 +44,7 @@ export function StatusPill({ status, code, late, pending, size = "md", className
       title={`${m.label}${late ? ", late" : ""}${pending ? ", fix waiting for approval" : ""}`}
       className={cn(
         "relative inline-flex items-center justify-center gap-1 rounded-md border font-semibold tabular-nums",
-        size === "sm" ? "h-6 min-w-7 px-1 text-[11px]" : "h-7 min-w-9 px-2 text-xs",
+        size === "sm" ? "h-6 min-w-7 px-1 text-xs" : "h-7 min-w-9 px-2 text-xs",
         m.cls, pending && "border-dashed border-fg-muted", className,
       )}
     >

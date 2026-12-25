@@ -226,11 +226,11 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
                     </div>
                     <p className="min-w-0 flex-1 text-sm text-fg-muted">{h.headline}</p>
                     {h.acted ? (
-                      <StatusPill tone="success" className="shrink-0 text-[11px]">
+                      <StatusPill tone="success" className="shrink-0 text-xs">
                         Acted on
                       </StatusPill>
                     ) : !h.sent ? (
-                      <StatusPill tone="neutral" className="shrink-0 text-[11px]">
+                      <StatusPill tone="neutral" className="shrink-0 text-xs">
                         Not sent
                       </StatusPill>
                     ) : null}

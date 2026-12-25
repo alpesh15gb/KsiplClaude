@@ -138,12 +138,12 @@ export default async function LeavePage() {
               <Card>
                 <CardHeader title="Next holidays" href="/leave/holidays" description={hol?.ok ? hol.data.calendar?.name ?? undefined : undefined} />
                 {nextHolidays.length === 0 ? (
-                  <p className="px-4 pt-2 pb-4 text-sm text-fg-muted">No more holidays this year.</p>
+                  <EmptyState compact icon={Sun} title="No more holidays this year." className="mx-4 mb-4" />
                 ) : (
                   <ul className="mt-2 divide-y divide-border">
                     {nextHolidays.map((h) => (
                       <li key={h.id} className="flex items-center gap-3 px-4 py-2.5">
-                        <div className="flex size-10 shrink-0 flex-col items-center justify-center rounded-[10px] bg-accent/15 text-[11px] leading-3 font-semibold text-[color-mix(in_srgb,var(--accent-500)_70%,black)] dark:text-accent">
+                        <div className="flex size-10 shrink-0 flex-col items-center justify-center rounded-[10px] bg-accent/15 text-xs leading-3 font-semibold text-[color-mix(in_srgb,var(--accent-500)_70%,black)] dark:text-accent">
                           <Sun className="mb-0.5 size-3.5" aria-hidden />
                           {fmtDayMonth(h.date).split(" ")[0]}
                         </div>

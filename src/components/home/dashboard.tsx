@@ -1,6 +1,7 @@
 // Dashboard building blocks for Home: welcome banner, KPI tiles and chart cards.
 import Link from "next/link";
 import { CalendarCheck, CheckCircle2, ChevronRight, History } from "lucide-react";
+import { EmptyState } from "@/components/ui/misc";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -166,7 +167,7 @@ export function RecentChangesCard({ items }: { items: { id: string; action: stri
     <Card className="h-full">
       <CardHeader title="Recent changes" description="Newest first, from the audit log" href="/audit" />
       {items.length === 0 ? (
-        <p className="p-5 text-sm text-fg-muted">Nothing was changed in the last seven days.</p>
+        <EmptyState compact icon={History} title="Nothing was changed in the last seven days." className="m-4" />
       ) : (
         <ul className="divide-y divide-border">
           {items.map((i) => (

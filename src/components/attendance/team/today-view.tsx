@@ -340,7 +340,7 @@ function PersonRow({
             {p.pending && (
               <span
                 title="A fix or a phone punch is waiting for approval"
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-1.5 text-[11px] font-medium leading-5 text-warning"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-1.5 text-xs font-medium leading-5 text-warning"
               >
                 <Hourglass className="size-3" aria-hidden /> Waiting
               </span>

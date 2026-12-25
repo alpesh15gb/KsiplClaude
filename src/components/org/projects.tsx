@@ -256,7 +256,7 @@ function Members({ project: p }: { project: ProjectView }) {
       </div>
       {adding && <AddMember projectId={p.id} onDone={() => setAdding(false)} />}
       {current.length === 0 && !adding ? (
-        <p className="py-2 text-sm text-fg-muted">No one is on this project yet.</p>
+        <EmptyState compact icon={FolderKanban} title="No one is on this project yet." />
       ) : (
         <ul className="divide-y divide-border">
           {current.map((m) => (

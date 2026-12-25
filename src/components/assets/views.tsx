@@ -248,7 +248,7 @@ const EVENT_ICON = {
 } as const;
 
 export function Timeline({ events }: { events: AssetEventView[] }) {
-  if (!events.length) return <p className="px-4 pb-4 text-sm text-fg-muted">Nothing recorded yet.</p>;
+  if (!events.length) return <EmptyState compact icon={ClipboardList} title="Nothing recorded yet." className="mx-4 mb-4" />;
   return (
     <ol className="relative px-4 pt-2 pb-4">
       {events.map((e, i) => {

@@ -8,7 +8,7 @@ import type { DayDetail, MonthView } from "@/lib/services/attendance/views";
 import type { RegularisationRow } from "@/lib/services/attendance/regularisation";
 import { AttendanceNav, type AttendanceNavItem } from "@/components/attendance/attendance-nav";
 import { StatusLegend, fmtMonth } from "@/components/attendance/status";
-import { PageHeader } from "@/components/ui/misc";
+import { PageHeader, EmptyState } from "@/components/ui/misc";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
@@ -135,7 +135,7 @@ export function MyAttendance({ view, mode, isSelf, hrefs, navItems, route, reaso
 
       <Card className={cn(mode === "list" ? "overflow-hidden" : "p-2 sm:p-4")}>
         {mode === "list" ? (
-          past.length ? <DayList days={days} today={today} onOpen={setOpenDay} /> : <p className="px-4 py-10 text-center text-sm text-fg-muted">No days to show yet for {monthLabel}.</p>
+          past.length ? <DayList days={days} today={today} onOpen={setOpenDay} /> : <EmptyState icon={CalendarX2} title={`No days to show yet for ${monthLabel}.`} className="py-10" />
         ) : (
           <MonthCalendar days={days} today={today} onOpen={setOpenDay} />
         )}

@@ -58,7 +58,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Card><EmptyState icon={FileBarChart} title={`No approved leave in ${monthName(month)}.`} /></Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="table-stack overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-subtle text-xs text-fg-muted">
                 <tr>
@@ -74,9 +74,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   return (
                     <tr key={r.employeeId}>
                       <td className="px-4 py-2.5"><div className="font-medium">{e?.fullName}</div><div className="text-xs text-fg-muted">{[e?.code, e?.branchName].filter(Boolean).join(" · ")}</div></td>
-                      {codes.map((c) => <td key={c} className="px-3 py-2.5 text-right tnum">{r.byType[c] ? fmtNum(r.byType[c]) : "–"}</td>)}
-                      <td className="px-3 py-2.5 text-right font-medium tnum">{fmtNum(r.paidLeaveDays)}</td>
-                      <td className={`px-4 py-2.5 text-right font-medium tnum ${r.lopDays ? "text-danger" : "text-fg-muted"}`}>{r.lopDays ? fmtNum(r.lopDays) : "–"}</td>
+                      {codes.map((c) => <td key={c} data-label={c} className="px-3 py-2.5 text-right tnum">{r.byType[c] ? fmtNum(r.byType[c]) : "–"}</td>)}
+                      <td data-label="Paid" className="px-3 py-2.5 text-right font-medium tnum">{fmtNum(r.paidLeaveDays)}</td>
+                      <td data-label="LOP" className={`px-4 py-2.5 text-right font-medium tnum ${r.lopDays ? "text-danger" : "text-fg-muted"}`}>{r.lopDays ? fmtNum(r.lopDays) : "–"}</td>
                     </tr>
                   );
                 })}

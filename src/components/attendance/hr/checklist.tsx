@@ -29,7 +29,7 @@ export function Checklist({ items }: { items: ChecklistItem[] }) {
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className={cn("font-medium", clear && "text-fg-muted")}>{c.label}</span>
                 {!clear && c.blocking ? (
-                  <span className="rounded-full bg-danger-soft px-2 py-px text-[11px] font-semibold text-danger">Must fix before locking</span>
+                  <span className="rounded-full bg-danger-soft px-2 py-px text-xs font-semibold text-danger">Must fix before locking</span>
                 ) : null}
               </span>
               <span className="mt-0.5 block text-[13px] text-fg-muted">{clear ? "All clear." : c.hint}</span>

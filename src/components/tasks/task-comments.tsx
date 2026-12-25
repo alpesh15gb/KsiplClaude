@@ -95,7 +95,7 @@ export function TaskComments({
                       {c.synced && ` · ${c.synced}`}
                     </span>
                     {k && (
-                      <StatusPill tone={k.tone} className="py-0 text-[11px]">
+                      <StatusPill tone={k.tone} className="py-0 text-xs">
                         {k.label}
                       </StatusPill>
                     )}

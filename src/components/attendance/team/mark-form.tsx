@@ -289,7 +289,7 @@ export function MarkForm({
                 >
                   <span
                     className={cn(
-                      "inline-flex h-6 min-w-7 items-center justify-center rounded-md border px-1 text-[11px] font-semibold",
+                      "inline-flex h-6 min-w-7 items-center justify-center rounded-md border px-1 text-xs font-semibold",
                       s.cls,
                     )}
                   >

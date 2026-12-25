@@ -76,7 +76,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ emp
                 <CardBody>
                   {st.payables.length ? (
                     <KeyValues items={[...st.payables.map((l) => ({ label: l.hint ? `${l.label} (${l.hint})` : l.label, value: rupees(l.amount) })), { label: "Total payable", value: rupees(st.totalPayable), strong: true }]} />
-                  ) : <p className="text-sm text-fg-muted">Nothing to pay besides the last month&apos;s salary in payroll.</p>}
+                  ) : <EmptyState compact icon={Info} title="Nothing to pay besides the last month's salary in payroll." />}
                 </CardBody>
               </Card>
             )}
@@ -86,7 +86,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ emp
                 <CardBody>
                   {st.deductions.length ? (
                     <KeyValues items={[...st.deductions.map((l) => ({ label: l.hint ? `${l.label} (${l.hint})` : l.label, value: rupees(l.amount) })), { label: "Total recoveries", value: rupees(st.totalDeductions), strong: true }]} />
-                  ) : <p className="text-sm text-fg-muted">No recoveries.</p>}
+                  ) : <EmptyState compact icon={CheckCircle2} title="No recoveries." />}
                 </CardBody>
               </Card>
             )}
@@ -165,7 +165,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ emp
                   ]}
                 />
                 {facts.assets.length > 0 && (
-                  <div className="rounded-[6px] border border-warning/40 bg-warning-soft p-3">
+                  <div className="rounded-[10px] border border-warning/35 bg-warning-soft px-4 py-3">
                     <p className="font-medium">Assets not returned</p>
                     <p className="mt-1 text-xs">{facts.assets.map((a) => `${a.name} (${a.tag})`).join(", ")}. Take them back in Assets, or add a recovery.</p>
                   </div>

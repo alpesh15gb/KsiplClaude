@@ -88,7 +88,7 @@ export default async function StructuresPage({ searchParams }: { searchParams: P
       ) : (
         <Card>
           <CardBody className="overflow-x-auto">
-            <Table>
+            <Table stack>
               <THead>
                 <TR><TH>Component</TH><TH>Type</TH><TH>For PF and gratuity</TH><TH>Prorated</TH><TH>Taxable</TH>{edit && <TH><span className="sr-only">Edit</span></TH>}</TR>
               </THead>
@@ -99,10 +99,10 @@ export default async function StructuresPage({ searchParams }: { searchParams: P
                       <p className="font-medium">{c.name} {!c.active && <StatusPill tone="neutral">Off</StatusPill>}</p>
                       <p className="text-xs text-fg-muted">{c.code}{c.nameInPayslip !== c.name ? ` · on payslip as "${c.nameInPayslip}"` : ""}{c.isStatutory ? " · statutory" : ""}</p>
                     </TD>
-                    <TD>{c.kind === "EARNING" ? "Earning" : "Deduction"}</TD>
-                    <TD className="text-sm">{c.kind === "EARNING" ? CLASS_TEXT[c.labourCodeClass] ?? c.labourCodeClass : "—"}</TD>
-                    <TD>{c.prorate ? "Yes" : "No"}</TD>
-                    <TD>{c.kind === "EARNING" ? (c.taxable ? "Yes" : "No") : "—"}</TD>
+                    <TD label="Type">{c.kind === "EARNING" ? "Earning" : "Deduction"}</TD>
+                    <TD label="For PF and gratuity" className="text-sm">{c.kind === "EARNING" ? CLASS_TEXT[c.labourCodeClass] ?? c.labourCodeClass : "—"}</TD>
+                    <TD label="Prorated">{c.prorate ? "Yes" : "No"}</TD>
+                    <TD label="Taxable">{c.kind === "EARNING" ? (c.taxable ? "Yes" : "No") : "—"}</TD>
                     {edit && <TD><ComponentForm component={c} /></TD>}
                   </TR>
                 ))}

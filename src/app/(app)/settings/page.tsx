@@ -62,7 +62,7 @@ export default async function SettingsPage() {
 
       {sections.map((s) => (
         <section key={s.name} aria-labelledby={`s-${s.name}`}>
-          <h2 id={`s-${s.name}`} className="mb-2 text-[11px] font-semibold tracking-wider text-fg-muted uppercase">
+          <h2 id={`s-${s.name}`} className="mb-2 text-xs font-semibold tracking-wider text-fg-muted uppercase">
             {s.name}
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">

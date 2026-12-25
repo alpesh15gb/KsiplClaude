@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { forbidden, notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Laptop } from "lucide-react";
 import { requireRoute } from "@/lib/auth/session";
-import { PageHeader } from "@/components/ui/misc";
+import { PageHeader, EmptyState } from "@/components/ui/misc";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import { AssignmentList, HeldAssetCard } from "@/components/assets/views";
@@ -39,7 +39,7 @@ export default async function PersonAssetsPage({ params }: { params: Promise<{ e
       <Card>
         <CardHeader title="Holds now" description={held.length ? `${held.length} ${held.length === 1 ? "item" : "items"}` : undefined} />
         {held.length === 0 ? (
-          <p className="px-4 pt-2 pb-4 text-sm text-fg-muted">Nothing right now.</p>
+          <EmptyState compact icon={Laptop} title="Nothing right now." className="mx-4 mb-4" />
         ) : (
           <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
             {held.map((a) => <HeldAssetCard key={a.assignmentId} a={a} href={`/assets/${a.assetId}`} mine={self} />)}

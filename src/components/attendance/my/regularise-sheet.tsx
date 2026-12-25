@@ -123,8 +123,8 @@ export function RegulariseSheet({ initialDate, initialDay, days, today, route, r
       >
         <form id={formId} onSubmit={submit} className="space-y-6" noValidate>
           {formError ? (
-            <div role="alert" className="flex items-start gap-2 rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm text-danger">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <div role="alert" className="flex items-start gap-2 rounded-[10px] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-fg">
+              <CircleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
               <span>{formError}</span>
             </div>
           ) : null}

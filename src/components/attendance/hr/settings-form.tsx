@@ -234,7 +234,7 @@ function RadioCards({ name, value, onChange, options, error, columns = 1 }: {
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {o.label}
-                  {o.badge ? <span className="rounded-full bg-[color-mix(in_srgb,var(--accent-500)_18%,transparent)] px-2 py-px text-[11px] font-semibold text-[color-mix(in_srgb,var(--accent-500)_70%,black)] dark:text-accent">{o.badge}</span> : null}
+                  {o.badge ? <span className="rounded-full bg-[color-mix(in_srgb,var(--accent-500)_18%,transparent)] px-2 py-px text-xs font-semibold text-[color-mix(in_srgb,var(--accent-500)_70%,black)] dark:text-accent">{o.badge}</span> : null}
                 </span>
                 <span className="mt-0.5 block text-[13px] text-fg-muted">{o.help}</span>
               </span>

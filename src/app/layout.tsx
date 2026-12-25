@@ -6,14 +6,15 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: "HRMS",
+  title: { default: "PeopleNexa", template: "%s · PeopleNexa" },
+  applicationName: "PeopleNexa",
   description: "Attendance, timesheets, payroll, leave and assets for Indian businesses",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F26522",
+  themeColor: "#d4501a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

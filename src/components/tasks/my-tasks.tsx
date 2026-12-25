@@ -123,7 +123,7 @@ export function MyTasks({
               {t.n > 0 && (
                 <span
                   className={cn(
-                    "min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tnum",
+                    "min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-semibold tnum",
                     t.key === "new" ? "bg-accent text-[#2b1d05]" : tab === t.key ? "bg-primary-soft text-primary" : "bg-border/70 text-fg-muted",
                   )}
                 >

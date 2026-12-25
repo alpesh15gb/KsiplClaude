@@ -203,7 +203,7 @@ function StatusBanner({ st, people }: { st: PeriodState; people: number }) {
   }
   if (st.status === "REOPENED") {
     return (
-      <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
+      <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-warning/35 bg-warning-soft px-4 py-3 text-sm">
         <LockOpen className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <p>
           <span className="font-medium text-fg">Reopened on {fmtIstDateTime(st.reopenedAt)}</span>

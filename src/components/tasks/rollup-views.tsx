@@ -135,7 +135,7 @@ export function RollupTable({ rows, href, empty }: { rows: RollupRowView[]; href
 function MiniStat({ label, v, danger }: { label: string; v: number; danger?: boolean }) {
   return (
     <div className="rounded-[6px] bg-app/80 py-1.5">
-      <div className="text-[11px] text-fg-muted">{label}</div>
+      <div className="text-xs text-fg-muted">{label}</div>
       <div className={cn("tnum text-base font-semibold", danger && v > 0 && "text-danger")}>{v}</div>
     </div>
   );
@@ -288,7 +288,7 @@ function AttentionCard({ icon: Icon, title, description, tasks, empty, unit }: {
                   </div>
                 </div>
                 {t.days !== null && (
-                  <StatusPill tone={unit === "blocked" ? "warning" : "danger"} className="shrink-0 text-[11px]">
+                  <StatusPill tone={unit === "blocked" ? "warning" : "danger"} className="shrink-0 text-xs">
                     {t.days === 0 ? `${unit} today` : `${plural(t.days, "day")}`}
                   </StatusPill>
                 )}

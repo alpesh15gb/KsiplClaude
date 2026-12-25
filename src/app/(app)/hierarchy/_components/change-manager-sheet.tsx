@@ -182,8 +182,8 @@ function ChangeForm({
       </Field>
 
       {scheduled.length > 0 && (
-        <div className="flex gap-2 rounded-[6px] border border-warning/40 bg-warning-soft px-3 py-2.5 text-sm text-warning">
-          <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <div className="flex gap-2.5 rounded-[10px] border border-warning/35 bg-warning-soft px-4 py-3 text-sm text-fg">
+          <CalendarClock className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           <div>
             Already scheduled:{" "}
             {scheduled.map((s) => `${s.newManagerName ?? "nobody"} from ${formatDate(s.effectiveFrom)}`).join("; ")}. Cancel it in Scheduled

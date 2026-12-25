@@ -223,7 +223,7 @@ function PersonList({ people, byPerson, statusFilter, statusLabel, onOpen }: { p
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="truncate font-medium">{p.name}</span>
                       {p.isManager && (
-                        <StatusPill tone="primary" className="text-[11px]">
+                        <StatusPill tone="primary" className="text-xs">
                           Has a team
                         </StatusPill>
                       )}
@@ -239,7 +239,7 @@ function PersonList({ people, byPerson, statusFilter, statusLabel, onOpen }: { p
 
                 <span className="col-span-2 flex flex-col gap-1 lg:col-span-1">
                   <StackedBar counts={p.bar} />
-                  <span className="text-[11px] text-fg-muted">
+                  <span className="text-xs text-fg-muted">
                     {m.assigned === 0 && m.pending === 0 ? "Nothing due" : `${m.done} of ${m.assigned} due done${m.upcoming ? ` · ${m.upcoming} upcoming` : ""}`}
                   </span>
                 </span>
@@ -335,7 +335,7 @@ function PersonDetail({ person, tasks, drillHref, ...shared }: { person: PersonV
 function Stat({ label, value, danger }: { label: string; value: number; danger?: boolean }) {
   return (
     <div>
-      <dt className="text-[11px] text-fg-muted">{label}</dt>
+      <dt className="text-xs text-fg-muted">{label}</dt>
       <dd className={cn("tnum text-lg font-semibold", danger && "text-danger")}>{value}</dd>
     </div>
   );
@@ -457,12 +457,12 @@ function TaskCard({ task: t, showPerson, selected, toggle, readOnly, now }: { ta
         )}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <span className={cn("tnum", t.overdue ? "font-medium text-danger" : "text-fg-muted")}>{due}</span>
-          {(t.overdue || t.awaiting || (!showPerson && t.bucket !== "todo")) && <TaskStatusPill status={t.status} dueAt={t.dueAt} now={now} verificationRequired={t.awaiting} className="text-[11px]" />}
-          {t.late && <StatusPill tone="warning" className="text-[11px]">{t.late}</StatusPill>}
+          {(t.overdue || t.awaiting || (!showPerson && t.bucket !== "todo")) && <TaskStatusPill status={t.status} dueAt={t.dueAt} now={now} verificationRequired={t.awaiting} className="text-xs" />}
+          {t.late && <StatusPill tone="warning" className="text-xs">{t.late}</StatusPill>}
           <PriorityTag priority={t.priority} />
         </div>
         {(t.blockedReason || t.carryForwardCount > 0 || t.reopenCount > 0 || t.project || t.checklist) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-fg-muted">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
             {t.blockedReason && (
               <span className="text-warning">
                 {t.blockedReason}

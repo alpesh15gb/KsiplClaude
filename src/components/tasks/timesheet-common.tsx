@@ -205,9 +205,9 @@ export function Metric({ label, value, hint, tone, className }: { label: string;
 }
 
 export function SourceTag({ source }: { source: string }) {
-  if (source === "TEAM_ENTRY") return <span className="inline-flex items-center gap-1 text-[11px] text-fg-muted">Entered by your supervisor</span>;
-  if (source === "TASK_DONE") return <span className="inline-flex items-center gap-1 text-[11px] text-fg-muted"><Clock3 className="size-3" aria-hidden /> From a finished task</span>;
-  if (source === "COPIED") return <span className="text-[11px] text-fg-muted">Copied from last week</span>;
+  if (source === "TEAM_ENTRY") return <span className="inline-flex items-center gap-1 text-xs text-fg-muted">Entered by your supervisor</span>;
+  if (source === "TASK_DONE") return <span className="inline-flex items-center gap-1 text-xs text-fg-muted"><Clock3 className="size-3" aria-hidden /> From a finished task</span>;
+  if (source === "COPIED") return <span className="text-xs text-fg-muted">Copied from last week</span>;
   return null;
 }
 

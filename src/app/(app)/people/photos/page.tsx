@@ -7,7 +7,7 @@ import { photoRoster } from "@/lib/services/employee-photos";
 import { PageHeader } from "@/components/ui/misc";
 import { BulkPhotos } from "@/components/people/bulk-photos";
 
-export const metadata = { title: "Employee photos · HRMS" };
+export const metadata = { title: "Employee photos" };
 
 export default async function PeoplePhotosPage() {
   const ctx = await requirePermission("employee.manage");

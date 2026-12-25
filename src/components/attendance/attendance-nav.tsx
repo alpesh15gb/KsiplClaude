@@ -23,7 +23,7 @@ export function AttendanceNav({ items }: { items: AttendanceNavItem[] }) {
           )}
         >
           {i.label}
-          {i.badge ? <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-white tabular-nums">{i.badge}</span> : null}
+          {i.badge ? <span className="rounded-full bg-primary px-1.5 text-xs font-semibold leading-5 text-white tabular-nums">{i.badge}</span> : null}
         </Link>
       ))}
     </nav>

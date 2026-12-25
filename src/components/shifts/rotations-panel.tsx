@@ -83,7 +83,7 @@ function StepStrip({ r, byId }: { r: RotationRow; byId: Map<string, ShiftRow> })
     <div className="flex flex-wrap gap-1">
       {shown.map((s) => {
         const sh = s.shiftId ? byId.get(s.shiftId) : undefined;
-        return <RosterChip key={s.day} code={sh?.code ?? null} colour={sh?.colour ?? null} weeklyOff={!!s.weeklyOff} className="h-6 min-w-9 px-1.5 text-[11px]" />;
+        return <RosterChip key={s.day} code={sh?.code ?? null} colour={sh?.colour ?? null} weeklyOff={!!s.weeklyOff} className="h-6 min-w-9 px-1.5 text-xs" />;
       })}
       {r.steps.length > shown.length && <span className="self-center text-xs text-fg-muted">+{r.steps.length - shown.length} more</span>}
     </div>

@@ -30,12 +30,12 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-h-14 items-center justify-between gap-3 px-4 py-3 lg:px-5", divided && "border-b border-border", className)}>
-      <div className="flex min-w-0 items-center gap-2.5">
+    <div className={cn("flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 lg:px-5", divided && "border-b border-border", className)}>
+      <div className="flex min-w-0 flex-1 basis-48 items-center gap-2.5">
         {icon}
         <div className="min-w-0">
-          <h3 className="truncate text-[16px] leading-6 font-semibold lg:text-[15px]">{title}</h3>
-          {description && <p className="truncate text-xs text-fg-muted">{description}</p>}
+          <h3 className="text-[16px] leading-6 font-semibold lg:truncate lg:text-[15px]">{title}</h3>
+          {description && <p className="mt-0.5 text-xs leading-[18px] text-fg-muted">{description}</p>}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

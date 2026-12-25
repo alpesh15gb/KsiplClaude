@@ -647,7 +647,7 @@ export function RequestForm({
               >
                 <CategoryBadge icon={c.icon} size={36} tone={on ? "primary" : "muted"} />
                 <span className="text-sm leading-5 font-medium">{c.name}</span>
-                {c.open ? <span className="text-[11px] text-fg-muted">{c.open}</span> : c.holds ? <span className="text-[11px] text-fg-muted">You hold {c.holds}</span> : null}
+                {c.open ? <span className="text-xs text-fg-muted">{c.open}</span> : c.holds ? <span className="text-xs text-fg-muted">You hold {c.holds}</span> : null}
               </button>
             );
           })}
@@ -754,7 +754,7 @@ export function FulfilSheet({ request }: { request: { id: string; employee: { id
           {stock === null ? (
             <p className="text-sm text-fg-muted">Looking for stock…</p>
           ) : stock.length === 0 ? (
-            <div className="rounded-[10px] border border-warning/30 bg-warning-soft px-3 py-3 text-sm">
+            <div className="rounded-[10px] border border-warning/35 bg-warning-soft px-4 py-3 text-sm">
               Nothing in this category is in stock. Add the new one to the register first, then issue it here.
               <div className="mt-2"><Link className="font-medium text-primary" href="/assets/new">Add an asset</Link></div>
             </div>

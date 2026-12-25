@@ -30,7 +30,7 @@ export function DayList({ days, today, onOpen }: { days: DayCell[]; today: strin
                   isToday ? "bg-primary text-white" : "bg-subtle text-fg",
                 )}
               >
-                <span className={cn("text-[10px] font-medium tracking-wide uppercase", isToday ? "opacity-90" : "text-fg-muted")}>{weekdayOf(d.date)}</span>
+                <span className={cn("text-[11px] font-medium tracking-wide uppercase", isToday ? "opacity-90" : "text-fg-muted")}>{weekdayOf(d.date)}</span>
                 <span className="tnum text-[17px] leading-5 font-semibold">{Number(d.date.slice(8, 10))}</span>
               </span>
               {waiting ? (
@@ -58,7 +58,7 @@ export function DayList({ days, today, onOpen }: { days: DayCell[]; today: strin
                 {flags.length ? (
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
                     {flags.map((f) => (
-                      <Pill key={f.label} tone={f.tone} className="px-2 py-0 text-[11px] leading-5">
+                      <Pill key={f.label} tone={f.tone} className="px-2 py-0 text-xs leading-5">
                         {f.label}
                       </Pill>
                     ))}
@@ -67,7 +67,7 @@ export function DayList({ days, today, onOpen }: { days: DayCell[]; today: strin
               </span>
               <span className="tnum hidden w-20 shrink-0 text-right sm:block">
                 <span className="block text-sm font-semibold text-fg">{d.workedMinutes ? fmtMinutes(d.workedMinutes) : "—"}</span>
-                <span className="block text-[11px] text-fg-muted">worked</span>
+                <span className="block text-xs text-fg-muted">worked</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden />
             </button>

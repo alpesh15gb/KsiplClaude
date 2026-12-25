@@ -147,7 +147,7 @@ export default async function ContractorPage({ params }: { params: Promise<{ id:
           {workers.length === 0 ? (
             <EmptyState icon={Plus} title="No workers yet." />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR><TH>Code</TH><TH>Name</TH><TH>Work</TH><TH>Site</TH><TH className="text-right">Daily wage</TH><TH>From</TH><TH>PF / ESI</TH>{access.manage && <TH />}</TR>
               </THead>
@@ -155,15 +155,15 @@ export default async function ContractorPage({ params }: { params: Promise<{ id:
                 {workers.map((w) => (
                   <TR key={w.id} className={w.status === "LEFT" ? "text-fg-muted" : undefined}>
                     <TD className="tnum">{w.code}</TD>
-                    <TD>
+                    <TD label="Name">
                       <p className="font-medium">{w.fullName}</p>
                       {w.status === "LEFT" && <p className="text-xs">Left {w.endDate ? formatDate(w.endDate) : ""}</p>}
                     </TD>
-                    <TD>{[SKILL_LABEL[w.skill], w.trade].filter(Boolean).join(", ")}</TD>
-                    <TD>{w.projectName ?? "—"}</TD>
-                    <TD className="text-right tnum">{rupees(w.dailyWage)}</TD>
-                    <TD>{formatDate(w.startDate)}</TD>
-                    <TD className="text-xs">{w.uan ? "UAN ✓" : "No UAN"} · {w.esicIp ? "IP ✓" : "No IP"}</TD>
+                    <TD label="Work">{[SKILL_LABEL[w.skill], w.trade].filter(Boolean).join(", ")}</TD>
+                    <TD label="Site">{w.projectName ?? "—"}</TD>
+                    <TD label="Daily wage" className="text-right tnum">{rupees(w.dailyWage)}</TD>
+                    <TD label="From">{formatDate(w.startDate)}</TD>
+                    <TD label="PF / ESI" className="text-xs">{w.uan ? "UAN ✓" : "No UAN"} · {w.esicIp ? "IP ✓" : "No IP"}</TD>
                     {access.manage && (
                       <TD>
                         <FormSheet

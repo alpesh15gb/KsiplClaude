@@ -12,7 +12,7 @@ import { selfieUrl } from "@/lib/services/attendance/selfies";
 import { PhotoManager } from "@/components/people/photo-manager";
 import { revealFieldAction } from "./actions";
 
-export const metadata = { title: "Profile · HRMS" };
+export const metadata = { title: "Profile" };
 
 export default async function EmployeeProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -5,7 +5,7 @@ import { getContext } from "@/lib/auth/session";
 import { needsFirstRunSetup } from "@/lib/services/first-run";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in · HRMS" };
+export const metadata: Metadata = { title: "Sign in" };
 
 const POINTS = [
   { icon: Fingerprint, text: "Biometric and phone punches, worked out into attendance for you" },
@@ -25,8 +25,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div aria-hidden className="absolute -top-24 -right-24 size-72 rounded-full border-[40px] border-white/5" />
         <div aria-hidden className="absolute -bottom-40 -left-24 size-96 rounded-full bg-white/[0.03]" />
         <div className="relative flex items-center gap-2.5">
-          <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold">HR</span>
-          <span className="text-lg font-semibold">HRMS</span>
+          <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold">PN</span>
+          <span className="text-lg font-semibold">PeopleNexa</span>
         </div>
         <div className="relative">
           <h1 className="max-w-md text-[34px] leading-[42px] font-bold">Your people, their time and their pay, in one place.</h1>
@@ -50,8 +50,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-[420px] rounded-[10px] border border-border bg-surface p-6 shadow-card sm:p-8">
           <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-            <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-white">HR</span>
-            <span className="text-lg font-semibold">HRMS</span>
+            <span className="flex size-10 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-white">PN</span>
+            <span className="text-lg font-semibold">PeopleNexa</span>
           </div>
           <h2 className="text-[24px] leading-8 font-bold">Sign in</h2>
           <p className="mt-1 text-sm text-fg-muted">Use your work email or mobile number.</p>
