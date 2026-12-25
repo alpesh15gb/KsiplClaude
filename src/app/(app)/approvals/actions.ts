@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { AuthError, assertPermission } from "@/lib/auth/session";
-import { approveMany, decideApproval, saveOutsidePunchRule, type DecideInput } from "@/lib/services/approvals";
+import { approveMany, decideApproval, saveApprovalTiming, saveOutsidePunchRule, type DecideInput } from "@/lib/services/approvals";
+import { decideAsAdmin, passApproval, searchApprovers } from "@/lib/services/approval-flow";
 import type { Result } from "@/lib/services/org-common";
 
 async function run<T>(fn: (ctx: Awaited<ReturnType<typeof assertPermission>>) => Promise<Result<T>>): Promise<Result<T>> {
@@ -28,4 +29,27 @@ export async function saveOutsidePunchRuleAction(input: { outsidePunchApproval: 
 
 export async function approveManyAction(input: { requestIds: string[] }) {
   return run((ctx) => approveMany(ctx, input));
+}
+
+export async function stepInAction(input: { requestId: string; decision: "APPROVE" | "REJECT"; reason: string }) {
+  return run((ctx) => decideAsAdmin(ctx, input));
+}
+
+export async function passApprovalAction(input: { requestId: string; toEmployeeId: string; reason: string; stepId?: string }) {
+  return run((ctx) => passApproval(ctx, input));
+}
+
+/** Read-only search for the "Pass on" picker (no page refresh). */
+export async function searchApproversAction(q: string) {
+  try {
+    const ctx = await assertPermission("approvals.inbox");
+    return await searchApprovers(ctx, q);
+  } catch (e) {
+    if (e instanceof AuthError) return { ok: false as const, status: 403 as const, error: e.message };
+    throw e;
+  }
+}
+
+export async function saveApprovalTimingAction(input: { approvalReminderHours: number | string; approvalEscalateHours: number | string }) {
+  return run((ctx) => saveApprovalTiming(ctx, input));
 }

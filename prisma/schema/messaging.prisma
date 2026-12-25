@@ -1,0 +1,102 @@
+// CORE (owner: integrator). Outbound messages: SMS, WhatsApp and phone push (review item 3).
+// The in-app bell stays in WorkNotification (tasks.prisma). Each bell entry that should
+// also reach a phone gets NotificationDelivery rows, sent by the "messages" job.
+// No provider is built in: HR picks one in Settings > Messages and pastes its keys.
+
+enum SmsProvider {
+  NONE
+  MSG91
+  WEBHOOK
+}
+
+enum WhatsappProvider {
+  NONE
+  META_CLOUD
+  WEBHOOK
+}
+
+enum DeliveryChannel {
+  SMS
+  WHATSAPP
+  PUSH
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// One row per company. Keys and secrets are encrypted with FIELD_ENCRYPTION_KEY.
+model MessagingSettings {
+  tenantId             String           @id
+  smsProvider          SmsProvider      @default(NONE)
+  /// MSG91 authkey (encrypted).
+  msg91AuthKeyEnc      String?
+  /// DLT-approved 6-letter sender ID.
+  msg91SenderId        String?
+  /// MSG91 template for sign-in codes; the code goes in the variable named by msg91OtpVar.
+  msg91OtpTemplateId   String?
+  msg91OtpVar          String           @default("otp")
+  /// MSG91 template for alerts; the alert text goes in msg91AlertVar.
+  msg91AlertTemplateId String?
+  msg91AlertVar        String           @default("message")
+  whatsappProvider     WhatsappProvider @default(NONE)
+  /// Meta WhatsApp Cloud API phone number ID and access token (encrypted).
+  waPhoneNumberId      String?
+  waAccessTokenEnc     String?
+  /// Approved template name with one body variable for the alert text.
+  waAlertTemplate      String?
+  waTemplateLang       String           @default("en")
+  /// Your own gateway: we POST JSON signed with HMAC-SHA256 of the body.
+  webhookUrl           String?
+  webhookSecretEnc     String?
+  /// Which alerts go beyond the bell.
+  pushEnabled          Boolean          @default(true)
+  smsAlerts            Boolean          @default(false)
+  whatsappAlerts       Boolean          @default(false)
+  updatedAt            DateTime         @updatedAt
+  updatedByUserId      String?
+}
+
+/// A phone that receives push alerts (Expo push token from the mobile app).
+model PushDevice {
+  id         String    @id @default(cuid())
+  tenantId   String
+  userId     String
+  employeeId String?
+  token      String    @unique
+  platform   String?
+  deviceName String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  disabledAt DateTime?
+
+  @@index([tenantId, employeeId])
+  @@index([userId])
+}
+
+/// One outbound message. The phone number or token is looked up when it is sent, never stored here.
+model NotificationDelivery {
+  id                  String          @id @default(cuid())
+  tenantId            String
+  notificationId      String?
+  recipientEmployeeId String
+  channel             DeliveryChannel
+  kind                String
+  title               String
+  body                String?
+  status              DeliveryStatus  @default(QUEUED)
+  attempts            Int             @default(0)
+  /// Masked number or device, for the delivery log.
+  sentTo              String?
+  providerRef         String?
+  error               String?
+  notBefore           DateTime        @default(now())
+  createdAt           DateTime        @default(now())
+  sentAt              DateTime?
+
+  @@index([status, notBefore])
+  @@index([tenantId, createdAt])
+}

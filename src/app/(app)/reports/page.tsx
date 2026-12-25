@@ -1,6 +1,6 @@
 // Reports hub (ui-guide §7.12): every report this person can open, grouped by area.
 import Link from "next/link";
-import { CalendarCheck, ChevronRight, IndianRupee, ListChecks, Lock, Plane, Users, type LucideIcon } from "lucide-react";
+import { CalendarCheck, ChevronRight, HardHat, IndianRupee, ListChecks, Lock, Plane, Users, type LucideIcon } from "lucide-react";
 import { requireRoute } from "@/lib/auth/session";
 import { availableReports } from "@/lib/services/reports";
 import type { ReportDef } from "@/lib/services/reports/types";
@@ -14,10 +14,11 @@ const ICONS: Record<ReportDef["icon"], LucideIcon> = {
   "calendar-check": CalendarCheck,
   plane: Plane,
   "indian-rupee": IndianRupee,
+  "hard-hat": HardHat,
   "list-checks": ListChecks,
 };
 
-const AREAS: ReportDef["area"][] = ["People", "Attendance", "Leave", "Payroll", "Tasks"];
+const AREAS: ReportDef["area"][] = ["People", "Attendance", "Leave", "Payroll", "Sites", "Tasks"];
 
 export default async function ReportsPage() {
   const ctx = await requireRoute("/reports");

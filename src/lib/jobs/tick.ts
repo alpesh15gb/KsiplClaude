@@ -7,6 +7,10 @@
 //   missed-punches        every minute it looks for connections whose own check interval is over: asks eBioServer for
 //                         punches its live push didn't deliver (today and yesterday; the last 7 days once a night)
 //   tasks                 every 5 minutes: recurring tasks, overdue pushes, end-of-day and MD summaries
+//   approvals             every minute: tells approvers about new requests, sends reminders, passes on
+//                         requests nobody decided in time (or whose approver left or is on leave)
+//   messages              every minute: sends queued phone push, SMS and WhatsApp alerts (Settings > Messages)
+//   contract-punches      every 10 min: machine punches of contract workers fill the muster
 //   nightly               once a day after 02:00 IST, per company (?job=nightly runs it again now): re-checks the last 7 days of
 //                         attendance, deletes phone selfies never used for a punch, expires old comp-offs,
 //                         reminds people and HR about documents that are about to expire
@@ -19,11 +23,14 @@ import { deleteUnusedSelfies } from "@/lib/services/attendance/selfies";
 import { expireCompOffs } from "@/lib/services/leave/admin";
 import { runTaskJobs } from "@/lib/services/tasks/jobs";
 import { sendExpiryReminders } from "@/lib/services/documents";
+import { runApprovalJobs } from "@/lib/services/approval-flow";
+import { processDeliveries } from "@/lib/services/messaging";
+import { syncMachinePunches } from "@/lib/services/contractors/daily";
 
-export type JobName = "attendance-recompute" | "attendance-health" | "tasks" | "nightly" | "missed-punches";
-export const JOB_NAMES: JobName[] = ["attendance-recompute", "attendance-health", "tasks", "nightly", "missed-punches"];
+export type JobName = "attendance-recompute" | "attendance-health" | "tasks" | "nightly" | "missed-punches" | "approvals" | "messages" | "contract-punches";
+export const JOB_NAMES: JobName[] = ["attendance-recompute", "attendance-health", "tasks", "nightly", "missed-punches", "approvals", "messages", "contract-punches"];
 
-const EVERY_MIN: Record<Exclude<JobName, "nightly">, number> = { "attendance-recompute": 1, "attendance-health": 10, tasks: 5, "missed-punches": 1 };
+const EVERY_MIN: Record<Exclude<JobName, "nightly">, number> = { "attendance-recompute": 1, "attendance-health": 10, tasks: 5, "missed-punches": 1, approvals: 1, messages: 1, "contract-punches": 10 };
 const NIGHTLY_AFTER = "02:00";
 const NIGHTLY_KIND = "NIGHTLY";
 const LOCK_KEY = 482_719_311; // any fixed number; pg_try_advisory_xact_lock
@@ -87,6 +94,12 @@ async function runOne(job: JobName, now: Date, asked: boolean): Promise<unknown>
       return checkMissedPunches({ now, force: asked });
     case "nightly":
       return runNightly(now, asked);
+    case "approvals":
+      return runApprovalJobs(now);
+    case "messages":
+      return processDeliveries(now);
+    case "contract-punches":
+      return syncMachinePunches(now);
   }
 }
 

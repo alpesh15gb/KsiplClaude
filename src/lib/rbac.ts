@@ -244,6 +244,7 @@ const CORE_ROUTE_PERMISSIONS: { prefix: string; any: Permission[] }[] = [
   { prefix: "/organization", any: ["org.manage", "org.statutory.manage"] },
   { prefix: "/hierarchy", any: ["hierarchy.manage"] },
   { prefix: "/access", any: ["access.manage"] },
+  { prefix: "/messaging", any: ["settings.manage"] },
   { prefix: "/audit", any: ["audit.view"] },
   { prefix: "/people", any: ["employee.view.all", "employee.view.team", "directory.view"] },
   { prefix: "/org-chart", any: ["orgchart.view"] },

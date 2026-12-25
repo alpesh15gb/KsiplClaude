@@ -25,4 +25,5 @@ export const contractorsModule = defineModule({
     { group: "Workforce", href: "/contractors", label: "Contract labour", icon: "hard-hat", any: [CONTRACTORS_MANAGE, CONTRACTORS_VIEW, CONTRACTORS_MUSTER], after: "/documents" },
   ],
   routes: [{ prefix: "/contractors", any: [CONTRACTORS_MANAGE, CONTRACTORS_VIEW, CONTRACTORS_MUSTER] }],
+  endpoints: ["GET /api/v1/contractors/day?date=YYYY-MM-DD", "POST /api/v1/contractors/day"],
 });

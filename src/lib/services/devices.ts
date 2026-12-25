@@ -604,7 +604,8 @@ export async function listUnmapped(ctx: AppContext, page = 1) {
   const offset = (Math.max(1, page) - 1) * UNMAPPED_PAGE_SIZE;
   const cond = Prisma.sql`r."tenantId" = ${T} AND r."ebioCode" IS NOT NULL AND r.source <> 'MOBILE'
     AND NOT EXISTS (SELECT 1 FROM "EmployeeBiometricIdentity" i WHERE i."tenantId" = r."tenantId" AND i."ebioCode" = r."ebioCode"
-      AND i."validFrom" <= r."punchLocal"::date AND (i."validTo" IS NULL OR i."validTo" >= r."punchLocal"::date))`;
+      AND i."validFrom" <= r."punchLocal"::date AND (i."validTo" IS NULL OR i."validTo" >= r."punchLocal"::date))
+    AND NOT EXISTS (SELECT 1 FROM "ContractWorker" w WHERE w."tenantId" = r."tenantId" AND w."machineCode" = r."ebioCode")`;
   const [rows, total] = await Promise.all([
     prisma.$queryRaw<{ ebioCode: string; count: number; firstSeen: Date; lastSeen: Date; device: string | null }[]>`
       SELECT r."ebioCode" AS "ebioCode", COUNT(*)::int AS count, MIN(r."punchLocal") AS "firstSeen", MAX(r."punchLocal") AS "lastSeen",

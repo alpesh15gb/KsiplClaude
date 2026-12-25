@@ -89,7 +89,7 @@ describe("reports scope", () => {
 
   it("plain employees get no reports at all", async () => {
     const ctx = await ctxOf(ids.employee);
-    for (const key of ["headcount", "attendance", "leave", "payroll", "tasks"]) {
+    for (const key of ["headcount", "attendance", "leave", "payroll", "sites", "tasks"]) {
       const res = await runReport(ctx, key, {}, NOW);
       expect(res.ok ? 200 : res.status).toBe(403);
     }
@@ -110,7 +110,7 @@ describe("reports scope", () => {
     // HR without salary access still gets the other company reports, and sees why payroll is closed.
     const hrNoPay = availableReports(await ctxOf(ids.hrNoPay));
     expect(hrNoPay.reports.map((r) => r.key).sort()).toEqual(["attendance", "headcount", "leave", "tasks"]);
-    expect(hrNoPay.locked.map((l) => l.def.key)).toEqual(["payroll"]);
+    expect(hrNoPay.locked.map((l) => l.def.key)).toEqual(["payroll", "sites"]);
     expect(hrNoPay.locked[0].reason).toMatch(/salary/i);
     // No download was recorded for the refused exports.
     expect(await prisma.auditLog.count({ where: { action: "reports.export" } })).toBe(0);

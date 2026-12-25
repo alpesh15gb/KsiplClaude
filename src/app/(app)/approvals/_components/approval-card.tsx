@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CircleDashed, Clock, MapPin, Minus, X } from "lucide-react";
+import { Check, CircleDashed, Clock, Forward, MapPin, Minus, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import type {
   ApprovalStepView,
 } from "@/lib/services/approvals";
 import { decideApprovalAction } from "../actions";
+import { StepInActions } from "./step-in";
 
 const MONTHS = [
   "Jan",
@@ -247,9 +248,10 @@ export function ApprovalCard({ card }: { card: Card_ }) {
             <Check /> {pending ? "Saving…" : "Approve"}
           </Button>
         </div>
-      ) : (
+      ) : card.canStepIn || card.canPassOn ? null : (
         <div className="pb-4" />
       )}
+      <StepInActions card={card} />
 
       <Sheet open={rejectOpen} onOpenChange={setRejectOpen}>
         <SheetContent
@@ -347,14 +349,16 @@ const STEP_ICON: Record<string, React.ReactNode> = {
   REJECTED: <X className="size-3.5 text-danger" aria-hidden />,
   SKIPPED: <Minus className="size-3.5 text-fg-muted" aria-hidden />,
   WAITING: <CircleDashed className="size-3.5 text-warning" aria-hidden />,
+  ESCALATED: <Forward className="size-3.5 text-fg-muted" aria-hidden />,
+  REASSIGNED: <Forward className="size-3.5 text-fg-muted" aria-hidden />,
 };
 const STEP_WORD: Record<string, string> = {
   APPROVED: "approved",
   REJECTED: "rejected",
   SKIPPED: "not needed",
   WAITING: "waiting",
-  ESCALATED: "escalated",
-  REASSIGNED: "reassigned",
+  ESCALATED: "passed on (no decision in time)",
+  REASSIGNED: "passed on",
 };
 
 /** "Sunil Patil ✓ approved · Priya Nair – not needed" (ui-guide §8 chain visible). */

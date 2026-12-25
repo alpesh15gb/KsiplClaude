@@ -24,6 +24,10 @@ const CORE_ENDPOINTS = [
   "GET /api/v1/shifts",
   "GET /api/v1/approvals",
   "POST /api/v1/approvals/:id/decision",
+  "POST /api/v1/approvals/:id/step-in",
+  "POST /api/v1/approvals/:id/pass",
+  "POST /api/v1/me/push-token",
+  "DELETE /api/v1/me/push-token",
   "GET /api/v1/attendance/punch-settings",
   "POST /api/v1/attendance/mobile-punch",
 ];

@@ -50,6 +50,10 @@ model Tenant {
   managerScopeAllLevels Boolean              @default(true)
   /// Mobile punch outside the assigned location goes to the reporting manager and HR: ANY_ONE of them decides, or BOTH must approve
   outsidePunchApproval  OutsidePunchApproval @default(ANY_ONE)
+  /// Remind an approver after this many hours of waiting (0 = never).
+  approvalReminderHours Int                  @default(24)
+  /// Pass a request to the approver's own manager (or HR) after this many hours (0 = never).
+  approvalEscalateHours Int                  @default(48)
   setupCompletedAt      DateTime?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt

@@ -1,7 +1,9 @@
-// In-app bell for task and timesheet events (spec §7.10). Push and email are
-// hooks: deliverPush/deliverEmail log today and are where a provider plugs in.
+// In-app bell for task, timesheet, approval and expense events (spec §7.10).
+// Each new bell entry is also queued for phone push, and approval alerts for SMS
+// and WhatsApp, when those are set up in Settings > Messages (services/messaging).
 import "server-only";
 import { prisma } from "@/lib/db";
+import { queueDeliveries } from "@/lib/services/messaging";
 import { istTime } from "./core";
 
 export type NotifyInput = {
@@ -64,13 +66,13 @@ export async function notify(n: NotifyInput, now = new Date()) {
       holdUntil: n.urgent ? null : holdUntil(now),
     },
   });
-  deliverPush(row.recipientEmployeeId, row.title, row.body ?? undefined);
+  try {
+    await queueDeliveries({ tenantId: row.tenantId, notificationId: row.id, recipientEmployeeId: row.recipientEmployeeId, kind: row.kind, title: row.title, body: row.body, href: row.href, holdUntil: row.holdUntil });
+  } catch (e) {
+    // The bell entry is what matters; a queue hiccup must never fail the action that raised it.
+    console.error("[messages] couldn't queue phone alerts", e);
+  }
   return row;
-}
-
-/** Push provider hook (FCM/APNs through Expo in the mobile app). */
-export function deliverPush(employeeId: string, title: string, body?: string) {
-  if (process.env.TASKS_LOG_DELIVERY === "true") console.info(`[push] ${employeeId}: ${title}${body ? ` — ${body}` : ""}`);
 }
 
 /** Email hook for the end-of-day summary and MD digest (setting, default off). */

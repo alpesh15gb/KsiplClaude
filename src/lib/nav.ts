@@ -62,6 +62,7 @@ const CORE_NAV_GROUPS: NavGroup[] = [
       { href: "/hierarchy", label: "Reporting & approval chains", icon: "git-fork", any: ["hierarchy.manage"] },
       { href: "/organization/payroll", label: "Payroll settings", icon: "indian-rupee", any: ["payroll.run", "settings.manage"] },
       { href: "/access", label: "Roles & access", icon: "shield", any: ["access.manage"] },
+      { href: "/messaging", label: "Messages & alerts", icon: "message-square", any: ["settings.manage"] },
     ],
   },
 ];
