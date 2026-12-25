@@ -77,6 +77,9 @@ model ContractWorker {
   dailyWagePaise BigInt
   /// Site they work at (core Project id)
   projectId      String?
+  /// The worker's number on the site's attendance machine. Punches with this code fill
+  /// empty days in the muster (see src/lib/services/contractors/daily.ts).
+  machineCode    String?
   startDate      DateTime             @db.Date
   endDate        DateTime?            @db.Date
   status         ContractWorkerStatus @default(ACTIVE)
@@ -87,6 +90,7 @@ model ContractWorker {
   attendance ContractAttendance[]
 
   @@unique([tenantId, code])
+  @@unique([tenantId, machineCode])
   @@index([tenantId, contractorId, status])
   @@index([tenantId, projectId])
 }
@@ -100,6 +104,8 @@ model ContractAttendance {
   month       String
   days        String[]
   otHours     Decimal        @default(0) @db.Decimal(6, 2)
+  /// Day numbers (1-31) the attendance machine filled; a person's mark on that day replaces it.
+  machineDays Int[]          @default([])
   updatedById String?
   updatedAt   DateTime       @updatedAt
 

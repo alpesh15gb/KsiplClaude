@@ -22,6 +22,7 @@ const ABOUT: Record<string, { section: string; note: string }> = {
   "/master-data": { section: "Company", note: "Lists used on forms: banks, documents, reasons" },
   "/hierarchy": { section: "People & access", note: "Who reports to whom and who approves what" },
   "/access": { section: "People & access", note: "Roles, permissions and who holds them" },
+  "/messaging": { section: "People & access", note: "SMS sign-in codes, WhatsApp and phone alerts" },
   "/devices": { section: "Time & leave", note: "Biometric devices, mobile punching and geofences" },
   "/leave/settings": { section: "Time & leave", note: "Leave types, policies, carry-forward and encashment" },
   "/organization/payroll": { section: "Payroll", note: "Pay components, statutory rules and pay dates" },

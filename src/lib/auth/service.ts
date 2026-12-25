@@ -151,17 +151,21 @@ export async function revokeAllSessions(userId: string) {
 }
 
 // ─── Mobile OTP (stub) ─────────────────────────────────────────────────────
-// No SMS provider is wired yet. requestOtp() stores a hashed code; delivery is
-// a stub that logs the code on the server when OTP_DEV_ECHO=true. Swap
-// `deliverOtp` for an SMS gateway (MSG91, Gupshup, Twilio...) later.
+// Codes go out by SMS through the company's provider (Settings > Messages,
+// services/messaging). Without one, requestOtp() says so plainly instead of
+// pretending a code was sent. OTP_DEV_ECHO=true (never in production) shows the
+// code on screen for local testing, with or without a provider.
 
-async function deliverOtp(phone: string, code: string) {
-  if (process.env.OTP_DEV_ECHO === "true" && process.env.NODE_ENV !== "production") {
-    console.info(`[otp-stub] Login code for ${phone.slice(0, 2)}******${phone.slice(-2)}: ${code}`);
-  }
+const devEcho = () => process.env.OTP_DEV_ECHO === "true" && process.env.NODE_ENV !== "production";
+export const OTP_NOT_SET_UP = "Sign-in by SMS code isn't set up for your company yet. Use your password, or ask HR to reset it.";
+
+async function deliverOtp(tenantId: string, phone: string, code: string) {
+  if (devEcho()) console.info(`[otp-dev] Login code for ${phone.slice(0, 2)}******${phone.slice(-2)}: ${code}`);
+  const { sendOtpSms } = await import("@/lib/services/messaging");
+  await sendOtpSms(tenantId, phone, code);
 }
 
-export async function requestOtp(rawPhone: string): Promise<{ ok: true; devCode?: string } | { ok: false; error: string }> {
+export async function requestOtp(rawPhone: string): Promise<{ ok: true; devCode?: string } | { ok: false; error: string; notSetUp?: boolean }> {
   const phone = normalizePhone(rawPhone);
   if (!phone) return { ok: false, error: "Enter a valid 10-digit mobile number." };
   const recent = await prisma.otpRequest.count({
@@ -169,14 +173,18 @@ export async function requestOtp(rawPhone: string): Promise<{ ok: true; devCode?
   });
   if (recent >= 3) return { ok: false, error: "Too many codes requested. Wait 10 minutes and try again." };
 
+  if (!devEcho()) {
+    const { otpSignInAvailable } = await import("@/lib/services/messaging");
+    if (!(await otpSignInAvailable())) return { ok: false, error: OTP_NOT_SET_UP, notSetUp: true };
+  }
   const user = await prisma.user.findUnique({ where: { phone } });
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   // Always store a request (even for unknown numbers) so the response doesn't reveal who has an account.
   await prisma.otpRequest.create({
     data: { phone, codeHash: hashToken(code), expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * 60_000) },
   });
-  if (user?.isActive) await deliverOtp(phone, code);
-  const echo = process.env.OTP_DEV_ECHO === "true" && process.env.NODE_ENV !== "production" && user?.isActive;
+  if (user?.isActive) await deliverOtp(user.tenantId, phone, code);
+  const echo = devEcho() && user?.isActive;
   return { ok: true, devCode: echo ? code : undefined };
 }
 

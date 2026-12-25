@@ -33,7 +33,10 @@ export async function getPeriodState(ctx: AppContext, month?: string): Promise<R
     prisma.employee.count({ where: empWhere }),
     prisma.attendanceDay.count({ where: { tenantId, attendanceDate: { gte: dbDate(from), lte: dbDate(to) }, isMissedPunch: true, status: { in: ["MISSED_PUNCH", "HALF_DAY"] } } }),
     prisma.attendanceRegularisation.count({ where: { tenantId, status: "PENDING", fromDate: { lte: dbDate(to) }, toDate: { gte: dbDate(from) } } }),
-    prisma.rawPunch.count({ where: { tenantId, employeeId: null, source: { not: "MOBILE" }, flags: { has: "UNMAPPED_EMPLOYEE" }, punchLocal: { gte: dbDate(from), lt: dbDate(addDays(to, 1)) } } }),
+    // Contract workers punch on the same machines; their codes fill the contract muster instead.
+    prisma.contractWorker.findMany({ where: { tenantId, machineCode: { not: null } }, select: { machineCode: true } }).then((cw) =>
+      prisma.rawPunch.count({ where: { tenantId, employeeId: null, source: { not: "MOBILE" }, flags: { has: "UNMAPPED_EMPLOYEE" }, punchLocal: { gte: dbDate(from), lt: dbDate(addDays(to, 1)) }, ...(cw.length ? { NOT: { ebioCode: { in: cw.map((c) => c.machineCode!) } } } : {}) } }),
+    ),
     prisma.biometricDevice.count({ where: { tenantId, status: "OFFLINE", isAttendanceDevice: true } }),
     prisma.attendanceDay.groupBy({ by: ["employeeId"], where: { tenantId, attendanceDate: { gte: dbDate(from), lte: dbDate(to) }, shiftSource: "NONE", status: { notIn: ["WEEKLY_OFF", "HOLIDAY", "NOT_JOINED", "SEPARATED", "ON_LEAVE"] } } }),
     prisma.attendanceDay.count({ where: { tenantId, attendanceDate: { gte: dbDate(from), lte: dbDate(to) } } }),

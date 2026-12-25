@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormSheet } from "@/components/payroll/client";
 import { CONTRACTORS_MANAGE, CONTRACTORS_MUSTER, CONTRACTORS_VIEW } from "@/lib/modules/contractors";
 import { contractorAccess, listContractors, thisMonthIST } from "@/lib/services/contractors";
+import { siteDay } from "@/lib/services/contractors/daily";
 import { formatDate } from "@/lib/utils";
 import { saveContractorAction } from "./actions";
 import { CONTRACTOR_FIELDS } from "./_fields";
@@ -29,6 +30,8 @@ export default async function ContractorsPage() {
   const rows = res.data;
   const alerts = rows.filter((r) => r.status === "ACTIVE" && r.licence !== "ok").length;
   const month = thisMonthIST();
+  const today = await siteDay(ctx);
+  const t = today.ok ? today.data.counts : null;
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -54,6 +57,22 @@ export default async function ContractorsPage() {
             {alerts === 1 ? "1 active contractor needs" : `${alerts} active contractors need`} a labour licence added or renewed.
           </CardBody>
         </Card>
+      )}
+      {t && t.total > 0 && (
+        <Link href="/contractors/today" className="block rounded-[10px] focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none">
+          <Card className="transition-colors hover:border-primary/50">
+            <CardBody className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-medium">Today on site</p>
+                <p className="text-sm text-fg-muted">
+                  {t.present} present{t.half ? `, ${t.half} half day` : ""}{t.absent ? `, ${t.absent} absent` : ""}
+                  {t.unmarked ? `. ${t.unmarked} not marked yet` : ""} across {today.ok ? today.data.sites.length : 0} {today.ok && today.data.sites.length === 1 ? "site" : "sites"}.
+                </p>
+              </div>
+              <span className="text-sm font-medium text-primary">{access.muster ? "Mark today" : "See who's on site"}</span>
+            </CardBody>
+          </Card>
+        </Link>
       )}
       <Card>
         <CardBody>

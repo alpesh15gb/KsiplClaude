@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { CalendarCheck, Fingerprint, IndianRupee, ShieldCheck } from "lucide-react";
 import { getContext } from "@/lib/auth/session";
 import { needsFirstRunSetup } from "@/lib/services/first-run";
+import { otpSignInAvailable } from "@/lib/services/messaging";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -18,6 +19,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // A brand-new installation has no company yet: send the first visitor to setup.
   if (await needsFirstRunSetup()) redirect("/get-started");
   const { next } = await searchParams;
+  // The OTP button only shows once a company has an SMS provider (or in local testing).
+  const otp = (process.env.OTP_DEV_ECHO === "true" && process.env.NODE_ENV !== "production") || (await otpSignInAvailable().catch(() => false));
   return (
     <div className="flex min-h-dvh bg-app">
       {/* Brand panel (large screens) */}
@@ -55,7 +58,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
           <h2 className="text-[24px] leading-8 font-bold">Sign in</h2>
           <p className="mt-1 text-sm text-fg-muted">Use your work email or mobile number.</p>
-          <LoginForm next={next} />
+          <LoginForm next={next} otp={otp} />
         </div>
       </div>
     </div>

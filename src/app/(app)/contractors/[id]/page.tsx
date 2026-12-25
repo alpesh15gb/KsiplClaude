@@ -44,6 +44,7 @@ const workerInitial = (w: WorkerItem): Record<string, string> => ({
   trade: w.trade ?? "",
   dailyWage: String(w.dailyWage),
   projectId: w.projectId ?? "",
+  machineCode: w.machineCode ?? "",
   startDate: w.startDate,
   endDate: w.endDate ?? "",
 });

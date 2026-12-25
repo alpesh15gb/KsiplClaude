@@ -11,6 +11,7 @@ import { headcountReport } from "./headcount";
 import { attendanceReport } from "./attendance";
 import { leaveReport } from "./leave";
 import { payrollMonth, payrollReport } from "./payroll";
+import { sitesReport } from "./sites";
 import { tasksReport } from "./tasks";
 import { REPORT_BY_KEY, REPORTS, isReportKey, type FilterOptions, type ReportData, type ReportDef, type ReportFilters, type ReportKey, type ReportTable } from "./types";
 
@@ -24,11 +25,12 @@ const BUILDERS: Record<ReportKey, Builder> = {
   attendance: attendanceReport,
   leave: leaveReport,
   payroll: payrollReport,
+  sites: sitesReport,
   tasks: (ctx, a, f) => tasksReport(ctx, a, f),
 };
 
 /** The table a plain "CSV" download gives (Excel gets every table). */
-const MAIN_TABLE: Record<ReportKey, string> = { headcount: "branch", attendance: "muster", leave: "usage", payroll: "register", tasks: "people" };
+const MAIN_TABLE: Record<ReportKey, string> = { headcount: "branch", attendance: "muster", leave: "usage", payroll: "register", sites: "sites", tasks: "people" };
 
 /** Reports this person can open, for the hub. */
 export function availableReports(ctx: AppContext): { access: ReportAccess; reports: ReportDef[]; locked: { def: ReportDef; reason: string }[] } {
@@ -56,8 +58,8 @@ export async function runReport(ctx: AppContext, key: string, sp: SearchParams, 
   const access = reportAccess(ctx);
   if (!canOpenReport(access, def)) return reportDenied(access, def);
   let filters = parseFilters(sp, def, now);
-  if (key === "payroll") filters = { ...filters, month: await payrollMonth(ctx, filters), monthGiven: true };
-  const filtersLocked = key === "payroll" && access.payroll === "totals";
+  if (key === "payroll" || key === "sites") filters = { ...filters, month: await payrollMonth(ctx, filters), monthGiven: true };
+  const filtersLocked = (key === "payroll" || key === "sites") && access.payroll === "totals";
   if (filtersLocked) filters = { ...filters, legalEntityId: undefined, branchId: undefined, departmentId: undefined, employmentTypeId: undefined };
   const options = await filterOptions(ctx, access);
   const built = key === "tasks" ? await tasksReport(ctx, access, filters, now) : await BUILDERS[key](ctx, access, filters);

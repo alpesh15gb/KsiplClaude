@@ -38,6 +38,7 @@ export function workerFields(sites: { value: string; label: string }[]) {
     { name: "trade", label: "Trade or work", hint: "Mason, helper, bar bender, electrician…" },
     { name: "dailyWage", label: "Daily wage (₹)", type: "number" as const, required: true, step: "0.01" },
     { name: "projectId", label: "Site", type: "select" as const, options: [{ value: "", label: "Not set" }, ...sites] },
+    { name: "machineCode", label: "Number on the site's attendance machine", hint: "Enrol the worker on the machine with this number. Their punches then fill the muster by themselves." },
     { name: "startDate", label: "Started on", type: "date" as const, required: true },
     { name: "endDate", label: "Last day", type: "date" as const, hint: "Fill this in when they leave" },
   ];

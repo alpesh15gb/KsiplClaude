@@ -321,7 +321,8 @@ export async function createTasks(ctx: AppContext, input: CreateTaskInput, now =
           entityId: ids[0],
           requesterEmployeeId: myId,
           summary: { title },
-          steps: { create: [{ tenantId: ctx.tenant.id, order: 1, approverEmployeeId: managerId }] },
+          // notifiedAt: the manager gets the task.proposed alert below, so the approvals job skips it.
+          steps: { create: [{ tenantId: ctx.tenant.id, order: 1, approverEmployeeId: managerId, notifiedAt: now }] },
         },
       });
       await prisma.task.update({ where: { id: ids[0] }, data: { approvalRequestId: req.id } });

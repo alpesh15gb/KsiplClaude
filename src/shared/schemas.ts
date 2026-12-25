@@ -41,6 +41,7 @@ export const API_ERROR_CODES = [
   "conflict",
   "rate_limited", // too many attempts; see Retry-After header
   "no_employee", // the account has no employee record (e.g. external auditor)
+  "not_configured", // a feature needs company setup first (e.g. SMS sign-in codes)
   "internal",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -236,6 +237,21 @@ export const OtpRequestSchema = z.object({
   phone: z.string().trim().min(10, "Enter a valid 10-digit mobile number.").max(20),
 });
 export type OtpRequest = z.infer<typeof OtpRequestSchema>;
+
+/** POST/DELETE /api/v1/me/push-token: the Expo push token of this phone. */
+export const PushTokenRequestSchema = z.object({
+  token: z.string().trim().min(10).max(300),
+  platform: z.enum(["ios", "android"]).optional(),
+  deviceName: z.string().trim().max(100).optional(),
+});
+export type PushTokenRequest = z.infer<typeof PushTokenRequestSchema>;
+
+/** POST /api/v1/contractors/day: a site supervisor's marks for one day. */
+export const ContractDayMarkRequestSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  marks: z.array(z.object({ workerId: z.string().min(1), mark: z.enum(["P", "H", "A", "W", ""]) })).min(1).max(1000),
+});
+export type ContractDayMarkRequest = z.infer<typeof ContractDayMarkRequestSchema>;
 
 export const OtpRequestResponseSchema = z.object({
   sent: z.literal(true),
@@ -575,6 +591,10 @@ export const ApprovalCardSchema = z.object({
   mode: z.enum(["ANY_ONE", "BOTH"]),
   steps: z.array(ApprovalStepSchema),
   canDecide: z.boolean(),
+  /** HR Admin / MD can step in and decide (POST /approvals/:id/step-in). */
+  canStepIn: z.boolean().optional(),
+  /** Can pass the waiting step to someone else (POST /approvals/:id/pass). */
+  canPassOn: z.boolean().optional(),
   myDecision: z.object({ status: z.enum(APPROVAL_STEP_STATUSES), decidedAt: isoDateTime.nullable(), comment: z.string().nullable() }).nullable(),
 });
 export type ApprovalCard = z.infer<typeof ApprovalCardSchema>;

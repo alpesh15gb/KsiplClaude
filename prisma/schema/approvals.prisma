@@ -63,6 +63,11 @@ model ApprovalStep {
   remindedAt              DateTime?
   decidedAt               DateTime?
   comment                 String?
+  /// When this step started waiting (reminders and escalation count from here).
+  createdAt               DateTime           @default(now())
+  /// When the approver was told about it (bell, push, SMS). Null = not yet.
+  notifiedAt              DateTime?
 
   @@index([tenantId, approverEmployeeId, status])
+  @@index([status, notifiedAt])
 }

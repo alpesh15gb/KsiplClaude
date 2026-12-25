@@ -1,7 +1,7 @@
 // Company-wide reports: the catalogue and the shapes every report returns.
 // Client-safe (no server imports), so the hub, the table and the filter bar can use it.
 
-export type ReportKey = "headcount" | "attendance" | "leave" | "payroll" | "tasks";
+export type ReportKey = "headcount" | "attendance" | "leave" | "payroll" | "sites" | "tasks";
 
 export type ColumnKind = "text" | "int" | "decimal" | "money" | "date" | "percent";
 
@@ -52,10 +52,10 @@ export type PeriodMode = "range" | "month";
 
 export type ReportDef = {
   key: ReportKey;
-  area: "People" | "Attendance" | "Leave" | "Payroll" | "Tasks";
+  area: "People" | "Attendance" | "Leave" | "Payroll" | "Sites" | "Tasks";
   title: string;
   description: string;
-  icon: "users" | "calendar-check" | "plane" | "indian-rupee" | "list-checks";
+  icon: "users" | "calendar-check" | "plane" | "indian-rupee" | "hard-hat" | "list-checks";
   period: PeriodMode;
   /** Report-specific status filter (shown after the common filters). */
   statuses?: { value: string; label: string }[];
@@ -100,6 +100,15 @@ export const REPORTS: ReportDef[] = [
     title: "Salary register summary",
     description: "Gross, deductions and net pay with PF, ESI, PT and TDS for a payroll month, in total and per person.",
     icon: "indian-rupee",
+    period: "month",
+    needsPayroll: true,
+  },
+  {
+    key: "sites",
+    area: "Sites",
+    title: "Site labour cost",
+    description: "What each site cost in people for a month: employees split by timesheet hours, contract labour from the muster, and site expenses.",
+    icon: "hard-hat",
     period: "month",
     needsPayroll: true,
   },

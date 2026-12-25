@@ -19,7 +19,7 @@ import {
 } from "@/lib/services/approvals";
 import { ApprovalCard } from "./_components/approval-card";
 import { ApproveAllButton } from "./_components/approve-all";
-import { OutsidePunchRuleForm } from "./_components/rule-form";
+import { ApprovalTimingForm, OutsidePunchRuleForm } from "./_components/rule-form";
 
 export const metadata = { title: "Approvals" };
 
@@ -105,6 +105,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       </nav>
 
       {tab === "all" && <OutsidePunchRuleForm value={ctx.tenant.outsidePunchApproval} canManage={canManageApprovalSettings(ctx)} />}
+      {tab === "all" && (
+        <ApprovalTimingForm reminder={ctx.tenant.approvalReminderHours} escalate={ctx.tenant.approvalEscalateHours} canManage={canManageApprovalSettings(ctx)} />
+      )}
 
       {!list ? (
         <Card>

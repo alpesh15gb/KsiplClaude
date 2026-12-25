@@ -179,7 +179,11 @@ $ curl -s -X POST http://localhost:3000/api/v1/auth/otp/request -H 'Content-Type
 {"error":{"code":"validation_failed","message":"Enter a valid 10-digit mobile number.","fields":{"phone":"Enter a valid 10-digit mobile number."}}}
 ```
 
-The code is valid for 5 minutes, 5 tries.
+The code is valid for 5 minutes, 5 tries. It goes out by SMS through the provider set in Settings > Messages & alerts. When no SMS provider is set up (and `OTP_DEV_ECHO` is off), the answer is `503`:
+
+```
+{"error":{"code":"not_configured","message":"Sign-in by SMS code isn't set up for your company yet. Use your password, or ask HR to reset it."}}
+```
 
 ### POST /api/v1/auth/otp/verify
 
@@ -227,6 +231,18 @@ $ curl -s -X DELETE http://localhost:3000/api/v1/auth/sessions/cmxi2kkll00147duv
 ```
 
 That device's token stops working at once. Someone else's session ID gives `404` (it's never revealed whether it exists).
+
+### POST /api/v1/me/push-token and DELETE /api/v1/me/push-token
+
+Registers this phone for push alerts (approvals waiting, decisions, task alerts). Body: `{ "token": "ExponentPushToken[…]", "platform"?: "android" | "ios", "deviceName"?: "…" }`. Call it after sign-in and whenever Expo hands the app a new token. `DELETE` with `{ "token": "…" }` on sign-out.
+
+```
+$ curl -s -X POST http://localhost:3000/api/v1/me/push-token -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+    -d '{"token":"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]","platform":"android"}'
+{"data":{"registered":true}}
+```
+
+Push only goes out when HR has turned on "Phone app push" in Settings > Messages & alerts. A token that Expo reports as dead is removed on its own.
 
 ### GET /api/v1/me
 

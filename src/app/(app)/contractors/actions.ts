@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { AuthError, assertPermission, type AppContext } from "@/lib/auth/session";
 import type { Result } from "@/lib/services/org-common";
 import * as C from "@/lib/services/contractors";
+import { markSiteDay, type MarkSiteDayInput } from "@/lib/services/contractors/daily";
 
 async function run<T>(fn: (ctx: AppContext) => Promise<Result<T>>): Promise<Result<T>> {
   try {
@@ -36,4 +37,7 @@ export async function verifySheetAction(contractorId: string, month: string) {
 }
 export async function reopenSheetAction(contractorId: string, month: string) {
   return run((ctx) => C.reopenSheet(ctx, contractorId, month));
+}
+export async function markSiteDayAction(input: MarkSiteDayInput) {
+  return run((ctx) => markSiteDay(ctx, input));
 }

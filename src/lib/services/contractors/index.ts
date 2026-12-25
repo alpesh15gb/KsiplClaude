@@ -16,7 +16,7 @@ import { complianceChecks, daysInMonth, monthEnd, totalsOf, wageRow, MUSTER_CODE
 
 export const canManageContractors = (ctx: AppContext) => can(ctx.roles, CONTRACTORS_MANAGE);
 export const canViewContractors = (ctx: AppContext) => canManageContractors(ctx) || can(ctx.roles, CONTRACTORS_VIEW);
-const isSiteSupervisor = (ctx: AppContext) => !canViewContractors(ctx) && can(ctx.roles, CONTRACTORS_MUSTER) && !!ctx.actor.employeeId;
+export const isSiteSupervisor = (ctx: AppContext) => !canViewContractors(ctx) && can(ctx.roles, CONTRACTORS_MUSTER) && !!ctx.actor.employeeId;
 
 export type ContractorAccess = { manage: boolean; view: boolean; muster: boolean };
 export function contractorAccess(ctx: AppContext): ContractorAccess {
@@ -26,7 +26,7 @@ export function contractorAccess(ctx: AppContext): ContractorAccess {
 }
 
 /** Sites a supervisor manages; null means every site (HR, MD, payroll, auditor). */
-async function siteScope(ctx: AppContext): Promise<Set<string> | null> {
+export async function siteScope(ctx: AppContext): Promise<Set<string> | null> {
   if (canViewContractors(ctx)) return null;
   if (!isSiteSupervisor(ctx)) return new Set();
   const rows = await prisma.project.findMany({ where: { tenantId: ctx.tenant.id, managerEmployeeId: ctx.actor.employeeId! }, select: { id: true } });
@@ -179,6 +179,7 @@ export const workerSchema = z
     trade: txt(60),
     dailyWage: z.coerce.number({ message: "Enter the daily wage" }).positive("Enter the daily wage").max(100000, "That daily wage looks too high"),
     projectId: opt(z.string()),
+    machineCode: opt(z.string().trim().regex(/^[A-Za-z0-9-]{1,20}$/, "Use the number shown on the attendance machine (letters, digits and -)")),
     startDate: z.string().regex(DATE_RE, "Enter the date they started"),
     endDate: dateOpt,
   })
@@ -201,6 +202,7 @@ export type WorkerItem = {
   dailyWage: number;
   projectId: string | null;
   projectName: string | null;
+  machineCode: string | null;
   startDate: string;
   endDate: string | null;
   status: ContractWorker["status"];
@@ -223,6 +225,7 @@ function toWorkerItem(w: ContractWorker, projects: Map<string, string>): WorkerI
     dailyWage: toRupees(w.dailyWagePaise),
     projectId: w.projectId,
     projectName: w.projectId ? (projects.get(w.projectId) ?? null) : null,
+    machineCode: w.machineCode,
     startDate: key(w.startDate)!,
     endDate: key(w.endDate),
     status: w.status,
@@ -316,6 +319,7 @@ function workerData(d: z.output<typeof workerSchema>) {
     trade: d.trade,
     dailyWagePaise: toPaise(d.dailyWage),
     projectId: d.projectId,
+    machineCode: d.machineCode,
     startDate: fromKey(d.startDate),
     endDate: d.endDate ? fromKey(d.endDate) : null,
     status: d.endDate && d.endDate < todayIST() ? ("LEFT" as const) : ("ACTIVE" as const),
@@ -330,6 +334,13 @@ export async function saveWorker(ctx: AppContext, contractorId: string, id: stri
   const c = await prisma.contractor.findFirst({ where: { id: contractorId, tenantId: T } });
   if (!c) return fail(404, NOT_FOUND);
   if (p.data.projectId && !(await prisma.project.findFirst({ where: { id: p.data.projectId, tenantId: T } }))) return fail(400, "Pick a site from the list.", { projectId: ["Pick a site from the list"] });
+  if (p.data.machineCode) {
+    const mc = p.data.machineCode;
+    const other = await prisma.contractWorker.findFirst({ where: { tenantId: T, machineCode: mc, ...(id ? { NOT: { id } } : {}) }, select: { fullName: true, code: true } });
+    if (other) return fail(409, `Machine number ${mc} is already on ${other.fullName} (${other.code}).`, { machineCode: ["Already on another worker"] });
+    const emp = await prisma.employee.findFirst({ where: { tenantId: T, OR: [{ biometricCode: mc }, { biometricIdentities: { some: { ebioCode: mc, validTo: null } } }] }, select: { fullName: true } });
+    if (emp) return fail(409, `Machine number ${mc} belongs to the employee ${emp.fullName}. Give the worker their own number on the machine.`, { machineCode: ["Belongs to an employee"] });
+  }
   if (p.data.uan) {
     const dup = await prisma.contractWorker.findFirst({ where: { tenantId: T, uan: p.data.uan, status: "ACTIVE", ...(id ? { NOT: { id } } : {}) } });
     if (dup) return fail(409, `UAN ${p.data.uan} is already on ${dup.fullName} (${dup.code}).`, { uan: ["Already on another worker"] });
@@ -530,10 +541,13 @@ export async function saveMuster(ctx: AppContext, contractorId: string, month: s
       const { first, last } = window(w, month);
       const days = normaliseDays(e.days, n, first, last);
       const otHours = Math.round(e.otHours * 100) / 100;
+      // Days the machine filled stay the machine's only while nobody changes them.
+      const prev = await tx.contractAttendance.findUnique({ where: { workerId_month: { workerId: w.id, month } }, select: { days: true, machineDays: true } });
+      const machineDays = (prev?.machineDays ?? []).filter((d) => days[d - 1] !== "" && days[d - 1] === (prev?.days[d - 1] ?? ""));
       await tx.contractAttendance.upsert({
         where: { workerId_month: { workerId: w.id, month } },
         create: { tenantId: T, workerId: w.id, month, days, otHours, updatedById: ctx.actor.userId },
-        update: { days, otHours, updatedById: ctx.actor.userId },
+        update: { days, otHours, machineDays, updatedById: ctx.actor.userId },
       });
       saved++;
     }

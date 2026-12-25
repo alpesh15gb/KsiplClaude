@@ -57,7 +57,7 @@ describe("runTick", () => {
     const r = await runTick({ only: ["attendance-recompute", "nightly"] });
     expect(r.locked).toBeUndefined();
     expect(r.ran.map((x) => x.job)).toEqual(["attendance-recompute", "nightly"]);
-    expect(r.skipped.map((x) => x.job).sort()).toEqual(["attendance-health", "missed-punches", "tasks"]);
+    expect(r.skipped.map((x) => x.job).sort()).toEqual(["approvals", "attendance-health", "contract-punches", "messages", "missed-punches", "tasks"]);
     const logs = await prisma.syncRunLog.findMany({ where: { kind: "NIGHTLY" } });
     expect(logs).toHaveLength(1);
     expect(logs[0].outcome).toBe("OK");

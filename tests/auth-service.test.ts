@@ -30,6 +30,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -304,16 +305,39 @@ describe("requestOtp", () => {
     expect(row.expiresAt.getTime() - Date.now()).toBeGreaterThan(4 * 60_000);
   });
 
-  it("doesn't echo the code when OTP_DEV_ECHO is off", async () => {
+  /** An SMS gateway for the tenant, with the network call stubbed out. */
+  async function smsGateway() {
+    await prisma.messagingSettings.create({ data: { tenantId: t.tenant.id, smsProvider: "WEBHOOK", webhookUrl: "https://sms.example.test/send" } });
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("says plainly that SMS sign-in isn't set up when no SMS provider is connected", async () => {
     vi.stubEnv("OTP_DEV_ECHO", "false");
+    await createUser(t, { email: null, phone: PHONE });
+    expect(await requestOtp(PHONE)).toEqual({ ok: false, error: expect.stringMatching(/isn't set up/), notSetUp: true });
+    expect(await prisma.otpRequest.count()).toBe(0);
+  });
+
+  it("doesn't echo the code when OTP_DEV_ECHO is off, and texts it through the gateway", async () => {
+    vi.stubEnv("OTP_DEV_ECHO", "false");
+    const fetchMock = await smsGateway();
     await createUser(t, { email: null, phone: PHONE });
     expect(await requestOtp(PHONE)).toEqual({ ok: true, devCode: undefined });
     expect(console.info).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body).toMatchObject({ channel: "sms", purpose: "otp", to: `91${PHONE}` });
+    expect(body.code).toMatch(/^[0-9]{6}$/);
+    // The code itself is never kept in the delivery log.
+    expect(await prisma.notificationDelivery.count()).toBe(0);
   });
 
   it("never echoes the code in production, even with OTP_DEV_ECHO=true", async () => {
     vi.stubEnv("OTP_DEV_ECHO", "true");
     vi.stubEnv("NODE_ENV", "production");
+    await smsGateway();
     await createUser(t, { email: null, phone: PHONE });
     expect(await requestOtp(PHONE)).toEqual({ ok: true, devCode: undefined });
     expect(console.info).not.toHaveBeenCalled();
@@ -321,6 +345,7 @@ describe("requestOtp", () => {
 
   it("doesn't reveal whether a number has an account", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    await smsGateway();
     await createUser(t, { email: null, phone: PHONE });
     const known = await requestOtp(PHONE);
     const unknown = await requestOtp("9123456789");

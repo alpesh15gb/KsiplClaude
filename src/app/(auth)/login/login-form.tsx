@@ -7,15 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Input, Field } from "@/components/ui/input";
 import { loginAction, requestOtpAction, type AuthFormState } from "../actions";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({ next, otp = false }: { next?: string; otp?: boolean }) {
   const [mode, setMode] = React.useState<"password" | "otp">("password");
   return (
     <div className="mt-6">
-      {mode === "password" ? <PasswordForm next={next} /> : <OtpForm next={next} />}
-      <div className="my-6 flex items-center gap-3 text-xs text-fg-muted">
-        <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-      </div>
-      {mode === "password" ? (
+      {mode === "password" || !otp ? <PasswordForm next={next} /> : <OtpForm next={next} />}
+      {otp && (
+        <div className="my-6 flex items-center gap-3 text-xs text-fg-muted">
+          <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+        </div>
+      )}
+      {!otp ? null : mode === "password" ? (
         <Button variant="secondary" className="w-full" onClick={() => setMode("otp")}>
           <Smartphone /> Sign in with mobile OTP
         </Button>

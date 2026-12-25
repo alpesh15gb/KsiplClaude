@@ -70,6 +70,10 @@ export type ApprovalCard = {
   steps: ApprovalStepView[];
   /** The viewer has a waiting step at the current order and may decide now. */
   canDecide: boolean;
+  /** HR Admin / MD may step in and decide it themselves (with a reason). */
+  canStepIn: boolean;
+  /** May pass the waiting step to someone else (their own step, or HR/MD). */
+  canPassOn: boolean;
   /** The viewer's own decision, if they made one (Done tab). */
   myDecision: { status: ApprovalStepStatus; decidedAt: string | null; comment: string | null } | null;
 };
@@ -89,6 +93,15 @@ export type ApprovalList = {
 export function canSeeAllApprovals(ctx: AppContext) {
   return ctx.roles.includes("HR_ADMIN") || ctx.roles.includes("MD");
 }
+
+const MONEY_TYPES = new Set(["PAYROLL_RUN", "SALARY_REVISION"]);
+
+/** HR Admin or the MD may take over this request type (HR can't on payroll and salary). */
+export function canTakeOverType(ctx: AppContext, requestType: string): boolean {
+  if (ctx.roles.includes("MD")) return true;
+  return ctx.roles.includes("HR_ADMIN") && !MONEY_TYPES.has(requestType);
+}
+export const isMoneyApproval = (requestType: string) => MONEY_TYPES.has(requestType);
 
 /** Who may change the company's outside-punch approval rule. */
 export function canManageApprovalSettings(ctx: AppContext) {
@@ -255,6 +268,8 @@ async function loadCards(ctx: AppContext, ids: string[]): Promise<ApprovalCard[]
       !!me &&
       r.requesterEmployeeId !== me &&
       mine.some((x) => x.status === "WAITING" && x.order === r.currentStepOrder);
+    const canStepIn = r.status === "PENDING" && !!me && r.requesterEmployeeId !== me && !canDecide && canTakeOverType(ctx, r.requestType);
+    const canPassOn = r.status === "PENDING" && !!me && r.requesterEmployeeId !== me && (canDecide || canStepIn);
     const card: ApprovalCard = {
       id: r.id,
       module: r.module,
@@ -292,6 +307,8 @@ async function loadCards(ctx: AppContext, ids: string[]): Promise<ApprovalCard[]
         isMe: x.approverEmployeeId === me,
       })),
       canDecide,
+      canStepIn,
+      canPassOn,
       myDecision: decided ? { status: decided.status, decidedAt: decided.decidedAt?.toISOString() ?? null, comment: decided.comment } : null,
     };
     return [card];
@@ -456,6 +473,11 @@ export async function decideApproval(ctx: AppContext, input: DecideInput): Promi
     });
 
     const status = outcome.finalStatus ?? "PENDING";
+    if (outcome.finalStatus) {
+      // Tell the requester (bell, push, SMS/WhatsApp when set up). Never fails the decision.
+      const { notifyRequesterOfDecision } = await import("./approval-flow");
+      await notifyRequesterOfDecision(T, requestId, me, comment).catch((e) => console.error("[approvals] couldn't tell the requester", e));
+    }
     const hookMessage = APPROVAL_HOOKS[outcome.module]?.message?.(outcome.requestType, status as "APPROVED" | "REJECTED" | "PENDING");
     const message = hookMessage ??
       (status === "APPROVED"
@@ -493,6 +515,25 @@ export async function saveOutsidePunchRule(ctx: AppContext, input: unknown): Pro
 // ─── Approve several at once ───────────────────────────────────────────────
 
 /** Requests that always need a look one by one: money, or a punch from outside the allowed places. */
+const timingSchema = z.object({
+  approvalReminderHours: z.coerce.number({ message: "Enter a number of hours." }).int("Use whole hours.").min(0, "Use 0 to turn reminders off.").max(720, "Use 720 hours (30 days) or less."),
+  approvalEscalateHours: z.coerce.number({ message: "Enter a number of hours." }).int("Use whole hours.").min(0, "Use 0 to turn this off.").max(720, "Use 720 hours (30 days) or less."),
+}).superRefine((v, c) => {
+  if (v.approvalEscalateHours > 0 && v.approvalReminderHours > 0 && v.approvalEscalateHours <= v.approvalReminderHours)
+    c.addIssue({ code: "custom", path: ["approvalEscalateHours"], message: "Pass it on later than the reminder, so the approver gets a chance first." });
+});
+
+/** When approvers are reminded, and when a request passes to their manager or HR. */
+export async function saveApprovalTiming(ctx: AppContext, input: unknown): Promise<Result<{ approvalReminderHours: number; approvalEscalateHours: number }>> {
+  if (!canManageApprovalSettings(ctx)) return fail(403, "Only HR Admin can change this rule.");
+  const p = parse(timingSchema, input);
+  if (!p.ok) return p;
+  const before = { approvalReminderHours: ctx.tenant.approvalReminderHours, approvalEscalateHours: ctx.tenant.approvalEscalateHours };
+  await prisma.tenant.update({ where: { id: ctx.tenant.id }, data: p.data });
+  await audit(ctx, "tenant.approvalTiming.update", "Tenant", ctx.tenant.id, { before, after: p.data });
+  return ok(p.data, "Saved.");
+}
+
 export const ONE_BY_ONE_TYPES = ["MOBILE_PUNCH_OUTSIDE", "PAYROLL_RUN", "SALARY_REVISION"] as const;
 
 export function canApproveInBulk(card: Pick<ApprovalCard, "requestType" | "canDecide">): boolean {
