@@ -31,6 +31,8 @@ type Props = {
   statusFilter?: string;
   statusLabel?: string;
   readOnly: boolean;
+  /** False when this login can't open a task (the auditor): titles show without links. */
+  taskLinks?: boolean;
   canAssign: boolean;
   /** "Assign task" link for a person (null = hide). */
   assignHref: string | null;
@@ -109,7 +111,7 @@ export function ReportBoard(props: Props) {
     { key: "status", label: "By status", onSelect: () => choose("status") },
   ];
 
-  const shared = { selected, toggle, setMany, readOnly, now };
+  const shared = { selected, toggle, setMany, readOnly, now, taskLinks: props.taskLinks ?? true };
 
   return (
     <div className="flex flex-col gap-3">
@@ -283,6 +285,7 @@ type Shared = {
   setMany: (ids: string[], on: boolean) => void;
   readOnly: boolean;
   now: Date;
+  taskLinks: boolean;
 };
 
 function PersonDetail({ person, tasks, drillHref, ...shared }: { person: PersonView; tasks: BoardTask[]; drillHref: string | null } & Shared) {
@@ -424,7 +427,7 @@ function StatusColumns({ tasks, ...shared }: { tasks: BoardTask[] } & Shared) {
 
 const isActionable = (t: BoardTask) => t.bucket !== "done" || t.status === "DONE";
 
-function TaskCard({ task: t, showPerson, selected, toggle, readOnly, now }: { task: BoardTask; showPerson: boolean } & Shared) {
+function TaskCard({ task: t, showPerson, selected, toggle, readOnly, now, taskLinks }: { task: BoardTask; showPerson: boolean } & Shared) {
   const checked = selected.has(t.id);
   const canSelect = !readOnly && isActionable(t);
   const due = t.bucket === "done" ? (t.doneAt ? `Done ${dueText(t.doneAt, "DONE", now).replace(/^Due /, "")}` : "Done") : dueText(t.dueAt, t.status, now);
@@ -446,9 +449,13 @@ function TaskCard({ task: t, showPerson, selected, toggle, readOnly, now }: { ta
         />
       )}
       <div className="min-w-0 flex-1">
-        <Link href={`/tasks/${t.id}`} className="line-clamp-2 text-sm font-medium break-words text-fg after:absolute after:inset-0 after:content-[''] hover:text-primary">
-          {t.title}
-        </Link>
+        {taskLinks ? (
+          <Link href={`/tasks/${t.id}`} className="line-clamp-2 text-sm font-medium break-words text-fg after:absolute after:inset-0 after:content-[''] hover:text-primary">
+            {t.title}
+          </Link>
+        ) : (
+          <span className="line-clamp-2 text-sm font-medium break-words text-fg">{t.title}</span>
+        )}
         {showPerson && (
           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-fg-muted">
             <Avatar name={t.assigneeName} src={t.assigneePhoto} size={18} />

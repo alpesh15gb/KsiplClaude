@@ -236,16 +236,19 @@ export function DigestAttention({
   blocked,
   noAction,
   drillHref,
+  taskLinks = true,
 }: {
   oldest: DigestTask[];
   blocked: DigestTask[];
   noAction: { id: string; name: string; photoUrl: string | null }[];
   drillHref: (id: string) => string;
+  /** False for logins that can't open a task (the auditor): rows show without links. */
+  taskLinks?: boolean;
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-      <AttentionCard icon={Clock} title="Oldest overdue" description="The five tasks overdue the longest" tasks={oldest} empty="Nothing is overdue." unit="overdue" />
-      <AttentionCard icon={AlertOctagon} title="Blocked over 24 hours" description="No one has resolved these for a day or more" tasks={blocked} empty="No task has been blocked for more than a day." unit="blocked" />
+      <AttentionCard icon={Clock} title="Oldest overdue" description="The five tasks overdue the longest" tasks={oldest} empty="Nothing is overdue." unit="overdue" links={taskLinks} />
+      <AttentionCard icon={AlertOctagon} title="Blocked over 24 hours" description="No one has resolved these for a day or more" tasks={blocked} empty="No task has been blocked for more than a day." unit="blocked" links={taskLinks} />
       <Card>
         <CardHeader title="Didn't act on yesterday's summary" description="Pending tasks, but no carry forward, extend or verify" />
         {noAction.length === 0 ? (
@@ -268,7 +271,12 @@ export function DigestAttention({
   );
 }
 
-function AttentionCard({ icon: Icon, title, description, tasks, empty, unit }: { icon: typeof Clock; title: string; description: string; tasks: DigestTask[]; empty: string; unit: string }) {
+function TaskRowLink({ href, children }: { href: string | null; children: React.ReactNode }) {
+  const cls = "flex items-start gap-3 px-4 py-2.5";
+  return href ? <Link href={href} className={`${cls} hover:bg-subtle/60`}>{children}</Link> : <div className={cls}>{children}</div>;
+}
+
+function AttentionCard({ icon: Icon, title, description, tasks, empty, unit, links }: { icon: typeof Clock; title: string; description: string; tasks: DigestTask[]; empty: string; unit: string; links: boolean }) {
   return (
     <Card>
       <CardHeader title={title} description={description} />
@@ -278,7 +286,7 @@ function AttentionCard({ icon: Icon, title, description, tasks, empty, unit }: {
         <ul className="mt-2 divide-y divide-border">
           {tasks.map((t) => (
             <li key={t.id}>
-              <Link href={`/tasks/${t.id}`} className="flex items-start gap-3 px-4 py-2.5 hover:bg-subtle/60">
+              <TaskRowLink href={links ? `/tasks/${t.id}` : null}>
                 <div className="min-w-0 flex-1">
                   <div className="line-clamp-2 text-sm font-medium">{t.title}</div>
                   <div className="text-xs text-fg-muted">
@@ -292,7 +300,7 @@ function AttentionCard({ icon: Icon, title, description, tasks, empty, unit }: {
                     {t.days === 0 ? `${unit} today` : `${plural(t.days, "day")}`}
                   </StatusPill>
                 )}
-              </Link>
+              </TaskRowLink>
             </li>
           ))}
         </ul>

@@ -19,6 +19,8 @@ export default async function PayrollHome() {
   const ctx = await requirePermission(["payroll.self", "payroll.view", "payroll.approve", "reports.payroll"]);
   const a = payrollAccess(ctx);
   const company = canSeeCompanyPay(a);
+  // Employee pay opens for payroll view or approve; reports-only logins (auditor) see the counts without links.
+  const payList = a.view || a.approve;
 
   if (!company) {
     const slips = a.self ? await myPayslips(ctx) : null;
@@ -142,11 +144,11 @@ export default async function PayrollHome() {
             runHref={ov ? `/payroll/runs/${ov.id}` : null}
             canRun={a.run}
             issues={[
-              { n: r.missingSalary.length, text: `${r.missingSalary.length} without a salary`, href: "/payroll/employees?filter=missing" },
-              { n: r.pendingRevisions, text: `${r.pendingRevisions} pay ${r.pendingRevisions === 1 ? "change waits" : "changes wait"} for the MD`, href: "/payroll/employees?filter=pending" },
-              { n: r.missingBank, text: `${r.missingBank} without a bank account`, href: "/payroll/employees" },
-              { n: r.missingPan, text: `${r.missingPan} without PAN (TDS at 20%)`, href: "/payroll/employees" },
-              { n: r.missingUan, text: `${r.missingUan} PF members without UAN`, href: "/payroll/employees" },
+              { n: r.missingSalary.length, text: `${r.missingSalary.length} without a salary`, href: payList ? "/payroll/employees?filter=missing" : null },
+              { n: r.pendingRevisions, text: `${r.pendingRevisions} pay ${r.pendingRevisions === 1 ? "change waits" : "changes wait"} for the MD`, href: payList ? "/payroll/employees?filter=pending" : null },
+              { n: r.missingBank, text: `${r.missingBank} without a bank account`, href: payList ? "/payroll/employees" : null },
+              { n: r.missingPan, text: `${r.missingPan} without PAN (TDS at 20%)`, href: payList ? "/payroll/employees" : null },
+              { n: r.missingUan, text: `${r.missingUan} PF members without UAN`, href: payList ? "/payroll/employees" : null },
               { n: r.belowMinimumWage, text: `${r.belowMinimumWage} paid below the minimum wage`, href: `/payroll/minimum-wage?month=${r.month}` },
               { n: r.caConfirmed ? 0 : 1, text: "CA hasn't confirmed payroll settings", href: canAny(ctx.roles, ["payroll.run", "settings.manage"]) ? "/organization/payroll" : null },
             ]}

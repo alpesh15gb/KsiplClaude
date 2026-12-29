@@ -186,6 +186,8 @@ export async function listAuditLogs(ctx: AppContext, f: AuditFilters) {
   const roleMap = new Map(roles.map((r) => [r.id, r]));
   const grantMap = new Map(grants.map((g) => [g.id, g]));
 
+  // Links to Roles & access only for people who can open it (the auditor reads the log but not that page).
+  const canOpenAccess = can(ctx.roles, "access.manage");
   const rows: AuditRow[] = logs.map((l) => {
     let entityLabel: string | null = l.entityType ? `${l.entityType}${l.entityId ? ` ${l.entityId.slice(-6)}` : ""}` : null;
     let entityHref: string | null = null;
@@ -220,7 +222,7 @@ export async function listAuditLogs(ctx: AppContext, f: AuditFilters) {
       entityType: l.entityType,
       entityId: l.entityId,
       entityLabel,
-      entityHref,
+      entityHref: entityHref?.startsWith("/access") && !canOpenAccess ? null : entityHref,
       channel: l.channel,
       ip: l.ip,
       reason: l.reason,

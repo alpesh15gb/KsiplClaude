@@ -326,7 +326,7 @@ export async function createTasks(ctx: AppContext, input: CreateTaskInput, now =
         },
       });
       await prisma.task.update({ where: { id: ids[0] }, data: { approvalRequestId: req.id } });
-      await notify({ tenantId: ctx.tenant.id, to: managerId, kind: "task.proposed", title: `${ctx.employee!.preferredName ?? ctx.employee!.fullName} proposed a task`, body: title, href: `/team?tab=proposals`, taskId: ids[0], actorEmployeeId: myId }, now);
+      await notify({ tenantId: ctx.tenant.id, to: managerId, kind: "task.proposed", title: `${ctx.employee!.preferredName ?? ctx.employee!.fullName} proposed a task`, body: title, href: `/tasks/report/proposals`, taskId: ids[0], actorEmployeeId: myId }, now);
     }
   } else if (!personal) {
     const from = ctx.employee!.preferredName ?? ctx.employee!.fullName;

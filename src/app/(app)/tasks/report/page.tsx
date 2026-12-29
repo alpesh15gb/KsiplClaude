@@ -1,3 +1,4 @@
+import { canAny } from "@/lib/rbac";
 import Link from "next/link";
 import { forbidden } from "next/navigation";
 import { ClipboardList, Eye, Plus, Users } from "lucide-react";
@@ -216,6 +217,7 @@ export default async function WorkReportPage({ searchParams }: { searchParams: P
           statusFilter={q.status}
           statusLabel={q.status ? STATUS_FILTER_LABEL[q.status] : undefined}
           readOnly={view.readOnly}
+          taskLinks={canAny(ctx.roles, ["tasks.self", "tasks.assign", "tasks.viewAll"])}
           canAssign={canAssign}
           assignHref={canAssign ? "/tasks/assign" : null}
           drillHref={drillHref}

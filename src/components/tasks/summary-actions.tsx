@@ -70,7 +70,12 @@ export function SummaryDateNav({ path, dateKey, today, extra }: { path: string; 
 export type PendingGroup = { person: PersonView | { id: string; name: string; photoUrl: string | null; designation: string | null; badges: PersonView["badges"] }; older: BoardTask[]; today: BoardTask[] };
 
 /** Pending tasks grouped by person, pre-ticked for carry forward (spec §7.4 H). */
-export function SummaryPending({ groups, readOnly, dayLabel, today, nowIso }: { groups: PendingGroup[]; readOnly: boolean; dayLabel: string; today: string; nowIso: string }) {
+/** A task title: a link to the task, or plain text for logins that can't open tasks (the auditor). */
+function TaskTitle({ id, links, className, children }: { id: string; links: boolean; className: string; children: React.ReactNode }) {
+  return links ? <Link href={`/tasks/${id}`} className={`${className} hover:text-primary`}>{children}</Link> : <span className={className}>{children}</span>;
+}
+
+export function SummaryPending({ groups, readOnly, dayLabel, today, nowIso, taskLinks = true }: { groups: PendingGroup[]; readOnly: boolean; dayLabel: string; today: string; nowIso: string; taskLinks?: boolean }) {
   const now = React.useMemo(() => new Date(nowIso), [nowIso]);
   const todayIds = React.useMemo(() => groups.flatMap((g) => g.today.map((t) => t.id)), [groups]);
   const olderIds = React.useMemo(() => groups.flatMap((g) => g.older.map((t) => t.id)), [groups]);
@@ -122,8 +127,8 @@ export function SummaryPending({ groups, readOnly, dayLabel, today, nowIso }: { 
                 </div>
               </div>
             </div>
-            {g.older.length > 0 && <TaskSection title="From earlier days" danger tasks={g.older} {...{ selected, toggle, readOnly, now, pending, run, setExtendIds }} />}
-            {g.today.length > 0 && <TaskSection title={`Due ${dayLabel}`} tasks={g.today} {...{ selected, toggle, readOnly, now, pending, run, setExtendIds }} />}
+            {g.older.length > 0 && <TaskSection title="From earlier days" danger tasks={g.older} {...{ selected, toggle, readOnly, now, pending, run, setExtendIds, taskLinks }} />}
+            {g.today.length > 0 && <TaskSection title={`Due ${dayLabel}`} tasks={g.today} {...{ selected, toggle, readOnly, now, pending, run, setExtendIds, taskLinks }} />}
           </Card>
         );
       })}
@@ -173,13 +178,14 @@ type SectionProps = {
   selected: Set<string>;
   toggle: (id: string, on: boolean) => void;
   readOnly: boolean;
+  taskLinks: boolean;
   now: Date;
   pending: boolean;
   run: (fn: () => Promise<Res>, after?: () => void) => void;
   setExtendIds: (ids: string[]) => void;
 };
 
-function TaskSection({ title, danger, tasks, selected, toggle, readOnly, now, pending, run, setExtendIds }: SectionProps) {
+function TaskSection({ title, danger, tasks, selected, toggle, readOnly, now, pending, run, setExtendIds, taskLinks }: SectionProps) {
   return (
     <section>
       <h4 className={cn("px-4 pt-3 pb-1 text-xs font-semibold tracking-wide uppercase", danger ? "text-danger" : "text-fg-muted")}>{title}</h4>
@@ -196,9 +202,9 @@ function TaskSection({ title, danger, tasks, selected, toggle, readOnly, now, pe
               />
             )}
             <div className="min-w-0 flex-1">
-              <Link href={`/tasks/${t.id}`} className="text-sm font-medium break-words hover:text-primary">
+              <TaskTitle id={t.id} links={taskLinks} className="text-sm font-medium break-words">
                 {t.title}
-              </Link>
+              </TaskTitle>
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <span className={cn("tnum", t.overdue ? "font-medium text-danger" : "text-fg-muted")}>{dueText(t.dueAt, t.status, now)}</span>
                 {t.status === "BLOCKED" ? (
@@ -244,7 +250,7 @@ function TaskSection({ title, danger, tasks, selected, toggle, readOnly, now, pe
 }
 
 /** Done list, collapsed by default, with "Verify all" when checks are waiting. */
-export function SummaryDone({ tasks, readOnly }: { tasks: BoardTask[]; readOnly: boolean }) {
+export function SummaryDone({ tasks, readOnly, taskLinks = true }: { tasks: BoardTask[]; readOnly: boolean; taskLinks?: boolean }) {
   const { pending, run } = useAction();
   const awaiting = tasks.filter((t) => t.awaiting).map((t) => t.id);
   return (
@@ -275,9 +281,9 @@ export function SummaryDone({ tasks, readOnly }: { tasks: BoardTask[]; readOnly:
             <li key={t.id} className="flex items-center gap-3 px-4 py-2.5">
               <Avatar name={t.assigneeName} src={t.assigneePhoto} size={28} />
               <div className="min-w-0 flex-1">
-                <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-medium hover:text-primary">
+                <TaskTitle id={t.id} links={taskLinks} className="block truncate text-sm font-medium">
                   {t.title}
-                </Link>
+                </TaskTitle>
                 <div className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
                   <span>{t.assigneeName}</span>
                   {t.doneAt && <span className="tnum">Done {istClock(t.doneAt)}</span>}

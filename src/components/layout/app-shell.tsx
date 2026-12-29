@@ -287,6 +287,8 @@ export function AppShell({ roles, primaryRole, userName, designation, photoUrl, 
   const collapsed = usePref("hrms-sidebar") === "collapsed";
   const { dark, toggle } = useTheme();
   const tabs = MOBILE_TABS[primaryRole];
+  // The bell opens the Approvals inbox, so only show it to people who can open that page.
+  const showBell = navFor(roles).some((g) => g.items.some((i) => i.href === "/approvals"));
 
   const toggleCollapsed = () => writePref("hrms-sidebar", collapsed ? "open" : "collapsed");
 
@@ -345,6 +347,7 @@ export function AppShell({ roles, primaryRole, userName, designation, photoUrl, 
           <button type="button" onClick={toggle} className="rounded-[6px] p-2 text-fg-muted hover:bg-subtle hover:text-fg" aria-label={dark ? "Use light mode" : "Use dark mode"}>
             {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
           </button>
+          {showBell && (
           <Link
             href="/approvals"
             className="relative rounded-[6px] p-2 text-fg-muted hover:bg-subtle hover:text-fg"
@@ -353,6 +356,7 @@ export function AppShell({ roles, primaryRole, userName, designation, photoUrl, 
             <Bell className="size-5" />
             {badges?.["/approvals"] ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" aria-hidden /> : null}
           </Link>
+          )}
           <div className="mx-1 hidden h-7 w-px bg-border lg:block" aria-hidden />
           <ProfileMenu userName={userName} role={primaryRole} designation={designation} photoUrl={photoUrl} />
         </div>

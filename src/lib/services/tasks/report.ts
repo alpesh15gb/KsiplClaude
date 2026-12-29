@@ -384,7 +384,7 @@ export async function runEndOfDaySummaries(tenantId: string, now = new Date()) {
       create: { tenantId, kind: "MANAGER_EOD", recipientEmployeeId: mId, scopeManagerId: mId, periodStart, periodEnd: periodStart, headline: s.headline, metrics: snapshotMetrics(s), pendingTaskIds: s.pendingGroups.flatMap((g) => [...g.today, ...g.older].map((t) => t.id)) },
     });
     if (s.total.assigned === 0 && s.total.pending === 0) continue;
-    await notify({ tenantId, to: mId, kind: "task.eod_summary", title: "Your team's day", body: s.headline, href: `/team/summary?date=${dateKey}`, urgent: true }, now);
+    await notify({ tenantId, to: mId, kind: "task.eod_summary", title: "Your team's day", body: s.headline, href: `/tasks/report/summary?date=${dateKey}`, urgent: true }, now);
     await prisma.taskSummarySnapshot.update({ where: { tenantId_kind_recipientEmployeeId_periodStart: { tenantId, kind: "MANAGER_EOD", recipientEmployeeId: mId, periodStart } }, data: { sentAt: now } });
     if (settings.eodEmailCopy && (await deliverEmail(emailOf.get(mId) ?? null, `Team summary ${formatDayLabel(dateKey)}`, emailText(s)))) {
       await prisma.taskSummarySnapshot.update({ where: { tenantId_kind_recipientEmployeeId_periodStart: { tenantId, kind: "MANAGER_EOD", recipientEmployeeId: mId, periodStart } }, data: { emailedAt: now } });
@@ -477,7 +477,7 @@ export async function runMdDigests(tenantId: string, kind: "daily" | "weekly", n
       update: { headline, metrics: { company: dg.company, rows: dg.rows.map((x) => ({ id: x.manager.id, name: x.manager.name, ...x.metrics })) } as unknown as Prisma.InputJsonValue, generatedAt: now, sentAt: now },
       create: { tenantId, kind: kind === "weekly" ? "MD_WEEKLY" : "MD_DAILY", recipientEmployeeId: empId, periodStart: new Date(`${key}T00:00:00Z`), periodEnd: new Date(`${dg.period.toKey}T00:00:00Z`), headline, metrics: { company: dg.company } as unknown as Prisma.InputJsonValue, sentAt: now },
     });
-    await notify({ tenantId, to: empId, kind: "task.md_digest", title: kind === "weekly" ? "Weekly work digest" : "Daily work digest", body: headline, href: `/team?view=digest&kind=${kind}`, urgent: true }, now);
+    await notify({ tenantId, to: empId, kind: "task.md_digest", title: kind === "weekly" ? "Weekly work digest" : "Daily work digest", body: headline, href: `/tasks/report/rollup?tab=digest&kind=${kind}`, urgent: true }, now);
     if (settings.eodEmailCopy) await deliverEmail(md.user.email, kind === "weekly" ? "Weekly work digest" : "Daily work digest", headline);
     sent++;
   }

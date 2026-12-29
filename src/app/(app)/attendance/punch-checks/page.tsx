@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ScanSearch } from "lucide-react";
 import { requirePermission } from "@/lib/auth/session";
+import { can } from "@/lib/rbac";
 import { listPunchChecks, type PunchCheckRow } from "@/lib/services/attendance/punch-checks-view";
 import { attendanceNavItems } from "@/lib/services/attendance/nav";
 import { AttendanceNav } from "@/components/attendance/attendance-nav";
@@ -27,6 +28,7 @@ export default async function PunchChecksPage({ searchParams }: { searchParams: 
   const show = (Array.isArray(sp.show) ? sp.show[0] : sp.show) ?? "looks-wrong";
   const [nav, r] = await Promise.all([attendanceNavItems(ctx), listPunchChecks(ctx, { filter: show, days: 30 })]);
   const rows = r.ok ? r.data.rows : [];
+  const canEditSettings = can(ctx.roles, "attendance.manage");
   const counts = r.ok ? r.data.counts : { "looks-wrong": 0, offline: 0, all: 0 };
   const current = r.ok && ["looks-wrong", "offline", "all"].includes(show) ? show : "looks-wrong";
   const n = (x: number) => (x ? <span className="tnum ml-1.5 text-fg-muted">{x}</span> : null);
@@ -40,7 +42,7 @@ export default async function PunchChecksPage({ searchParams }: { searchParams: 
           <h2 className="text-[16px] font-semibold">Phone punch checks</h2>
           <p className="max-w-2xl text-sm text-fg-muted">
             Phone punches from the last 30 days that were saved at a site with no network and sent later, or that look wrong: the phone clock was changed, the person was too far from their other punch to have got there, or the location repeats exactly. What happens to these is set in{" "}
-            <Link href="/attendance/settings" className="text-primary hover:underline">Settings</Link>.
+            {canEditSettings ? <Link href="/attendance/settings" className="text-primary hover:underline">Settings</Link> : "attendance settings, which HR looks after"}.
           </p>
         </div>
         <Segmented

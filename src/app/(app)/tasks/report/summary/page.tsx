@@ -1,3 +1,4 @@
+import { canAny } from "@/lib/rbac";
 import Link from "next/link";
 import { forbidden } from "next/navigation";
 import { CheckCircle2, ChevronRight, History, Users } from "lucide-react";
@@ -25,6 +26,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
   const ctx = await requireContext();
   if (!canOpenReport(ctx)) forbidden();
   const sp = await searchParams;
+  const taskLinks = canAny(ctx.roles, ["tasks.self", "tasks.assign", "tasks.viewAll"]);
   const now = new Date();
   const today = istDateKey(now);
   const rawDate = one(sp.date);
@@ -125,7 +127,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
               <h2 id="pending-h" className="text-[15px] font-semibold">
                 Pending <span className="tnum font-normal text-fg-muted">{groups.reduce((n, g) => n + g.older.length + g.today.length, 0)}</span>
               </h2>
-              <SummaryPending groups={groups} readOnly={readOnly} dayLabel={dayLabel} today={today} nowIso={now.toISOString()} />
+              <SummaryPending groups={groups} readOnly={readOnly} dayLabel={dayLabel} today={today} nowIso={now.toISOString()} taskLinks={taskLinks} />
             </section>
           ) : (
             !allClear && (
@@ -135,7 +137,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
             )
           )}
 
-          {done.length > 0 && <SummaryDone tasks={done} readOnly={readOnly} />}
+          {done.length > 0 && <SummaryDone tasks={done} readOnly={readOnly} taskLinks={taskLinks} />}
 
           {s.people.length > 0 && !allClear && (
             <Card>

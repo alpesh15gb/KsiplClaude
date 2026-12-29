@@ -1,3 +1,4 @@
+import { canAny } from "@/lib/rbac";
 import Link from "next/link";
 import { forbidden } from "next/navigation";
 import { Newspaper } from "lucide-react";
@@ -172,7 +173,7 @@ export default async function RollupPage({ searchParams }: { searchParams: Promi
 
           <div className="flex flex-col gap-2">
             <h2 className="text-[15px] font-semibold">Needs attention</h2>
-            <DigestAttention oldest={digest.oldest} blocked={digest.blocked} noAction={digest.noAction} drillHref={(id) => buildHref("/tasks/report/summary", { manager: id, date: yesterday })} />
+            <DigestAttention oldest={digest.oldest} blocked={digest.blocked} noAction={digest.noAction} drillHref={(id) => buildHref("/tasks/report/summary", { manager: id, date: yesterday })} taskLinks={canAny(ctx.roles, ["tasks.self", "tasks.assign", "tasks.viewAll"])} />
           </div>
 
           {digest.rows.length > 0 && (
