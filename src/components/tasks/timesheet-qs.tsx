@@ -19,6 +19,41 @@ export type QsItemLite = { id: string; projectId: string; kind: string; refNo: s
 
 export type QsValue = { projectId: string; kind: QsKind | ""; itemId: string; stage: string };
 
+export type QsPointLite = { id: string; itemId: string; text: string; dueDate: string | null; overdue: boolean; done: boolean; doneEntryId: string | null; item: { id: string; label: string } };
+
+/** Meeting action points on this person: tick the ones this line's work finished. */
+export function QsPointChecks({ points, entryId, itemId, value, onChange }: { points: QsPointLite[]; entryId: string | null; itemId: string; value: string[]; onChange: (ids: string[]) => void }) {
+  const closedHere = points.filter((p) => p.done && entryId && p.doneEntryId === entryId);
+  const open = points.filter((p) => !p.done).sort((a, b) => Number(b.itemId === itemId) - Number(a.itemId === itemId));
+  if (!open.length && !closedHere.length) return null;
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1 text-[13px] leading-[18px] font-medium">Action points this work finished</legend>
+      {closedHere.map((p) => (
+        <div key={p.id} className="flex items-start gap-2 text-sm text-fg-muted">
+          <input type="checkbox" checked disabled className="mt-0.5 size-4" aria-label={p.text} />
+          <span>
+            <span className="line-through">{p.text}</span> <span className="text-xs">· done with this line</span>
+          </span>
+        </div>
+      ))}
+      {open.slice(0, 12).map((p) => (
+        <label key={p.id} className="flex cursor-pointer items-start gap-2 text-sm">
+          <input type="checkbox" checked={value.includes(p.id)} onChange={() => toggle(p.id)} className="mt-0.5 size-4" />
+          <span>
+            {p.text}
+            <span className="block text-xs text-fg-muted">
+              {p.item.label}
+              {p.dueDate ? <span className={p.overdue ? "font-medium text-danger" : ""}> · by {p.dueDate}</span> : null}
+            </span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 export function QsEntryFields({
   value,
   onChange,

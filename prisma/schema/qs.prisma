@@ -43,12 +43,22 @@ model QsItem {
   /// Meetings: action points agreed, one per line.
   actionPoints    String?
   closedAt        DateTime?
+  /// When it reached its current stage (for "stuck at this stage for N days").
+  stageSince      DateTime         @default(now())
+  /// Bills: the work order (or client contract) they are billed against.
+  workOrderId     String?
+  workOrder       QsItem?          @relation("QsWorkOrderBills", fields: [workOrderId], references: [id], onDelete: SetNull)
+  bills           QsItem[]         @relation("QsWorkOrderBills")
   createdById     String
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   entries         TimesheetEntry[]
   events          QsItemEvent[]
+  points          QsActionPoint[]
+  attachments     QsAttachment[]
+  plans           QsPlan[]
 
+  @@index([tenantId, workOrderId])
   @@index([tenantId, projectId, kind])
   @@index([tenantId, kind, stage])
   @@index([tenantId, ownerEmployeeId])
@@ -89,4 +99,71 @@ model TimesheetReview {
   at           DateTime  @default(now())
 
   @@index([timesheetId, at])
+}
+
+/// A meeting's action point: who does what by when, closed from the register or a timesheet line.
+model QsActionPoint {
+  id               String    @id @default(cuid())
+  tenantId         String
+  itemId           String
+  item             QsItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  text             String
+  ownerEmployeeId  String?
+  dueDate          DateTime? @db.Date
+  doneAt           DateTime?
+  doneByEmployeeId String?
+  /// The timesheet line that closed it, if any.
+  doneEntryId      String?
+  createdById      String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([tenantId, ownerEmployeeId, doneAt])
+  @@index([itemId])
+}
+
+/// A file kept on a register item: measurement sheet, bill copy, signed minutes. Stored encrypted.
+model QsAttachment {
+  id                   String    @id @default(cuid())
+  tenantId             String
+  itemId               String
+  item                 QsItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  fileName             String
+  mimeType             String
+  sizeBytes            Int
+  sha256               String
+  /// iv (12 bytes) + auth tag (16 bytes) + ciphertext
+  dataEnc              Bytes
+  note                 String?
+  uploadedById         String
+  uploadedByEmployeeId String?
+  createdAt            DateTime  @default(now())
+  deletedAt            DateTime?
+
+  @@index([itemId, deletedAt])
+}
+
+/// One line of a person's weekly plan: the bill, report or other work they mean to do that week.
+model QsPlan {
+  id           String    @id @default(cuid())
+  tenantId     String
+  employeeId   String
+  /// Monday of the week (IST date).
+  weekStart    DateTime  @db.Date
+  projectId    String?
+  kind         QsWorkKind
+  itemId       String?
+  item         QsItem?   @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  /// What they plan to do, when there's no register item ("Prepare reconciliation for cement").
+  title        String?
+  /// The stage they plan to get the item to by the end of the week.
+  targetStage  String?
+  plannedMinutes Int?
+  note         String?
+  createdById  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([tenantId, weekStart, employeeId])
+  @@index([itemId])
 }

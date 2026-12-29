@@ -41,7 +41,7 @@ export const TIMESHEET_PERIODS = ["WEEKLY", "DAILY"] as const;
 export const TIMESHEET_GAP_FLAGS = ["ok", "amber", "red", "incomplete", "none"] as const;
 export const TIMESHEET_ENTRY_SOURCES = ["MANUAL", "TASK_DONE", "SUGGESTED", "COPIED", "TEAM_ENTRY", "ADJUSTMENT"] as const;
 
-export const TASK_JOBS = ["recurring", "eod", "md-daily", "md-weekly", "overdue", "all"] as const;
+export const TASK_JOBS = ["recurring", "eod", "md-daily", "md-weekly", "overdue", "qs-alerts", "all"] as const;
 export type TaskJob = (typeof TASK_JOBS)[number];
 
 // ─── Building blocks ───────────────────────────────────────────────────────

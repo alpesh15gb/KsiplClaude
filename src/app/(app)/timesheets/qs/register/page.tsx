@@ -70,6 +70,7 @@ export default async function QsRegisterPage({ searchParams }: { searchParams: P
                     {r.label}
                   </Link>
                   {r.party && <div className="text-xs text-fg-muted">{r.party}</div>}
+                  {r.workOrder && <div className="text-xs text-fg-muted">Against {r.workOrder.label}</div>}
                 </TD>
                 <TD label="Type">
                   <KindChip kind={r.kind} />
@@ -77,10 +78,16 @@ export default async function QsRegisterPage({ searchParams }: { searchParams: P
                 <TD label="Project">{r.project?.name ?? ""}</TD>
                 <TD label="Stage">
                   <StagePill label={r.stageLabel} done={r.done} overdue={r.overdue} />
+                  {r.stuckDays !== null && <div className="mt-0.5 text-xs font-medium text-warning">{r.stuckDays} days at this stage</div>}
                 </TD>
                 <TD label="Amount" className="text-right tnum">
                   {r.amountPaise ? formatAmountShort(r.amountPaise) : ""}
                   {r.certifiedPaise ? <div className="text-xs text-fg-muted">{formatAmountShort(r.certifiedPaise)} certified</div> : null}
+                  {r.billing && r.billing.valuePaise !== null ? (
+                    <div className={`text-xs ${r.billing.overBilled ? "font-medium text-danger" : "text-fg-muted"}`}>
+                      {formatAmountShort(r.billing.billedPaise)} billed{r.billing.overBilled ? ", past value" : `, ${formatAmountShort(r.billing.balancePaise)} left`}
+                    </div>
+                  ) : null}
                 </TD>
                 <TD label="Due" className="tnum">
                   {r.dueDate ? formatShortDate(r.dueDate, true) : ""}

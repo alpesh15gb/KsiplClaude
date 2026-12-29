@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, ClipboardCheck, FileSignature, Hourglass, Users } from "lucide-react";
 import { requirePermission } from "@/lib/auth/session";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/misc";
@@ -77,6 +77,83 @@ export default async function QsBoardPage({ searchParams }: { searchParams: Prom
           <ItemList rows={b.dueSoon} empty="Nothing due this week." due />
         </Card>
         <Card>
+          <CardHeader title="Stuck" icon={<Hourglass className="size-4 text-warning" aria-hidden />} description={b.stuck.length ? "At the same stage for 15 days or more (meetings 7)" : "Nothing stuck"} />
+          {b.stuck.length ? (
+            <ul className="divide-y divide-border">
+              {b.stuck.map((r) => (
+                <li key={r.id} className="flex items-start gap-3 px-4 py-2.5">
+                  <KindChip kind={r.kind} className="mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/timesheets/qs/${r.id}`} className="block truncate text-sm font-medium hover:text-primary">
+                      {r.label}
+                    </Link>
+                    <div className="text-xs text-fg-muted">
+                      {r.project} · {r.stageLabel} since {formatShortDate(r.since)}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-xs font-semibold text-warning tnum">{r.days} days</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-4 py-6 text-sm text-fg-muted">Nothing has been at one stage for 15 days.</p>
+          )}
+        </Card>
+        <Card>
+          <CardHeader title="Action points open" icon={<ClipboardCheck className="size-4 text-fg-muted" aria-hidden />} description={b.points.length ? `${b.points.filter((p) => p.overdue).length} past their date` : "None open"} />
+          {b.points.length ? (
+            <ul className="divide-y divide-border">
+              {b.points.map((p) => (
+                <li key={p.id} className="px-4 py-2.5 text-sm">
+                  <Link href={`/timesheets/qs/${p.item.id}`} className="font-medium hover:text-primary">
+                    {p.text}
+                  </Link>
+                  <div className="text-xs text-fg-muted">
+                    {p.owner ?? "Nobody yet"} · {p.item.label}
+                    {p.dueDate ? <span className={p.overdue ? "font-medium text-danger" : ""}> · by {formatShortDate(p.dueDate)}</span> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-4 py-6 text-sm text-fg-muted">No open action points. Add them on a meeting&apos;s page.</p>
+          )}
+        </Card>
+        <Card>
+          <CardHeader title="Work orders: billed against value" icon={<FileSignature className="size-4 text-fg-muted" aria-hidden />} description="Open work orders, those billed past their value first" />
+          {b.workOrders.length ? (
+            <ul className="divide-y divide-border">
+              {b.workOrders.map((w) => {
+                const pct = w.billing.valuePaise ? Math.min(100, Math.round((w.billing.billedPaise / w.billing.valuePaise) * 100)) : null;
+                return (
+                  <li key={w.id} className="px-4 py-2.5">
+                    <div className="flex items-start justify-between gap-3 text-sm">
+                      <Link href={`/timesheets/qs/${w.id}`} className="min-w-0 truncate font-medium hover:text-primary">
+                        {w.label}
+                      </Link>
+                      <span className={cn("shrink-0 text-xs font-semibold tnum", w.billing.overBilled && "text-danger")}>
+                        {w.billing.valuePaise === null ? "No value set" : `${formatAmountShort(w.billing.billedPaise)} of ${formatAmountShort(w.billing.valuePaise)}`}
+                      </span>
+                    </div>
+                    <div className="text-xs text-fg-muted">
+                      {w.project}
+                      {w.party ? ` · ${w.party}` : ""} · {w.billing.bills} bills
+                      {w.billing.overBilled ? <span className="font-medium text-danger"> · billed past value</span> : w.billing.balancePaise !== null ? ` · ${formatAmountShort(w.billing.balancePaise)} left` : ""}
+                    </div>
+                    {pct !== null && (
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-subtle">
+                        <div className={cn("h-full", w.billing.overBilled ? "bg-danger" : "bg-primary")} style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="px-4 py-6 text-sm text-fg-muted">No open work orders.</p>
+          )}
+        </Card>
+        <Card>
           <CardHeader title="Meetings" icon={<Users className="size-4 text-fg-muted" aria-hidden />} action={<Link className="text-sm text-primary hover:underline" href={reg({ kind: "MEETING", open: "all" })}>All meetings</Link>} />
           {b.meetings.length ? (
             <ul className="divide-y divide-border">
@@ -89,6 +166,7 @@ export default async function QsBoardPage({ searchParams }: { searchParams: Prom
                     {m.project}
                     {m.meetingAt ? ` · ${istDateTime(m.meetingAt)}` : ""} · {m.stageLabel}
                   </div>
+                  {m.openPoints > 0 && <p className="mt-1 text-xs text-fg-muted">{m.openPoints} action points open</p>}
                   {m.actionPoints && <p className="mt-1 line-clamp-3 text-sm whitespace-pre-line">{m.actionPoints}</p>}
                 </li>
               ))}

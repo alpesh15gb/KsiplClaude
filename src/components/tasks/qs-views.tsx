@@ -7,18 +7,20 @@ import { QsKindChip } from "./timesheet-qs-tone";
 const TABS = [
   { href: "/timesheets/qs", label: "Board" },
   { href: "/timesheets/qs/register", label: "Register" },
+  { href: "/timesheets/qs/plan", label: "Weekly plan" },
   { href: "/timesheets/qs/reports", label: "Reports" },
+  { href: "/timesheets/qs/mis", label: "Monthly MIS" },
 ];
 
-export function QsTabs({ active }: { active: "/timesheets/qs" | "/timesheets/qs/register" | "/timesheets/qs/reports" }) {
+export function QsTabs({ active }: { active: "/timesheets/qs" | "/timesheets/qs/register" | "/timesheets/qs/reports" | "/timesheets/qs/plan" | "/timesheets/qs/mis" }) {
   return (
-    <nav aria-label="QS" className="mb-4 flex gap-1 border-b border-border">
+    <nav aria-label="QS" className="mb-4 flex gap-1 overflow-x-auto border-b border-border">
       {TABS.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           aria-current={t.href === active ? "page" : undefined}
-          className={cn("-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium", t.href === active ? "border-primary text-primary" : "border-transparent text-fg-muted hover:text-fg")}
+          className={cn("-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium", t.href === active ? "border-primary text-primary" : "border-transparent text-fg-muted hover:text-fg")}
         >
           {t.label}
         </Link>

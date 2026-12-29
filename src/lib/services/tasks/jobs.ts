@@ -8,6 +8,8 @@
 //  - overdue: one push to the assignee per task per due date when it goes
 //    overdue, plus at most one "N tasks went overdue in your team" push per
 //    manager (and assigner) per hour.
+//  - qs-alerts: QS register items due soon, overdue or stuck at one stage, and
+//    action points past their date (from 09:30 IST; each alert is sent once).
 // Every job is safe to repeat: summaries and digests are skipped when that
 // day's snapshot already exists (unless forced), overdue pushes are keyed.
 import "server-only";
@@ -18,8 +20,9 @@ import { runEndOfDaySummaries, runMdDigests } from "./report";
 import { getTaskSettings } from "./settings";
 import { notify } from "./notify";
 import { peopleByIds } from "./people";
+import { QS_ALERTS_AT, runQsAlerts } from "./qs-more";
 
-export type TaskJobName = "recurring" | "eod" | "md-daily" | "md-weekly" | "overdue" | "all";
+export type TaskJobName = "recurring" | "eod" | "md-daily" | "md-weekly" | "overdue" | "qs-alerts" | "all";
 
 export type TenantJobReport = {
   tenantId: string;
@@ -75,6 +78,15 @@ async function runForTenant(tenantId: string, job: TaskJobName, now: Date, force
   if (want("overdue")) {
     r.ran.push("overdue");
     r.results.overdue = await notifyOverdue(tenantId, now);
+  }
+
+  // QS register alerts.
+  if (want("qs-alerts")) {
+    if (scheduled && time < QS_ALERTS_AT) r.skipped.push({ job: "qs-alerts", reason: `Runs from ${QS_ALERTS_AT} IST.` });
+    else {
+      r.ran.push("qs-alerts");
+      r.results["qs-alerts"] = await runQsAlerts(tenantId, now);
+    }
   }
 
   // End-of-day summaries.

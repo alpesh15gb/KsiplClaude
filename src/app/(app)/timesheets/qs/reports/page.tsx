@@ -11,7 +11,7 @@ import { addDaysKey, formatMinutes, istDateKey, TIMESHEET_STATUS_LABEL, type Tim
 import { FilterBar, FilterDate, FilterSelect, QsTabs } from "@/components/tasks/qs-views";
 import { formatShortDate } from "@/components/tasks/shared";
 import { TimesheetEmpty } from "@/components/tasks/timesheet-week";
-import { QS_KINDS, QS_KIND_DEFS, isQsKind } from "@/shared/qs";
+import { QS_KINDS, QS_KIND_DEFS, formatAmountShort, isQsKind } from "@/shared/qs";
 
 export const metadata = { title: "QS reports" };
 
@@ -29,7 +29,7 @@ export default async function QsReportsPage({ searchParams }: { searchParams: Pr
   const projectId = sp.project?.slice(0, 40) || null;
   const employeeId = sp.employee?.slice(0, 40) || null;
   const kind = isQsKind(sp.kind) ? sp.kind : null;
-  const view = sp.view === "employee" || sp.view === "matrix" || sp.view === "lines" ? sp.view : "project";
+  const view = sp.view === "employee" || sp.view === "matrix" || sp.view === "lines" || sp.view === "items" ? sp.view : "project";
   const [filters, r] = await Promise.all([reportFilters(ctx), run(() => workReport(ctx, { fromKey: from, toKey: to, projectId, employeeId, kind }))]);
 
   const qs = (extra: Record<string, string>) => new URLSearchParams({ from, to, ...(projectId ? { project: projectId } : {}), ...(employeeId ? { employee: employeeId } : {}), ...(kind ? { kind } : {}), ...extra }).toString();
@@ -76,6 +76,12 @@ export default async function QsReportsPage({ searchParams }: { searchParams: Pr
             <Tile label="Waiting for approval" value={formatMinutes(r.data.total.pending)} />
             <Tile label="Not submitted yet" value={formatMinutes(r.data.total.draft)} />
           </div>
+          {r.data.showCost && (
+            <p className="mb-4 text-sm text-fg-muted">
+              QS staff cost for this period: <b className="font-semibold text-fg tnum">{formatAmountShort(r.data.totalCostPaise)}</b>, from salary ÷ standard hours.
+              {r.data.costMissing.length ? ` No salary on file for ${r.data.costMissing.slice(0, 5).join(", ")}${r.data.costMissing.length > 5 ? ` and ${r.data.costMissing.length - 5} more` : ""}, so their time counts as ₹0.` : ""}
+            </p>
+          )}
           {Object.keys(r.data.total.byKind).length > 0 && (
             <Card className="mb-4 p-4">
               <div className="mb-2 text-sm font-medium">By type of work</div>
@@ -103,6 +109,7 @@ export default async function QsReportsPage({ searchParams }: { searchParams: Pr
                 ["project", "Project-wise"],
                 ["employee", "Employee-wise"],
                 ["matrix", "Employee × project"],
+                ["items", r.data.showCost ? "Cost per bill and item" : "Hours per bill and item"],
                 ["lines", "Every line"],
               ] as const
             ).map(([k, label]) => (
@@ -125,6 +132,7 @@ export default async function QsReportsPage({ searchParams }: { searchParams: Pr
                       </TH>
                     ))}
                     <TH className="text-right">Approved</TH>
+                    {r.data.showCost && <TH className="text-right">Staff cost</TH>}
                     <TH className="text-right">Total</TH>
                   </tr>
                 </THead>
@@ -151,6 +159,11 @@ export default async function QsReportsPage({ searchParams }: { searchParams: Pr
                       <TD label="Approved" className="text-right tnum">
                         {h(p.approved)}
                       </TD>
+                      {r.data.showCost && (
+                        <TD label="Staff cost" className="text-right tnum">
+                          {p.costPaise ? formatAmountShort(p.costPaise) : ""}
+                        </TD>
+                      )}
                       <TD label="Total" className="text-right font-semibold tnum">
                         {formatMinutes(p.minutes)}
                       </TD>
@@ -176,6 +189,7 @@ export default async function QsReportsPage({ searchParams }: { searchParams: Pr
                     ))}
                     <TH className="text-right">Approved</TH>
                     <TH className="text-right">Waiting</TH>
+                    {r.data.showCost && <TH className="text-right">Staff cost</TH>}
                     <TH className="text-right">Total</TH>
                   </tr>
                 </THead>
@@ -205,12 +219,58 @@ export default async function QsReportsPage({ searchParams }: { searchParams: Pr
                       <TD label="Waiting" className="text-right tnum">
                         {h(p.pending)}
                       </TD>
+                      {r.data.showCost && (
+                        <TD label="Staff cost" className="text-right tnum">
+                          {p.costPaise ? formatAmountShort(p.costPaise) : ""}
+                        </TD>
+                      )}
                       <TD label="Total" className="text-right font-semibold tnum">
                         {formatMinutes(p.minutes)}
                       </TD>
                     </TR>
                   ))}
                   {!r.data.byEmployee.length && <EmptyRow cols={5 + r.data.kinds.length} />}
+                </TBody>
+              </Table>
+            </Card>
+          )}
+
+          {view === "items" && (
+            <Card className="overflow-hidden">
+              <Table stack>
+                <THead>
+                  <tr>
+                    <TH>Bill or item</TH>
+                    <TH>Project</TH>
+                    <TH className="text-right">People</TH>
+                    <TH className="text-right">Hours</TH>
+                    {r.data.showCost && <TH className="text-right">QS staff cost</TH>}
+                  </tr>
+                </THead>
+                <TBody>
+                  {r.data.byItem.map((i) => (
+                    <TR key={i.id}>
+                      <TD>
+                        <Link className="font-medium hover:text-primary" href={`/timesheets/qs/${i.id}`}>
+                          {i.label}
+                        </Link>
+                        {i.party && <div className="text-xs text-fg-muted">{i.party}</div>}
+                      </TD>
+                      <TD label="Project">{i.project}</TD>
+                      <TD label="People" className="text-right tnum">
+                        {i.people}
+                      </TD>
+                      <TD label="Hours" className="text-right font-semibold tnum">
+                        {formatMinutes(i.minutes)}
+                      </TD>
+                      {r.data.showCost && (
+                        <TD label="QS staff cost" className="text-right tnum">
+                          {i.costPaise ? formatAmountShort(i.costPaise) : ""}
+                        </TD>
+                      )}
+                    </TR>
+                  ))}
+                  {!r.data.byItem.length && <EmptyRow cols={5} />}
                 </TBody>
               </Table>
             </Card>

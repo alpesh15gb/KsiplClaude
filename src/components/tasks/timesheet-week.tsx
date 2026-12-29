@@ -498,6 +498,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
           projects={view.projects}
           activities={view.activities}
           qsItems={view.qsItems}
+          qsPoints={view.qsPoints}
         />
       )}
 

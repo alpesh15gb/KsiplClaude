@@ -8,6 +8,7 @@ import { can } from "@/lib/rbac";
 import { addDaysKey, daysBetweenKeys, istDateKey } from "./core";
 import { ACTIVE, peopleByIds, seesAllTasks } from "./people";
 import { TaskError } from "./tasks";
+import { attachmentsOf, canSeeCost, costOfEntries, costRates, openPoints, pointsOf, workOrderBilling, workOrderOptions } from "./qs-more";
 import { auditSafe } from "./audit";
 import {
   QS_BILL_KINDS,
@@ -21,6 +22,7 @@ import {
   qsItemLabel,
   qsKindShort,
   stageLabel,
+  stuckDays,
   type QsKind,
 } from "@/shared/qs";
 
@@ -71,7 +73,21 @@ export type QsItemInput = {
   ownerEmployeeId?: string | null;
   notes?: string | null;
   actionPoints?: string | null;
+  /** Bills: the work order they are billed against. */
+  workOrderId?: string | null;
 };
+
+/** Bill kinds that can be billed against a work order (an RA bill against the client's order or LOA). */
+export const BILLS_AGAINST_WO = new Set<string>(["RA_BILL", "SUB_BILL", "SUPPLIER_BILL"]);
+
+async function checkWorkOrder(tenantId: string, kind: string, projectId: string, id: string | null | undefined, selfId?: string) {
+  if (!id) return null;
+  if (!BILLS_AGAINST_WO.has(kind)) throw new TaskError("Only bills can be linked to a work order.", 400, "workOrderId");
+  const wo = await prisma.qsItem.findFirst({ where: { id, tenantId, kind: "WORK_ORDER" }, select: { id: true, projectId: true } });
+  if (!wo || wo.id === selfId) throw new TaskError("Pick a work order from the register.", 400, "workOrderId");
+  if (wo.projectId !== projectId) throw new TaskError("That work order belongs to another project.", 400, "workOrderId");
+  return wo.id;
+}
 
 const clean = (v: string | null | undefined, max = 200) => {
   const t = (v ?? "").trim();
@@ -118,6 +134,7 @@ export async function createItem(ctx: AppContext, input: QsItemInput, now = new 
     if (dup) throw new TaskError(`This project already has a ${qsKindShort(kind).toLowerCase()} numbered ${refNo}.`, 409, "refNo");
   }
   const owner = await checkOwner(ctx.tenant.id, input.ownerEmployeeId ?? ctx.employee?.id ?? null);
+  const workOrderId = await checkWorkOrder(ctx.tenant.id, kind, input.projectId, input.workOrderId);
   const item = await prisma.$transaction(async (tx) => {
     const row = await tx.qsItem.create({
       data: {
@@ -137,6 +154,8 @@ export async function createItem(ctx: AppContext, input: QsItemInput, now = new 
         notes: clean(input.notes, 4000),
         actionPoints: QS_KIND_DEFS[kind].meeting ? clean(input.actionPoints, 4000) : null,
         closedAt: isDoneStage(kind, stage) ? now : null,
+        stageSince: now,
+        workOrderId,
         createdById: ctx.user.id,
       },
     });
@@ -179,6 +198,10 @@ export async function updateItem(ctx: AppContext, id: string, input: Partial<QsI
   if (input.dueDate !== undefined) data.dueDate = parseDateKey(input.dueDate, "dueDate");
   if (def.meeting && input.meetingAt !== undefined) data.meetingAt = parseMeetingAt(input.meetingAt);
   if (input.ownerEmployeeId !== undefined) data.ownerEmployeeId = await checkOwner(ctx.tenant.id, input.ownerEmployeeId);
+  if (input.workOrderId !== undefined || (input.projectId !== undefined && input.projectId !== cur.projectId && cur.workOrderId)) {
+    const woId = await checkWorkOrder(ctx.tenant.id, kind, input.projectId ?? cur.projectId, input.workOrderId === undefined ? cur.workOrderId : input.workOrderId, id);
+    data.workOrder = woId ? { connect: { id: woId } } : { disconnect: true };
+  }
   if (input.notes !== undefined) data.notes = clean(input.notes, 4000);
   if (def.meeting && input.actionPoints !== undefined) data.actionPoints = clean(input.actionPoints, 4000);
   const stage = input.stage?.trim();
@@ -186,6 +209,7 @@ export async function updateItem(ctx: AppContext, id: string, input: Partial<QsI
   if (moved) {
     if (!isValidStage(kind, stage)) throw new TaskError("Pick a stage from the list.", 400, "stage");
     data.stage = stage;
+    data.stageSince = now;
     data.closedAt = isDoneStage(kind, stage) ? now : null;
   }
   const row = await prisma.$transaction(async (tx) => {
@@ -206,7 +230,7 @@ export async function setItemStage(ctx: AppContext, id: string, stage: string, n
   if (!isValidStage(kind, stage)) throw new TaskError("Pick a stage from the list.", 400, "stage");
   if (stage === cur.stage && !note?.trim()) return cur;
   const row = await prisma.$transaction(async (tx) => {
-    const r = stage === cur.stage ? cur : await tx.qsItem.update({ where: { id }, data: { stage, closedAt: isDoneStage(kind, stage) ? now : null } });
+    const r = stage === cur.stage ? cur : await tx.qsItem.update({ where: { id }, data: { stage, stageSince: now, closedAt: isDoneStage(kind, stage) ? now : null } });
     await tx.qsItemEvent.create({ data: { tenantId: ctx.tenant.id, itemId: id, fromStage: cur.stage, toStage: stage, note: clean(note, 1000), byEmployeeId: ctx.employee?.id ?? null, byUserId: ctx.user.id, at: now } });
     return r;
   });
@@ -237,6 +261,9 @@ export async function listItems(ctx: AppContext, f: QsListFilter = {}, now = new
     peopleByIds(ctx.tenant.id, rows.map((r) => r.ownerEmployeeId)),
   ]);
   const mins = new Map(sums.map((s) => [s.qsItemId, s._sum.minutes ?? 0]));
+  const woBilling = await workOrderBilling(ctx.tenant.id, rows.filter((r) => r.kind === "WORK_ORDER").map((r) => r.id));
+  const woIds = [...new Set(rows.map((r) => r.workOrderId).filter((x): x is string => !!x))];
+  const woLabels = new Map((woIds.length ? await prisma.qsItem.findMany({ where: { id: { in: woIds } }, select: { id: true, refNo: true, title: true } }) : []).map((w) => [w.id, qsItemLabel(w)]));
   const lastAt = new Map(last.map((s) => [s.qsItemId, s._max.workDate]));
   const proj = new Map(projects.map((p) => [p.id, p]));
   const out = rows.map((r) => {
@@ -263,6 +290,10 @@ export async function listItems(ctx: AppContext, f: QsListFilter = {}, now = new
       project: p ? { id: p.id, code: p.code, name: p.name } : null,
       owner: r.ownerEmployeeId ? (people.get(r.ownerEmployeeId) ?? null) : null,
       minutes: mins.get(r.id) ?? 0,
+      stuckDays: stuckDays({ kind, stage: r.stage, stageSince: istDateKey(r.stageSince) }, today),
+      stageSince: istDateKey(r.stageSince),
+      workOrder: r.workOrderId ? { id: r.workOrderId, label: woLabels.get(r.workOrderId) ?? "" } : null,
+      billing: woBilling.get(r.id) ?? null,
       lastWorked: lastAt.get(r.id) ? keyOf(lastAt.get(r.id)!) : null,
       updatedAt: r.updatedAt.toISOString(),
       canEdit: canEditItem(ctx, r),
@@ -291,7 +322,24 @@ export async function itemDetail(ctx: AppContext, id: string, now = new Date()) 
   const byPerson = new Map<string, number>();
   for (const e of entries) byPerson.set(e.employeeId, (byPerson.get(e.employeeId) ?? 0) + e.minutes);
   const dueKey = r.dueDate ? keyOf(r.dueDate) : null;
+  const today = istDateKey(now);
+  const showCost = canSeeCost(ctx);
+  const [workOrder, bills, billing, points, attachments, cost] = await Promise.all([
+    r.workOrderId ? prisma.qsItem.findFirst({ where: { id: r.workOrderId, tenantId: ctx.tenant.id }, select: { id: true, refNo: true, title: true, amountPaise: true, party: true } }) : null,
+    kind === "WORK_ORDER" ? prisma.qsItem.findMany({ where: { tenantId: ctx.tenant.id, workOrderId: r.id }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, refNo: true, title: true, stage: true, amountPaise: true, certifiedPaise: true, periodLabel: true } }) : [],
+    workOrderBilling(ctx.tenant.id, [kind === "WORK_ORDER" ? r.id : r.workOrderId].filter((x): x is string => !!x)),
+    pointsOf(ctx.tenant.id, r.id, today),
+    attachmentsOf(ctx.tenant.id, r.id),
+    showCost ? prisma.timesheetEntry.findMany({ where: { qsItemId: id, timesheet: { status: { not: "WITHDRAWN" } } }, select: { employeeId: true, workDate: true, minutes: true } }).then((rows) => costOfEntries(ctx.tenant.id, rows)) : null,
+  ]);
+  const woId = kind === "WORK_ORDER" ? r.id : r.workOrderId;
   return {
+    workOrder: workOrder ? { id: workOrder.id, label: qsItemLabel(workOrder), party: workOrder.party } : null,
+    billing: woId ? (billing.get(woId) ?? null) : null,
+    bills: bills.map((b) => ({ id: b.id, kindLabel: qsKindShort(b.kind), label: qsItemLabel(b), stageLabel: stageLabel(b.kind, b.stage), amountPaise: money(b.amountPaise), certifiedPaise: money(b.certifiedPaise), periodLabel: b.periodLabel, cancelled: b.stage === "CANCELLED" })),
+    points,
+    attachments,
+    cost: cost ? { totalPaise: cost.total, missing: cost.missing.length, byPerson: [...cost.byEmployee.entries()].map(([pid, c]) => ({ id: pid, paise: Math.round(c) })) } : null,
     item: {
       id: r.id,
       projectId: r.projectId,
@@ -309,7 +357,10 @@ export async function itemDetail(ctx: AppContext, id: string, now = new Date()) 
       periodLabel: r.periodLabel,
       dueDate: dueKey,
       meetingAt: r.meetingAt?.toISOString() ?? null,
-      overdue: isOverdue({ kind, stage: r.stage, dueDate: dueKey }, istDateKey(now)),
+      overdue: isOverdue({ kind, stage: r.stage, dueDate: dueKey }, today),
+      stuckDays: stuckDays({ kind, stage: r.stage, stageSince: istDateKey(r.stageSince) }, today),
+      stageSince: istDateKey(r.stageSince),
+      workOrderId: r.workOrderId,
       ownerEmployeeId: r.ownerEmployeeId,
       owner: r.ownerEmployeeId ? (people.get(r.ownerEmployeeId) ?? null) : null,
       notes: r.notes,
@@ -390,11 +441,32 @@ export async function qsBoard(ctx: AppContext, opts: { projectId?: string | null
   overdue.sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
   dueSoon.sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
 
+  const stuck = open
+    .map((i) => ({ i, days: stuckDays({ kind: i.kind as QsKind, stage: i.stage, stageSince: istDateKey(i.stageSince) }, today) }))
+    .filter((x): x is { i: (typeof open)[number]; days: number } => x.days !== null && !QS_KIND_DEFS[x.i.kind as QsKind].itemOptional)
+    .sort((a, b) => b.days - a.days)
+    .slice(0, 30)
+    .map((x) => ({ ...asRow(x.i), days: x.days, since: istDateKey(x.i.stageSince) }));
+  const woOpen = open.filter((i) => i.kind === "WORK_ORDER");
+  const woBill = await workOrderBilling(ctx.tenant.id, woOpen.map((i) => i.id));
+  const workOrders = woOpen
+    .map((i) => ({ ...asRow(i), billing: woBill.get(i.id)! }))
+    .sort((a, b) => Number(b.billing.overBilled) - Number(a.billing.overBilled) || (a.billing.balancePaise ?? 0) - (b.billing.balancePaise ?? 0))
+    .slice(0, 20);
+  const points = await openPoints(ctx, opts, now);
+
   const meetings = [...open, ...recentlyClosed]
     .filter((i) => i.kind === "MEETING")
     .sort((a, b) => (b.meetingAt?.getTime() ?? 0) - (a.meetingAt?.getTime() ?? 0))
     .slice(0, 8)
-    .map((i) => ({ ...asRow(i), meetingAt: i.meetingAt?.toISOString() ?? null, actionPoints: i.actionPoints, closed: !!i.closedAt }));
+    .map((i) => ({ ...asRow(i), meetingAt: i.meetingAt?.toISOString() ?? null, actionPoints: i.actionPoints, closed: !!i.closedAt, openPoints: 0 }));
+  if (meetings.length) {
+    const counts = await prisma.qsActionPoint.groupBy({ by: ["itemId"], where: { tenantId: ctx.tenant.id, itemId: { in: meetings.map((m) => m.id) }, doneAt: null }, _count: { _all: true } });
+    for (const c of counts) {
+      const m = meetings.find((x) => x.id === c.itemId);
+      if (m) m.openPoints = c._count._all;
+    }
+  }
 
   // Bills summary: raised vs certified, open only.
   const bills = QS_BILL_KINDS.map((kind) => {
@@ -410,6 +482,9 @@ export async function qsBoard(ctx: AppContext, opts: { projectId?: string | null
     bills,
     overdue: overdue.slice(0, 30),
     dueSoon: dueSoon.slice(0, 30),
+    stuck,
+    workOrders,
+    points,
     meetings,
     recent: events.map((e) => ({
       id: e.id,
@@ -473,6 +548,12 @@ export async function workReport(ctx: AppContext, f: WorkReportFilter) {
   ]);
   const proj = new Map(projects.map((p) => [p.id, p]));
   const kindOf = (e: (typeof entries)[number]) => e.qsKind ?? (e.taskId ? "TASK" : "OTHER_WORK");
+  // Staff cost of the time (salary ÷ standard hours), only for people who may see pay.
+  const rates = canSeeCost(ctx) ? await costRates(ctx.tenant.id, rows.map((e) => e.employeeId)) : null;
+  const costOf = (e: (typeof entries)[number]) => (rates ? e.minutes * rates.rateOn(e.employeeId, keyOf(e.workDate)) : 0);
+  const costByProject = new Map<string, number>();
+  const costByEmployee = new Map<string, number>();
+  const byItem = new Map<string, { label: string; party: string; project: string; minutes: number; cost: number; people: Set<string> }>();
 
   const byProject = new Map<string, Bucket & { people: Set<string> }>();
   const byEmployee = new Map<string, Bucket & { projects: Set<string> }>();
@@ -494,12 +575,22 @@ export async function workReport(ctx: AppContext, f: WorkReportFilter) {
     const m = matrix.get(e.employeeId)!;
     m.set(pid, (m.get(pid) ?? 0) + e.minutes);
     addTo(total, e.minutes, st, k);
+    const c = costOf(e);
+    costByProject.set(pid, (costByProject.get(pid) ?? 0) + c);
+    costByEmployee.set(e.employeeId, (costByEmployee.get(e.employeeId) ?? 0) + c);
+    if (e.qsItemId && e.qsItem) {
+      if (!byItem.has(e.qsItemId)) byItem.set(e.qsItemId, { label: `${qsKindShort(e.qsKind ?? "OTHER")} · ${qsItemLabel(e.qsItem)}`, party: e.qsItem.party ?? "", project: pid, minutes: 0, cost: 0, people: new Set() });
+      const bi = byItem.get(e.qsItemId)!;
+      bi.minutes += e.minutes;
+      bi.cost += c;
+      bi.people.add(e.employeeId);
+    }
   }
   const projName = (pid: string) => (pid ? (proj.get(pid) ? `${proj.get(pid)!.code} · ${proj.get(pid)!.name}` : "Project") : "No project");
   const kindsUsed = [...new Set(rows.map(kindOf))].sort((a, b) => kindOrder(a) - kindOrder(b));
-  const projectRows = [...byProject.entries()].map(([pid, b]) => ({ id: pid || null, name: projName(pid), people: b.people.size, minutes: b.minutes, approved: b.approved, pending: b.pending, draft: b.draft, byKind: b.byKind })).sort((a, b) => b.minutes - a.minutes);
+  const projectRows = [...byProject.entries()].map(([pid, b]) => ({ id: pid || null, name: projName(pid), people: b.people.size, costPaise: Math.round(costByProject.get(pid) ?? 0), minutes: b.minutes, approved: b.approved, pending: b.pending, draft: b.draft, byKind: b.byKind })).sort((a, b) => b.minutes - a.minutes);
   const employeeRows = [...byEmployee.entries()]
-    .map(([eid, b]) => ({ id: eid, name: people.get(eid)?.name ?? "", code: people.get(eid)?.code ?? "", department: people.get(eid)?.department ?? "", projects: b.projects.size, minutes: b.minutes, approved: b.approved, pending: b.pending, draft: b.draft, byKind: b.byKind }))
+    .map(([eid, b]) => ({ id: eid, name: people.get(eid)?.name ?? "", code: people.get(eid)?.code ?? "", department: people.get(eid)?.department ?? "", projects: b.projects.size, costPaise: Math.round(costByEmployee.get(eid) ?? 0), minutes: b.minutes, approved: b.approved, pending: b.pending, draft: b.draft, byKind: b.byKind }))
     .sort((a, b) => b.minutes - a.minutes);
   const matrixProjects = projectRows.map((p) => ({ id: p.id ?? "", name: p.name }));
   const matrixRows = employeeRows.map((e) => ({ id: e.id, name: e.name, cells: matrixProjects.map((p) => matrix.get(e.id)?.get(p.id) ?? 0), minutes: e.minutes }));
@@ -508,6 +599,10 @@ export async function workReport(ctx: AppContext, f: WorkReportFilter) {
     to: toKey,
     seesAll: !scope,
     total,
+    showCost: !!rates,
+    costMissing: rates?.missing.map((id) => people.get(id)?.name ?? "").filter(Boolean) ?? [],
+    totalCostPaise: Math.round([...costByEmployee.values()].reduce((a, b) => a + b, 0)),
+    byItem: [...byItem.entries()].map(([id, b]) => ({ id, label: b.label, party: b.party, project: projName(b.project), people: b.people.size, minutes: b.minutes, costPaise: Math.round(b.cost) })).sort((a, b) => b.minutes - a.minutes),
     kinds: kindsUsed.map((k) => ({ key: k, label: kindLabelForReport(k) })),
     byProject: projectRows,
     byEmployee: employeeRows,
@@ -560,5 +655,6 @@ export async function registerLookups(ctx: AppContext) {
     prisma.project.findMany({ where: { tenantId: ctx.tenant.id, status: "ACTIVE" }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" } }),
     prisma.employee.findMany({ where: { tenantId: ctx.tenant.id, status: { in: [...ACTIVE] } }, select: { id: true, fullName: true, preferredName: true, code: true }, orderBy: { fullName: "asc" }, take: 2000 }),
   ]);
-  return { projects, people: people.map((p) => ({ id: p.id, name: p.preferredName?.trim() || p.fullName, code: p.code })), me: ctx.employee?.id ?? null };
+  const workOrders = await workOrderOptions(ctx);
+  return { projects, people: people.map((p) => ({ id: p.id, name: p.preferredName?.trim() || p.fullName, code: p.code })), me: ctx.employee?.id ?? null, workOrders };
 }

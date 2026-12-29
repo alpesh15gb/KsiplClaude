@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
-// POST /api/v1/tasks/jobs {job: recurring|eod|md-daily|md-weekly|overdue|all, tenantId?, at?, force?}
+// POST /api/v1/tasks/jobs {job: recurring|eod|md-daily|md-weekly|overdue|qs-alerts|all, tenantId?, at?, force?}
 // Scheduled jobs, called by a cron, NOT the mobile app: needs the header
 // x-cron-secret = TASKS_CRON_SECRET (503 when the server has none set). "all"
 // runs whatever is due now in IST; every job is safe to repeat.

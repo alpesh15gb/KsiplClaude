@@ -10,9 +10,11 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toaster";
 import { createQsItemAction, setQsStageAction, updateQsItemAction } from "@/app/(app)/timesheets/actions";
-import { QS_KINDS, QS_KIND_DEFS, qsStages, type QsKind } from "@/shared/qs";
+import { QS_KINDS, QS_KIND_DEFS, formatAmountShort, qsStages, type QsKind } from "@/shared/qs";
 
-type Lookups = { projects: { id: string; code: string; name: string }[]; people: { id: string; name: string; code: string }[]; me: string | null };
+type WorkOrderOpt = { id: string; projectId: string; label: string; party: string | null; valuePaise: number | null; balancePaise: number | null };
+type Lookups = { projects: { id: string; code: string; name: string }[]; people: { id: string; name: string; code: string }[]; me: string | null; workOrders?: WorkOrderOpt[] };
+const BILL_KINDS = new Set(["RA_BILL", "SUB_BILL", "SUPPLIER_BILL"]);
 
 export type QsItemFormValue = {
   id?: string;
@@ -28,6 +30,7 @@ export type QsItemFormValue = {
   dueDate: string | null;
   meetingAt: string | null;
   ownerEmployeeId: string | null;
+  workOrderId?: string | null;
   notes: string | null;
   actionPoints: string | null;
 };
@@ -73,6 +76,7 @@ function QsItemForm({ lookups, item, defaultKind, defaultProjectId, onDone }: { 
     dueDate: item?.dueDate ?? "",
     meetingAt: toLocalInput(item?.meetingAt ?? null),
     ownerEmployeeId: item?.ownerEmployeeId ?? lookups.me ?? "",
+    workOrderId: item?.workOrderId ?? "",
     notes: item?.notes ?? "",
     actionPoints: item?.actionPoints ?? "",
   });
@@ -99,13 +103,16 @@ function QsItemForm({ lookups, item, defaultKind, defaultProjectId, onDone }: { 
       dueDate: v.dueDate || null,
       meetingAt: def.meeting ? fromLocalInput(v.meetingAt) : null,
       ownerEmployeeId: v.ownerEmployeeId || null,
+      workOrderId: BILL_KINDS.has(kind) ? v.workOrderId || null : null,
       notes: v.notes,
       actionPoints: def.meeting ? v.actionPoints : null,
     };
     start(async () => {
       const r = editing ? await updateQsItemAction(item!.id!, { ...payload, kind: undefined }) : await createQsItemAction(payload);
       if (r.ok) {
-        toast.success(r.message ?? "Saved.");
+        const warning = r.data && typeof r.data === "object" && "warning" in r.data ? (r.data.warning as string | null) : null;
+        if (warning) toast.error(warning);
+        else toast.success(r.message ?? "Saved.");
         onDone();
         router.refresh();
       } else {
@@ -155,6 +162,9 @@ function QsItemForm({ lookups, item, defaultKind, defaultProjectId, onDone }: { 
             <Input id="qi-title" value={v.title} onChange={set("title")} maxLength={200} />
           </Field>
         </div>
+        {BILL_KINDS.has(kind) && lookups.workOrders && (
+          <WorkOrderPick options={lookups.workOrders.filter((w) => w.projectId === v.projectId)} value={v.workOrderId} onChange={(wo) => setV((x) => ({ ...x, workOrderId: wo?.id ?? "", party: x.party || wo?.party || "" }))} error={errors.workOrderId} />
+        )}
         {def.partyLabel && (
           <Field label={def.partyLabel} htmlFor="qi-party" hint="Optional">
             <Input id="qi-party" value={v.party} onChange={set("party")} maxLength={120} />
@@ -208,13 +218,36 @@ function QsItemForm({ lookups, item, defaultKind, defaultProjectId, onDone }: { 
         <Field label={def.meeting ? "Minutes" : "Notes"} htmlFor="qi-notes" hint="Optional">
           <Textarea id="qi-notes" value={v.notes} onChange={set("notes")} maxLength={4000} className="min-h-20" />
         </Field>
-        {def.meeting && (
-          <Field label="Action points" htmlFor="qi-actions" hint="One per line: what, who, by when">
+        {def.meeting && editing && !!item?.actionPoints && (
+          <Field label="Action points (old notes)" htmlFor="qi-actions" hint="Add new action points with an owner and date on the meeting's page">
             <Textarea id="qi-actions" value={v.actionPoints} onChange={set("actionPoints")} maxLength={4000} className="min-h-24" />
           </Field>
         )}
       </div>
     </SheetContent>
+  );
+}
+
+function WorkOrderPick({ options, value, onChange, error }: { options: WorkOrderOpt[]; value: string; onChange: (wo: WorkOrderOpt | null) => void; error?: string }) {
+  const cur = options.find((o) => o.id === value) ?? null;
+  return (
+    <Field label="Against work order" htmlFor="qi-wo" hint={options.length ? "Optional. Shows what's left to bill on it" : "No work orders on this project yet"} error={error}>
+      <Select id="qi-wo" value={value} onChange={(e) => onChange(options.find((o) => o.id === e.target.value) ?? null)} disabled={!options.length}>
+        <option value="">Not against a work order</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+            {o.party ? ` · ${o.party}` : ""}
+          </option>
+        ))}
+      </Select>
+      {cur && cur.valuePaise !== null && (
+        <p className={`mt-1 text-xs ${cur.balancePaise !== null && cur.balancePaise < 0 ? "text-danger" : "text-fg-muted"}`}>
+          Order value {formatAmountShort(cur.valuePaise)}, left to bill {formatAmountShort(cur.balancePaise ?? 0)}
+          {cur.balancePaise !== null && cur.balancePaise < 0 ? " (already billed past its value)" : ""}
+        </p>
+      )}
+    </Field>
   );
 }
 

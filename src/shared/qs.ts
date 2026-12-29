@@ -276,3 +276,22 @@ export function parseAmountToPaise(text: string | null | undefined): bigint | nu
 export function qsItemLabel(i: { refNo: string | null; title: string }): string {
   return [i.refNo, i.title].filter(Boolean).join(" · ");
 }
+
+/** Days at one stage before an open item counts as stuck (7 for a meeting's open actions). */
+export const STUCK_DAYS = 15;
+export const stuckLimit = (kind: QsKind) => (kind === "MEETING" ? 7 : STUCK_DAYS);
+
+/** Stages an item rests at by design, so time there isn't "stuck" (a live work order). */
+const RESTING: Partial<Record<QsKind, string[]>> = { WORK_ORDER: ["ISSUED", "AMENDED"] };
+
+/** Whole days an open item has been at its stage, if that counts as stuck; else null. */
+export function stuckDays(item: { kind: QsKind; stage: string; stageSince: string | null }, todayKey: string): number | null {
+  if (!item.stageSince || item.stage === "ON_HOLD" || item.stage === "SCHEDULED" || isDoneStage(item.kind, item.stage)) return null;
+  if (RESTING[item.kind]?.includes(item.stage)) return null;
+  const since = item.stageSince.slice(0, 10);
+  const days = Math.floor((Date.parse(`${todayKey}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / 86400000);
+  return days >= stuckLimit(item.kind) ? days : null;
+}
+
+/** Monthly staff cost per minute in paise, from monthly cost and standard hours. */
+export const costPerMinutePaise = (monthlyPaise: number, standardHours = 208) => (standardHours > 0 ? monthlyPaise / (standardHours * 60) : 0);

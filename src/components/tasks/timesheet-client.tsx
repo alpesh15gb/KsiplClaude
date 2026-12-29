@@ -17,7 +17,7 @@ import type { Result } from "@/lib/services/org-common";
 import { deleteEntryAction, saveEntryAction } from "@/app/(app)/timesheets/actions";
 import { formatShortDate } from "./shared";
 import { weekdayShort, type ActivityLite, type ProjectLite, type TaskOption, type WeekView } from "./timesheet-common";
-import { QsEntryFields, type QsItemLite, type QsValue } from "./timesheet-qs";
+import { QsEntryFields, QsPointChecks, type QsItemLite, type QsPointLite, type QsValue } from "./timesheet-qs";
 import { isQsKind, QS_KIND_DEFS } from "@/shared/qs";
 
 // ─── Action runner ────────────────────────────────────────────────────────
@@ -115,6 +115,7 @@ export function EntrySheet({
   personName,
   onSaved,
   qsItems = [],
+  qsPoints = [],
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -130,6 +131,7 @@ export function EntrySheet({
   personName?: string;
   onSaved?: () => void;
   qsItems?: QsItemLite[];
+  qsPoints?: QsPointLite[];
 }) {
   const editing = !!draft?.id;
   const title = editing ? "Edit time" : personName ? `Add time for ${personName}` : "Add time";
@@ -149,6 +151,7 @@ export function EntrySheet({
           activities={activities}
           employeeId={employeeId}
           qsItems={qsItems}
+          qsPoints={qsPoints}
           onDone={() => {
             onOpenChange(false);
             onSaved?.();
@@ -172,6 +175,7 @@ function EntryForm({
   employeeId,
   onDone,
   qsItems,
+  qsPoints,
 }: {
   title: string;
   draft: EntryDraft;
@@ -185,11 +189,13 @@ function EntryForm({
   employeeId?: string | null;
   onDone: () => void;
   qsItems: QsItemLite[];
+  qsPoints: QsPointLite[];
 }) {
   const { pending, call } = useRunner();
   const qsMode = mode === "QS";
   const [qs, setQs] = React.useState<QsValue>({ projectId: draft.projectId ?? "", kind: isQsKind(draft.qsKind) ? draft.qsKind : "", itemId: draft.qsItemId ?? "", stage: draft.qsStage ?? "" });
   const [addedItems, setAddedItems] = React.useState<QsItemLite[]>([]);
+  const [closeIds, setCloseIds] = React.useState<string[]>([]);
   const allowedDays = days.filter((d) => d <= today);
   const [day, setDay] = React.useState(allowedDays.includes(draft.workDate) ? draft.workDate : (allowedDays[allowedDays.length - 1] ?? draft.workDate));
   const taskMode = mode === "TASK" || mode === "OFF";
@@ -250,6 +256,7 @@ function EntryForm({
                 qsKind: qs.kind || null,
                 qsItemId: qs.itemId || null,
                 qsStage: qs.stage || null,
+                closePointIds: closeIds,
               }
             : {
                 id: draft.id ?? null,
@@ -347,7 +354,10 @@ function EntryForm({
         )}
 
         {qsMode ? (
-          <QsEntryFields value={qs} onChange={setQs} projects={projects} items={[...addedItems, ...qsItems.filter((i) => !addedItems.some((a) => a.id === i.id))]} errors={errors} onItemAdded={(it) => setAddedItems((xs) => [it, ...xs])} />
+          <>
+            <QsEntryFields value={qs} onChange={setQs} projects={projects} items={[...addedItems, ...qsItems.filter((i) => !addedItems.some((a) => a.id === i.id))]} errors={errors} onItemAdded={(it) => setAddedItems((xs) => [it, ...xs])} />
+            <QsPointChecks points={qsPoints} entryId={draft.id ?? null} itemId={qs.itemId} value={closeIds} onChange={setCloseIds} />
+          </>
         ) : taskMode && kind === "task" ? (
           <div className="flex flex-col gap-2">
             {options.length > 6 && (

@@ -22,6 +22,7 @@ import { peopleByIds, punchesByDay, seesAllTasks, shiftInfo, workedMinutes, type
 import { getTimesheetPolicy } from "./settings";
 import { notify } from "./notify";
 import { TaskError } from "./tasks";
+import { closePointsFromEntry, pointsForTimesheet } from "./qs-more";
 import { auditSafe } from "./audit";
 import { QS_KIND_DEFS, isDoneStage, isQsKind, isValidStage, qsItemLabel, qsKindShort, stageLabel, type QsKind } from "@/shared/qs";
 
@@ -232,6 +233,7 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
         })
       : Promise.resolve([]),
   ]);
+  const myPoints = policy.mode === "QS" ? await pointsForTimesheet(ctx.tenant.id, employeeId, entries.map((e) => e.id), istDateKey(now)) : [];
   const totalDevice = days.reduce((s, d) => s + (d.deviceMinutes ?? 0), 0);
   const status = (sheet?.status ?? "DRAFT") as TimesheetStatusKey;
   return {
@@ -261,6 +263,7 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
       qsItem: e.qsItem ? { id: e.qsItem.id, kind: e.qsItem.kind as QsKind, refNo: e.qsItem.refNo, title: e.qsItem.title, stage: e.qsItem.stage } : null,
     })),
     qsItems: qsItems.map((i) => ({ ...i, kind: i.kind as QsKind })),
+    qsPoints: myPoints,
     suggestions,
     projects,
     activities,
@@ -292,6 +295,8 @@ export type EntryInput = {
   qsKind?: string | null;
   qsItemId?: string | null;
   qsStage?: string | null;
+  /** QS: meeting action points (on this person) that this line's work closed. */
+  closePointIds?: string[] | null;
 };
 
 /** Pure: does [start, start+minutes) clash with any of the other timed blocks of the day? */
@@ -437,11 +442,12 @@ export async function saveEntry(ctx: AppContext, input: EntryInput, now = new Da
     // Editing an old line without touching its stage leaves the item where it is now.
     if (qs.item && qs.stage && qs.stage !== qs.item.stage && qs.stage !== lineStageBefore) {
       const done = isDoneStage(qs.item.kind as QsKind, qs.stage);
-      await tx.qsItem.update({ where: { id: qs.item.id }, data: { stage: qs.stage, closedAt: done ? now : null } });
+      await tx.qsItem.update({ where: { id: qs.item.id }, data: { stage: qs.stage, stageSince: now, closedAt: done ? now : null } });
       await tx.qsItemEvent.create({ data: { tenantId: ctx.tenant.id, itemId: qs.item.id, fromStage: qs.item.stage, toStage: qs.stage, byEmployeeId: employeeId, byUserId: ctx.user.id, entryId: entry.id, note: input.note?.trim() || null } });
     }
     return entry;
   });
+  if (input.closePointIds?.length) await closePointsFromEntry(ctx, employeeId, saved.id, input.closePointIds, now);
   await auditSafe(ctx, "timesheet.entry_save", "TimesheetEntry", saved.id, {
     before: previous ?? undefined,
     after: { employeeId, workDate: input.workDate, minutes: saved.minutes, taskId: saved.taskId, projectId: saved.projectId, activityTypeId: saved.activityTypeId, note: saved.note, source: saved.source, qsKind: saved.qsKind, qsItemId: saved.qsItemId, qsStage: saved.qsStage },
