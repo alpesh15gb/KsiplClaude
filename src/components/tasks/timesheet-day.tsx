@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 import { formatMinutes } from "@/lib/services/tasks/core";
 import { deleteEntryAction, saveEntryAction } from "@/app/(app)/timesheets/actions";
 import { formatShortDate } from "./shared";
-import { DOT_CLASS, FlagPill, dayDot, describeLine, lineKeyOf, punchRange, weekdayLong, weekdayShort, type TaskOption, type WeekEntry, type WeekView } from "./timesheet-common";
+import { DOT_CLASS, FlagPill, dayDot, describeLine,
+  entrySeed, lineKeyOf, punchRange, weekdayLong, weekdayShort, type TaskOption, type WeekEntry, type WeekView } from "./timesheet-common";
 import { useRunner } from "./timesheet-client";
 import { STEP, clockLabel, firstFreeStart, hhmmToMinutes, shiftGaps, shiftMinutes, visibleWindow } from "./timesheet-day-core";
 
@@ -59,7 +60,7 @@ export function DayTimeline({ view, tasks, editable, dayKey, onDayChange }: Prop
   const colourKeys = [...new Set(view.entries.map((e) => lineKeyOf(e)))];
   const colourOf = (e: WeekEntry) => PALETTE[Math.max(0, colourKeys.indexOf(lineKeyOf(e))) % PALETTE.length];
   const titleOf = (e: WeekEntry) => {
-    const d = describeLine({ taskId: e.task?.id ?? null, taskTitle: e.task?.title, projectId: e.projectId, activityId: e.activity?.id ?? null, note: e.note }, pm, am);
+    const d = describeLine(entrySeed(e), pm, am);
     if (e.activity && !am.has(e.activity.id)) d.title = [pm.get(e.projectId ?? "")?.name, e.activity.name].filter(Boolean).join(" · ") || d.title;
     return d.title;
   };

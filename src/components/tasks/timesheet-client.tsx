@@ -17,6 +17,8 @@ import type { Result } from "@/lib/services/org-common";
 import { deleteEntryAction, saveEntryAction } from "@/app/(app)/timesheets/actions";
 import { formatShortDate } from "./shared";
 import { weekdayShort, type ActivityLite, type ProjectLite, type TaskOption, type WeekView } from "./timesheet-common";
+import { QsEntryFields, type QsItemLite, type QsValue } from "./timesheet-qs";
+import { isQsKind, QS_KIND_DEFS } from "@/shared/qs";
 
 // ─── Action runner ────────────────────────────────────────────────────────
 
@@ -91,6 +93,9 @@ export type EntryDraft = {
   note: string | null;
   minutes: number | null;
   billable?: boolean | null;
+  qsKind?: string | null;
+  qsItemId?: string | null;
+  qsStage?: string | null;
 };
 
 type Suggestion = WeekView["suggestions"][number];
@@ -109,6 +114,7 @@ export function EntrySheet({
   employeeId,
   personName,
   onSaved,
+  qsItems = [],
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -123,6 +129,7 @@ export function EntrySheet({
   employeeId?: string | null;
   personName?: string;
   onSaved?: () => void;
+  qsItems?: QsItemLite[];
 }) {
   const editing = !!draft?.id;
   const title = editing ? "Edit time" : personName ? `Add time for ${personName}` : "Add time";
@@ -141,6 +148,7 @@ export function EntrySheet({
           projects={projects}
           activities={activities}
           employeeId={employeeId}
+          qsItems={qsItems}
           onDone={() => {
             onOpenChange(false);
             onSaved?.();
@@ -163,6 +171,7 @@ function EntryForm({
   activities,
   employeeId,
   onDone,
+  qsItems,
 }: {
   title: string;
   draft: EntryDraft;
@@ -175,11 +184,16 @@ function EntryForm({
   activities: ActivityLite[];
   employeeId?: string | null;
   onDone: () => void;
+  qsItems: QsItemLite[];
 }) {
   const { pending, call } = useRunner();
+  const qsMode = mode === "QS";
+  const [qs, setQs] = React.useState<QsValue>({ projectId: draft.projectId ?? "", kind: isQsKind(draft.qsKind) ? draft.qsKind : "", itemId: draft.qsItemId ?? "", stage: draft.qsStage ?? "" });
+  const [addedItems, setAddedItems] = React.useState<QsItemLite[]>([]);
   const allowedDays = days.filter((d) => d <= today);
   const [day, setDay] = React.useState(allowedDays.includes(draft.workDate) ? draft.workDate : (allowedDays[allowedDays.length - 1] ?? draft.workDate));
   const taskMode = mode === "TASK" || mode === "OFF";
+  // QS lines: a line can still be a task; otherwise project + type of work + item.
   const [kind, setKind] = React.useState<"task" | "other">(draft.taskId ? "task" : draft.projectId || draft.activityTypeId || draft.note ? "other" : taskMode && (tasks.length || suggestions.length) ? "task" : "other");
   const [taskId, setTaskId] = React.useState<string | null>(draft.taskId);
   const [projectId, setProjectId] = React.useState(draft.projectId ?? "");
@@ -211,21 +225,44 @@ function EntryForm({
     if (mode === "SITE" && activities.length && !activityId) errs.activityTypeId = "Pick the activity.";
     if (mode === "DAILY_SUMMARY" && !note.trim()) errs.note = "Write a line about what you did.";
     if (taskMode && kind === "other" && !projectId && !activityId && !note.trim()) errs.note = "Pick a project or say what you worked on.";
+    if (qsMode) {
+      if (!qs.projectId) errs.projectId = "Pick the project.";
+      if (!qs.kind) errs.qsKind = "Pick the type of work.";
+      else if (!QS_KIND_DEFS[qs.kind].itemOptional && !qs.itemId) errs.qsItemId = `Pick the ${QS_KIND_DEFS[qs.kind].short.toLowerCase()}, or add a new one.`;
+      if (!note.trim()) errs.note = "Say what you did, so your supervisor can see it.";
+    }
     setErrors(errs);
     if (Object.keys(errs).length) return;
     call(
       () =>
-        saveEntryAction({
-          id: draft.id ?? null,
-          workDate: day,
-          minutes: minutes!,
-          taskId: useTask ? taskId : null,
-          projectId: useTask ? null : projectId || null,
-          activityTypeId: useTask ? null : activityId || null,
-          note: note.trim() || null,
-          billable: draft.billable ?? null,
-          employeeId: employeeId ?? null,
-        }),
+        saveEntryAction(
+          qsMode
+            ? {
+                id: draft.id ?? null,
+                workDate: day,
+                minutes: minutes!,
+                taskId: null,
+                projectId: qs.projectId || null,
+                activityTypeId: null,
+                note: note.trim() || null,
+                billable: draft.billable ?? null,
+                employeeId: employeeId ?? null,
+                qsKind: qs.kind || null,
+                qsItemId: qs.itemId || null,
+                qsStage: qs.stage || null,
+              }
+            : {
+                id: draft.id ?? null,
+                workDate: day,
+                minutes: minutes!,
+                taskId: useTask ? taskId : null,
+                projectId: useTask ? null : projectId || null,
+                activityTypeId: useTask ? null : activityId || null,
+                note: note.trim() || null,
+                billable: draft.billable ?? null,
+                employeeId: employeeId ?? null,
+              },
+        ),
       {
         success: draft.id ? "Time updated." : `Logged ${formatMinutes(minutes!)} on ${weekdayShort(day)}, ${formatShortDate(day)}.`,
         onOk: onDone,
@@ -249,7 +286,7 @@ function EntryForm({
   return (
     <SheetContent
       title={title}
-      description={mode === "SITE" ? "Site, activity and hours." : mode === "DAILY_SUMMARY" ? "A line about your day and the hours." : "Pick a task, or log other work against a project."}
+      description={qsMode ? "Project, the bill, work order or report you worked on, and the hours." : mode === "SITE" ? "Site, activity and hours." : mode === "DAILY_SUMMARY" ? "A line about your day and the hours." : "Pick a task, or log other work against a project."}
       footer={
         <div className="flex items-center gap-2">
           {draft.id && (
@@ -309,7 +346,9 @@ function EntryForm({
           />
         )}
 
-        {taskMode && kind === "task" ? (
+        {qsMode ? (
+          <QsEntryFields value={qs} onChange={setQs} projects={projects} items={[...addedItems, ...qsItems.filter((i) => !addedItems.some((a) => a.id === i.id))]} errors={errors} onItemAdded={(it) => setAddedItems((xs) => [it, ...xs])} />
+        ) : taskMode && kind === "task" ? (
           <div className="flex flex-col gap-2">
             {options.length > 6 && (
               <div className="relative">
@@ -388,13 +427,13 @@ function EntryForm({
         <HoursField text={hours} onText={setHours} estimate={kind === "task" ? selectedTask?.estimatedMinutes : null} error={errors.minutes} />
 
         <Field
-          label={mode === "DAILY_SUMMARY" ? "What did you do?" : taskMode && kind === "other" ? "What did you work on?" : "Note"}
+          label={mode === "DAILY_SUMMARY" || qsMode ? "What did you do?" : taskMode && kind === "other" ? "What did you work on?" : "Note"}
           htmlFor="ts-note"
-          required={mode === "DAILY_SUMMARY"}
+          required={mode === "DAILY_SUMMARY" || qsMode}
           error={errors.note}
-          hint={mode === "DAILY_SUMMARY" ? undefined : taskMode && kind === "other" ? "Meetings, travel, site visit…" : "Optional"}
+          hint={mode === "DAILY_SUMMARY" || qsMode ? undefined : taskMode && kind === "other" ? "Meetings, travel, site visit…" : "Optional"}
         >
-          <Textarea id="ts-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className="min-h-20" aria-invalid={!!errors.note} placeholder={mode === "SITE" ? "e.g. 120 sq m shuttering, Block C" : mode === "DAILY_SUMMARY" ? "e.g. Checked BOQ for Block C, client call" : ""} />
+          <Textarea id="ts-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className="min-h-20" aria-invalid={!!errors.note} placeholder={qsMode ? "e.g. Checked steel quantities against drawings, 3 of 5 floors done" : mode === "SITE" ? "e.g. 120 sq m shuttering, Block C" : mode === "DAILY_SUMMARY" ? "e.g. Checked BOQ for Block C, client call" : ""} />
         </Field>
       </div>
     </SheetContent>

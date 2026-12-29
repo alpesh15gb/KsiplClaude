@@ -116,6 +116,7 @@ enum TimesheetMode {
   TASK
   DAILY_SUMMARY
   SITE
+  QS
 }
 
 enum TimesheetPeriod {
@@ -476,16 +477,16 @@ model TimesheetPolicy {
 }
 
 model Timesheet {
-  id                 String           @id @default(cuid())
+  id                 String            @id @default(cuid())
   tenantId           String
   employeeId         String
-  mode               TimesheetMode    @default(TASK)
-  periodStart        DateTime         @db.Date
-  periodEnd          DateTime         @db.Date
-  status             TimesheetStatus  @default(DRAFT)
-  totalMinutes       Int              @default(0)
+  mode               TimesheetMode     @default(TASK)
+  periodStart        DateTime          @db.Date
+  periodEnd          DateTime          @db.Date
+  status             TimesheetStatus   @default(DRAFT)
+  totalMinutes       Int               @default(0)
   deviceMinutes      Int?
-  flags              Json             @default("{}")
+  flags              Json              @default("{}")
   employeeNote       String?
   approverComment    String?
   submittedAt        DateTime?
@@ -496,10 +497,11 @@ model Timesheet {
   lockedAt           DateTime?
   unlockedAt         DateTime?
   unlockReason       String?
-  round              Int              @default(1)
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  round              Int               @default(1)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
   entries            TimesheetEntry[]
+  reviews            TimesheetReview[]
 
   @@unique([tenantId, employeeId, periodStart])
   @@index([tenantId, status, periodStart])
@@ -530,6 +532,13 @@ model TimesheetEntry {
   approverComment      String?
   costRatePaisePerHour BigInt?
   costPaise            BigInt?
+  /// QS timesheets: the kind of work (bill, work order, meeting ...).
+  qsKind               QsWorkKind?
+  /// QS timesheets: the register item worked on.
+  qsItemId             String?
+  qsItem               QsItem?              @relation(fields: [qsItemId], references: [id], onDelete: SetNull)
+  /// QS timesheets: the stage this work moved the item to, if it moved.
+  qsStage              String?
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
 
@@ -537,4 +546,6 @@ model TimesheetEntry {
   @@index([tenantId, employeeId, workDate])
   @@index([timesheetId])
   @@index([taskId])
+  @@index([qsItemId])
+  @@index([tenantId, qsKind, workDate])
 }

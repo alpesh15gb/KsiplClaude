@@ -23,6 +23,7 @@ import { getTimesheetPolicy } from "./settings";
 import { notify } from "./notify";
 import { TaskError } from "./tasks";
 import { auditSafe } from "./audit";
+import { QS_KIND_DEFS, isDoneStage, isQsKind, isValidStage, qsItemLabel, qsKindShort, stageLabel, type QsKind } from "@/shared/qs";
 
 const dbDate = (key: string) => new Date(`${key}T00:00:00Z`);
 const keyOf = (d: Date) => d.toISOString().slice(0, 10);
@@ -158,7 +159,11 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
       include: {
         entries: {
           orderBy: [{ workDate: "asc" }, { createdAt: "asc" }],
-          include: { task: { select: { id: true, title: true, status: true, projectId: true } }, activityType: { select: { id: true, name: true, code: true } } },
+          include: {
+            task: { select: { id: true, title: true, status: true, projectId: true } },
+            activityType: { select: { id: true, name: true, code: true } },
+            qsItem: { select: { id: true, kind: true, refNo: true, title: true, stage: true, projectId: true } },
+          },
         },
       },
     }),
@@ -212,10 +217,20 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
   const projectIds = [...new Set([...entries.map((e) => e.projectId ?? e.task?.projectId ?? null), ...suggestions.map((s) => s.projectId)].filter((x): x is string => !!x))];
   // Before submitting, show who it will go to; after, who it went to.
   const nextApproverId = sheet?.approverEmployeeId ?? (role.self ? (await resolveTimesheetApprover(ctx.tenant.id, employeeId)).approverId : emp.reportingManagerId);
-  const [projects, activities, approver] = await Promise.all([
+  const usedItemIds = [...new Set(entries.map((e) => e.qsItemId).filter((x): x is string => !!x))];
+  const [projects, activities, approver, qsItems] = await Promise.all([
     prisma.project.findMany({ where: { tenantId: ctx.tenant.id, OR: [{ id: { in: projectIds } }, { status: "ACTIVE" }] }, select: { id: true, code: true, name: true, status: true } }),
     prisma.activityType.findMany({ where: { tenantId: ctx.tenant.id, isActive: true }, orderBy: { name: "asc" }, select: { id: true, code: true, name: true, billable: true } }),
     peopleByIds(ctx.tenant.id, [nextApproverId]),
+    // QS register items to pick from: everything still open, plus whatever this week already points at.
+    policy.mode === "QS" || usedItemIds.length
+      ? prisma.qsItem.findMany({
+          where: { tenantId: ctx.tenant.id, OR: [{ id: { in: usedItemIds } }, ...(policy.mode === "QS" ? [{ closedAt: null }] : [])] },
+          select: { id: true, projectId: true, kind: true, refNo: true, title: true, stage: true, party: true },
+          orderBy: [{ updatedAt: "desc" }],
+          take: 600,
+        })
+      : Promise.resolve([]),
   ]);
   const totalDevice = days.reduce((s, d) => s + (d.deviceMinutes ?? 0), 0);
   const status = (sheet?.status ?? "DRAFT") as TimesheetStatusKey;
@@ -241,7 +256,11 @@ export async function weekView(ctx: AppContext, opts: { employeeId?: string; dat
       projectId: e.projectId ?? e.task?.projectId ?? null,
       activity: e.activityType,
       billable: e.billable,
+      qsKind: (e.qsKind ?? null) as QsKind | null,
+      qsStage: e.qsStage,
+      qsItem: e.qsItem ? { id: e.qsItem.id, kind: e.qsItem.kind as QsKind, refNo: e.qsItem.refNo, title: e.qsItem.title, stage: e.qsItem.stage } : null,
     })),
+    qsItems: qsItems.map((i) => ({ ...i, kind: i.kind as QsKind })),
     suggestions,
     projects,
     activities,
@@ -269,6 +288,10 @@ export type EntryInput = {
   employeeId?: string | null; // team entry by a manager
   /** Day timeline: minutes after midnight the block starts. Undefined = keep what's there. */
   startMinute?: number | null;
+  /** QS timesheets: kind of work, register item, and the stage the work moved the item to. */
+  qsKind?: string | null;
+  qsItemId?: string | null;
+  qsStage?: string | null;
 };
 
 /** Pure: does [start, start+minutes) clash with any of the other timed blocks of the day? */
@@ -277,15 +300,79 @@ export function blockClash(start: number, minutes: number, others: { startMinute
   return others.some((o) => o.startMinute !== null && o.startMinute < end && start < o.startMinute + o.minutes);
 }
 
+type QsResolved = { kind: QsKind | null; itemId: string | null; stage: string | null; projectId: string | null; item: { id: string; kind: string; stage: string; projectId: string } | null };
+
+/**
+ * QS fields of a line: the kind of work, the register item and the stage the work moved it to.
+ * In a QS timesheet every line needs a project and a kind of work; bills, work orders and the like
+ * also need the register item (a site visit or "other" line doesn't). The item fixes the kind and project.
+ */
+async function resolveQsFields(tenantId: string, input: EntryInput, qsMode: boolean): Promise<QsResolved> {
+  const rawKind = input.qsKind ?? null;
+  if (rawKind !== null && !isQsKind(rawKind)) throw new TaskError("Pick the kind of QS work.", 400, "qsKind");
+  let kind: QsKind | null = rawKind;
+  let item: QsResolved["item"] = null;
+  if (input.qsItemId) {
+    const row = await prisma.qsItem.findFirst({ where: { id: input.qsItemId, tenantId }, select: { id: true, kind: true, stage: true, projectId: true } });
+    if (!row) throw new TaskError("That bill, work order or item no longer exists. Pick another.", 404, "qsItemId");
+    if (input.projectId && row.projectId !== input.projectId) throw new TaskError("That item belongs to another project.", 400, "qsItemId");
+    if (kind && row.kind !== kind) throw new TaskError(`That item is a ${qsKindShort(row.kind).toLowerCase()}, not a ${qsKindShort(kind).toLowerCase()}.`, 400, "qsItemId");
+    kind = row.kind as QsKind;
+    item = row;
+  }
+  if (qsMode) {
+    if (!kind && !input.taskId) throw new TaskError("Pick the kind of work: bill, work order, measurement, program, report or meeting.", 400, "qsKind");
+    if (!input.projectId && !item && !input.taskId) throw new TaskError("Pick the project.", 400, "projectId");
+    if (kind && !item && !QS_KIND_DEFS[kind].itemOptional) throw new TaskError(`Pick the ${QS_KIND_DEFS[kind].short.toLowerCase()} you worked on, or add it to the register.`, 400, "qsItemId");
+  }
+  const stage = input.qsStage?.trim() || null;
+  if (stage) {
+    if (!item) throw new TaskError("Pick the item before changing its stage.", 400, "qsStage");
+    if (!isValidStage(item.kind as QsKind, stage)) throw new TaskError(`"${stage}" isn't a stage of a ${qsKindShort(item.kind).toLowerCase()}.`, 400, "qsStage");
+  }
+  return { kind, itemId: item?.id ?? null, stage, projectId: item?.projectId ?? null, item };
+}
+
+/** Plain words for a line, for review history and exports: "Block C · RA bill · RA-07 · Submitted to client". */
+export function qsLineLabel(e: { qsKind: string | null; qsStage: string | null; qsItem: { refNo: string | null; title: string } | null }) {
+  if (!e.qsKind) return null;
+  return [qsKindShort(e.qsKind), e.qsItem ? qsItemLabel(e.qsItem) : null, e.qsStage ? stageLabel(e.qsKind, e.qsStage) : null].filter(Boolean).join(" · ");
+}
+
+/** One row of a timesheet's history (submit, approve, reject, withdraw, unlock). */
+export async function addReview(
+  tx: Prisma.TransactionClient,
+  s: { id: string; tenantId: string; round: number },
+  action: "SUBMITTED" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "UNLOCKED",
+  opts: { comment?: string | null; totalMinutes?: number | null; lines?: unknown[]; byEmployeeId?: string | null; byUserId: string; at: Date },
+) {
+  await tx.timesheetReview.create({
+    data: {
+      tenantId: s.tenantId,
+      timesheetId: s.id,
+      round: s.round,
+      action,
+      comment: opts.comment?.trim() || null,
+      totalMinutes: opts.totalMinutes ?? null,
+      lines: (opts.lines ?? []) as Prisma.InputJsonValue,
+      byEmployeeId: opts.byEmployeeId ?? null,
+      byUserId: opts.byUserId,
+      at: opts.at,
+    },
+  });
+}
+
 export async function saveEntry(ctx: AppContext, input: EntryInput, now = new Date(), source: TimesheetEntrySource = "MANUAL") {
   const employeeId = input.employeeId ?? ctx.employee?.id;
   if (!employeeId) throw new TaskError("Your login isn't linked to an employee record yet.", 400);
   const role = timesheetRole(ctx, employeeId);
   const teamEntry = !role.self;
   if (teamEntry && !role.manager) throw new TaskError("You can log time only for yourself or your team.", 403);
-  if (!input.taskId && !input.projectId && !input.activityTypeId && !input.note?.trim()) throw new TaskError("Pick a task, project or activity, or write what you worked on.", 400, "taskId");
+  if (!input.taskId && !input.projectId && !input.activityTypeId && !input.note?.trim() && !input.qsItemId) throw new TaskError("Pick a task, project or activity, or write what you worked on.", 400, "taskId");
   const emp = await employeeDept(ctx.tenant.id, employeeId);
   const policy = await getTimesheetPolicy(ctx.tenant.id, emp.departmentId);
+  const qs = await resolveQsFields(ctx.tenant.id, input, policy.mode === "QS" && !(teamEntry && !input.qsKind && !input.qsItemId));
+  if (qs.projectId && !input.projectId && !input.taskId) input = { ...input, projectId: qs.projectId };
   const range = await periodFor(ctx.tenant.id, input.workDate, emp.departmentId);
   let projectId = input.projectId ?? null;
   if (input.taskId) {
@@ -325,27 +412,39 @@ export async function saveEntry(ctx: AppContext, input: EntryInput, now = new Da
       minutes: Math.round(input.minutes),
       startMinute,
       taskId: input.taskId ?? null,
-      projectId,
+      projectId: projectId ?? input.projectId ?? null,
       activityTypeId: input.activityTypeId ?? null,
       note: input.note?.trim() || null,
       billable: input.billable ?? null,
+      qsKind: qs.kind,
+      qsItemId: qs.itemId,
+      qsStage: qs.stage,
     };
     let entry;
+    let lineStageBefore: string | null = null;
     if (input.id) {
       const cur = await tx.timesheetEntry.findFirst({ where: { id: input.id, timesheetId: sheet.id } });
       if (!cur) throw new TaskError("That entry no longer exists. Refresh and try again.", 404);
       previous = { minutes: cur.minutes, workDate: cur.workDate, taskId: cur.taskId, projectId: cur.projectId, activityTypeId: cur.activityTypeId, note: cur.note };
+      lineStageBefore = cur.qsItemId === qs.itemId ? cur.qsStage : null;
       entry = await tx.timesheetEntry.update({ where: { id: cur.id }, data });
     } else {
       entry = await tx.timesheetEntry.create({ data: { ...data, tenantId: ctx.tenant.id, timesheetId: sheet.id, employeeId, source: teamEntry ? "TEAM_ENTRY" : source, enteredById: ctx.user.id } });
     }
     await recomputeTotal(tx, sheet.id);
     if (input.taskId) await refreshTaskLogged(tx, input.taskId);
+    // The work moved the register item on (e.g. RA bill "Submitted to client"): update the item and keep the step.
+    // Editing an old line without touching its stage leaves the item where it is now.
+    if (qs.item && qs.stage && qs.stage !== qs.item.stage && qs.stage !== lineStageBefore) {
+      const done = isDoneStage(qs.item.kind as QsKind, qs.stage);
+      await tx.qsItem.update({ where: { id: qs.item.id }, data: { stage: qs.stage, closedAt: done ? now : null } });
+      await tx.qsItemEvent.create({ data: { tenantId: ctx.tenant.id, itemId: qs.item.id, fromStage: qs.item.stage, toStage: qs.stage, byEmployeeId: employeeId, byUserId: ctx.user.id, entryId: entry.id, note: input.note?.trim() || null } });
+    }
     return entry;
   });
   await auditSafe(ctx, "timesheet.entry_save", "TimesheetEntry", saved.id, {
     before: previous ?? undefined,
-    after: { employeeId, workDate: input.workDate, minutes: saved.minutes, taskId: saved.taskId, projectId: saved.projectId, activityTypeId: saved.activityTypeId, note: saved.note, source: saved.source },
+    after: { employeeId, workDate: input.workDate, minutes: saved.minutes, taskId: saved.taskId, projectId: saved.projectId, activityTypeId: saved.activityTypeId, note: saved.note, source: saved.source, qsKind: saved.qsKind, qsItemId: saved.qsItemId, qsStage: saved.qsStage },
   });
   return saved;
 }
@@ -399,7 +498,7 @@ export async function copyLastPeriod(ctx: AppContext, dateKey: string, now = new
     if (key > today) continue;
     const taskId = e.task && e.task.status !== "CANCELLED" && e.task.status !== "VERIFIED" ? e.taskId : null;
     try {
-      await saveEntry(ctx, { workDate: key, minutes: e.minutes, taskId, projectId: e.projectId, activityTypeId: e.activityTypeId, note: e.note, startMinute: e.startMinute }, now, "COPIED");
+      await saveEntry(ctx, { workDate: key, minutes: e.minutes, taskId, projectId: e.projectId, activityTypeId: e.activityTypeId, note: e.note, startMinute: e.startMinute, qsKind: e.qsKind, qsItemId: e.qsItemId }, now, "COPIED");
       copied++;
     } catch {
       // skip days that would break a rule (leave, 24 h cap)
@@ -443,6 +542,11 @@ export async function submitTimesheet(ctx: AppContext, dateKey: string, note?: s
       });
       approvalRequestId = req.id;
     }
+    // Last round's line comments are kept in the history; the new round starts clean.
+    await tx.timesheetEntry.updateMany({ where: { timesheetId: sheetId, approverComment: { not: null } }, data: { approverComment: null } });
+    const cur = await tx.timesheet.findUniqueOrThrow({ where: { id: sheetId }, select: { id: true, tenantId: true, round: true } });
+    await addReview(tx, cur, "SUBMITTED", { comment: note, totalMinutes: v.totals.logged, byEmployeeId: me, byUserId: ctx.user.id, at: now });
+    if (!approverId) await addReview(tx, cur, "APPROVED", { comment: "Approved automatically: nobody above in the reporting line.", totalMinutes: v.totals.logged, byUserId: ctx.user.id, at: now });
     await tx.timesheet.update({
       where: { id: sheetId },
       data: {
@@ -481,6 +585,7 @@ export async function withdrawTimesheet(ctx: AppContext, sheetId: string, now = 
   if (s.status !== "SUBMITTED") throw new TaskError("Only a submitted timesheet can be withdrawn.", 409);
   await prisma.$transaction(async (tx) => {
     await tx.timesheet.update({ where: { id: s.id }, data: { status: "WITHDRAWN", submittedAt: null } });
+    await addReview(tx, s, "WITHDRAWN", { byEmployeeId: ctx.employee?.id ?? null, byUserId: ctx.user.id, at: now });
     if (s.approvalRequestId) {
       await tx.approvalRequest.updateMany({ where: { id: s.approvalRequestId, status: "PENDING" }, data: { status: "WITHDRAWN", decidedAt: now } });
       await tx.approvalStep.updateMany({ where: { requestId: s.approvalRequestId, status: "WAITING" }, data: { status: "SKIPPED" } });
@@ -490,18 +595,34 @@ export async function withdrawTimesheet(ctx: AppContext, sheetId: string, now = 
 }
 
 /** Approve or return from the Timesheets team screen (same effect as the Approvals inbox). */
-export async function decideTimesheet(ctx: AppContext, sheetId: string, decision: "approve" | "return", comment?: string | null, now = new Date(), entryComments: Record<string, string> = {}) {
+export async function decideTimesheet(ctx: AppContext, sheetId: string, decisionIn: "approve" | "return" | "reject", comment?: string | null, now = new Date(), entryComments: Record<string, string> = {}) {
+  const decision: "approve" | "return" = decisionIn === "approve" ? "approve" : "return";
   const s = await prisma.timesheet.findFirst({ where: { id: sheetId, tenantId: ctx.tenant.id } });
   if (!s) throw new TaskError("We couldn't find that timesheet.", 404);
-  if (ctx.employee && s.employeeId === ctx.employee.id) throw new TaskError("You can't approve or return your own timesheet. It goes to the person above you.", 403);
+  if (ctx.employee && s.employeeId === ctx.employee.id) throw new TaskError("You can't approve or reject your own timesheet. It goes to the person above you.", 403);
   const role = timesheetRole(ctx, s.employeeId, s.approverEmployeeId);
   if (!role.canApprove) throw new TaskError("Only the person's manager can approve this timesheet.", 403);
   if (s.status !== "SUBMITTED") throw new TaskError("This timesheet isn't waiting for approval any more. Refresh to see the latest.", 409);
-  if (decision === "return" && !comment?.trim()) throw new TaskError("Say what needs fixing so they can correct it.", 400, "comment");
+  if (decision === "return" && !comment?.trim()) throw new TaskError("Give a reason for rejecting so they can fix it.", 400, "comment");
   await prisma.$transaction(async (tx) => {
-    await applyDecision(tx, s, decision, comment ?? null, ctx.employee?.id ?? null, ctx.user.id, now);
-    for (const [id, text] of Object.entries(entryComments)) {
-      if (text.trim()) await tx.timesheetEntry.updateMany({ where: { id, timesheetId: s.id }, data: { approverComment: text.trim() } });
+    const marked = Object.entries(entryComments).filter(([, text]) => text.trim());
+    const rows = marked.length
+      ? await tx.timesheetEntry.findMany({
+          where: { timesheetId: s.id, id: { in: marked.map(([id]) => id) } },
+          include: { qsItem: { select: { refNo: true, title: true } }, task: { select: { title: true } }, activityType: { select: { name: true } } },
+        })
+      : [];
+    const projects = new Map((await tx.project.findMany({ where: { tenantId: s.tenantId, id: { in: rows.map((r) => r.projectId).filter((x): x is string => !!x) } }, select: { id: true, name: true } })).map((p) => [p.id, p.name]));
+    const lines = rows.map((r) => ({
+      entryId: r.id,
+      workDate: keyOf(r.workDate),
+      minutes: r.minutes,
+      label: [r.projectId ? projects.get(r.projectId) : null, qsLineLabel(r) ?? r.task?.title ?? r.activityType?.name ?? null, r.note].filter(Boolean).join(" · ") || "Line",
+      comment: entryComments[r.id].trim(),
+    }));
+    await applyDecision(tx, s, decision, comment ?? null, ctx.employee?.id ?? null, ctx.user.id, now, lines);
+    for (const [id, text] of marked) {
+      await tx.timesheetEntry.updateMany({ where: { id, timesheetId: s.id }, data: { approverComment: text.trim() } });
     }
     if (s.approvalRequestId) {
       const status = decision === "approve" ? "APPROVED" : "REJECTED";
@@ -520,7 +641,7 @@ export async function decideTimesheet(ctx: AppContext, sheetId: string, decision
       tenantId: ctx.tenant.id,
       to: s.employeeId,
       kind: decision === "approve" ? "timesheet.approved" : "timesheet.returned",
-      title: decision === "approve" ? "Your timesheet was approved" : "Your timesheet needs changes",
+      title: decision === "approve" ? "Your timesheet was approved" : "Your timesheet was rejected. Fix the marked lines and resubmit",
       body: decision === "approve" ? rangeLabel(r) : `${rangeLabel(r)} · ${comment}`,
       href: `/timesheets?week=${keyOf(s.periodStart)}`,
       actorEmployeeId: ctx.employee?.id ?? null,
@@ -529,7 +650,8 @@ export async function decideTimesheet(ctx: AppContext, sheetId: string, decision
   );
 }
 
-export async function applyDecision(tx: Prisma.TransactionClient, s: Timesheet, decision: "approve" | "return", comment: string | null, approverEmployeeId: string | null, userId: string, now: Date) {
+export async function applyDecision(tx: Prisma.TransactionClient, s: Timesheet, decision: "approve" | "return", comment: string | null, approverEmployeeId: string | null, userId: string, now: Date, lines: unknown[] = []) {
+  await addReview(tx, s, decision === "approve" ? "APPROVED" : "REJECTED", { comment, totalMinutes: s.totalMinutes, lines, byEmployeeId: approverEmployeeId, byUserId: userId, at: now });
   await tx.timesheet.update({
     where: { id: s.id },
     data:
@@ -544,7 +666,10 @@ export async function unlockTimesheet(ctx: AppContext, sheetId: string, reason: 
   if (!reason.trim()) throw new TaskError("Give a reason for unlocking.", 400, "reason");
   const s = await prisma.timesheet.findFirst({ where: { id: sheetId, tenantId: ctx.tenant.id } });
   if (!s || s.status !== "APPROVED") throw new TaskError("Only an approved timesheet can be unlocked.", 409);
-  await prisma.timesheet.update({ where: { id: s.id }, data: { status: "RETURNED", lockedAt: null, unlockedAt: now, unlockReason: reason.trim(), round: s.round + 1 } });
+  await prisma.$transaction(async (tx) => {
+    await tx.timesheet.update({ where: { id: s.id }, data: { status: "RETURNED", lockedAt: null, unlockedAt: now, unlockReason: reason.trim(), round: s.round + 1 } });
+    await addReview(tx, s, "UNLOCKED", { comment: reason, byEmployeeId: ctx.employee?.id ?? null, byUserId: ctx.user.id, at: now });
+  });
   await auditSafe(ctx, "timesheet.unlock", "Timesheet", s.id, { before: { status: "APPROVED", lockedAt: s.lockedAt }, after: { status: "RETURNED", lockedAt: null, round: s.round + 1 }, reason: reason.trim() });
   await notify({ tenantId: ctx.tenant.id, to: s.employeeId, kind: "timesheet.unlocked", title: "HR unlocked your timesheet", body: reason.trim(), href: `/timesheets?week=${keyOf(s.periodStart)}` }, now);
 }
@@ -570,6 +695,8 @@ export async function teamTimesheets(ctx: AppContext, opts: { dateKey?: string; 
     peopleByIds(ctx.tenant.id, ids),
   ]);
   const byEmp = new Map(sheets.map((s) => [s.employeeId, s]));
+  // What each person worked on: hours by kind of QS work, else by project.
+  const work = await workSummaries(ctx.tenant.id, sheets.map((s) => s.id));
   const rows = ids
     .map((id) => {
       const s = byEmp.get(id);
@@ -586,6 +713,7 @@ export async function teamTimesheets(ctx: AppContext, opts: { dateKey?: string; 
         flag: gapFlag(logged, device || null, { amberGapMinutes: policy.amberGapMinutes * 5, redOverMinutes: policy.redOverMinutes * 5 }),
         submittedAt: s?.submittedAt ?? null,
         canApprove: s?.status === "SUBMITTED" && timesheetRole(ctx, id, s.approverEmployeeId).canApprove,
+        work: (s && work.get(s.id)) ?? [],
       };
     })
     .filter((r) => r.person)
@@ -604,6 +732,26 @@ export async function teamTimesheets(ctx: AppContext, opts: { dateKey?: string; 
   };
 }
 
+/** Top lines of work per timesheet ("RA bill 12h", "Work order 6h" or project names), largest first. */
+async function workSummaries(tenantId: string, sheetIds: string[]): Promise<Map<string, { label: string; minutes: number; kind: string | null }[]>> {
+  const out = new Map<string, { label: string; minutes: number; kind: string | null }[]>();
+  if (!sheetIds.length) return out;
+  const groups = await prisma.timesheetEntry.groupBy({ by: ["timesheetId", "qsKind", "projectId"], where: { tenantId, timesheetId: { in: sheetIds } }, _sum: { minutes: true } });
+  const projects = new Map((await prisma.project.findMany({ where: { tenantId, id: { in: [...new Set(groups.map((g) => g.projectId).filter((x): x is string => !!x))] } }, select: { id: true, name: true } })).map((p) => [p.id, p.name]));
+  const acc = new Map<string, Map<string, { label: string; minutes: number; kind: string | null }>>();
+  for (const g of groups) {
+    const key = g.qsKind ?? `p:${g.projectId ?? ""}`;
+    const label = g.qsKind ? qsKindShort(g.qsKind) : g.projectId ? (projects.get(g.projectId) ?? "Project") : "Other work";
+    const m = acc.get(g.timesheetId) ?? new Map();
+    const cur = m.get(key) ?? { label, minutes: 0, kind: g.qsKind ?? null };
+    cur.minutes += g._sum.minutes ?? 0;
+    m.set(key, cur);
+    acc.set(g.timesheetId, m);
+  }
+  for (const [id, m] of acc) out.set(id, [...m.values()].sort((a, b) => b.minutes - a.minutes));
+  return out;
+}
+
 const order = (s: string) => ({ SUBMITTED: 0, RETURNED: 1, DRAFT: 2, WITHDRAWN: 2, NOT_STARTED: 3, APPROVED: 4 })[s] ?? 5;
 
 /** Flat rows for the Excel/CSV export (one row per entry). */
@@ -614,7 +762,7 @@ export async function exportEntries(ctx: AppContext, opts: { fromKey: string; to
   else if (!(seesAllTasks(ctx) || ctx.roles.includes("HR_ADMIN"))) ids = [...ctx.actor.teamIds];
   const entries = await prisma.timesheetEntry.findMany({
     where: { tenantId: ctx.tenant.id, workDate: { gte: dbDate(opts.fromKey), lte: dbDate(opts.toKey) }, ...(ids ? { employeeId: { in: ids } } : {}) },
-    include: { task: { select: { title: true } }, activityType: { select: { name: true } }, timesheet: { select: { status: true } } },
+    include: { task: { select: { title: true } }, activityType: { select: { name: true } }, timesheet: { select: { status: true } }, qsItem: { select: { refNo: true, title: true, party: true } } },
     orderBy: [{ employeeId: "asc" }, { workDate: "asc" }],
     take: 50000,
   });
@@ -634,6 +782,10 @@ export async function exportEntries(ctx: AppContext, opts: { fromKey: string; to
       hours: Math.round((e.minutes / 60) * 100) / 100,
       note: e.note ?? "",
       status: e.timesheet.status,
+      workType: qsKindShort(e.qsKind),
+      item: e.qsItem ? qsItemLabel(e.qsItem) : "",
+      party: e.qsItem?.party ?? "",
+      stage: e.qsKind && e.qsStage ? stageLabel(e.qsKind, e.qsStage) : "",
     };
   });
 }

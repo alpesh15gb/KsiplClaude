@@ -20,6 +20,9 @@ export const POST = authed(["timesheet.self", "timesheet.team"], async (req, { c
       activityTypeId: body.activityTypeId ?? null,
       note: body.note ?? null,
       billable: body.billable ?? null,
+      qsKind: body.qsKind ?? null,
+      qsItemId: body.qsItemId ?? null,
+      qsStage: body.qsStage ?? null,
       employeeId: body.employeeId ?? null,
     }),
   );

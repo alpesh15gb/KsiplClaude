@@ -222,7 +222,7 @@ export async function saveTaskSettings(ctx: AppContext, input: unknown): Promise
 
 const policySchema = z
   .object({
-    mode: z.enum(["OFF", "TASK", "DAILY_SUMMARY", "SITE"]),
+    mode: z.enum(["OFF", "TASK", "DAILY_SUMMARY", "SITE", "QS"]),
     period: z.enum(["WEEKLY", "DAILY"]),
     weekStartDay: zInt("week start day", 1, 7),
     amberGapMinutes: zInt("the amber gap", 0, 600),
@@ -444,7 +444,26 @@ export async function timesheetExtras(ctx: AppContext, sheetId: string) {
   });
   if (!s) return null;
   const approvedBy = s.approvedById ? await prisma.user.findFirst({ where: { id: s.approvedById, tenantId: ctx.tenant.id }, select: { name: true } }) : null;
-  return { unlockReason: s.unlockReason, unlockedAt: s.unlockedAt, round: s.round, flags: readFlags(s.flags), approvedByName: approvedBy?.name ?? null };
+  const reviews = await prisma.timesheetReview.findMany({ where: { timesheetId: sheetId, tenantId: ctx.tenant.id }, orderBy: { at: "asc" }, take: 100 });
+  const [people, users] = await Promise.all([
+    peopleByIds(ctx.tenant.id, reviews.map((r) => r.byEmployeeId)),
+    prisma.user.findMany({ where: { tenantId: ctx.tenant.id, id: { in: [...new Set(reviews.filter((r) => !r.byEmployeeId).map((r) => r.byUserId))] } }, select: { id: true, name: true } }),
+  ]);
+  const userName = new Map(users.map((u) => [u.id, u.name]));
+  const history = reviews.map((r) => ({
+    id: r.id,
+    action: r.action as "SUBMITTED" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "UNLOCKED",
+    round: r.round,
+    at: r.at.toISOString(),
+    by: (r.byEmployeeId ? people.get(r.byEmployeeId)?.name : null) ?? userName.get(r.byUserId) ?? null,
+    comment: r.comment,
+    totalMinutes: r.totalMinutes,
+    lines: (Array.isArray(r.lines) ? r.lines : []).map((l) => {
+      const o = (l && typeof l === "object" ? l : {}) as Record<string, unknown>;
+      return { workDate: String(o.workDate ?? ""), minutes: Number(o.minutes ?? 0), label: String(o.label ?? ""), comment: String(o.comment ?? "") };
+    }),
+  }));
+  return { unlockReason: s.unlockReason, unlockedAt: s.unlockedAt, round: s.round, flags: readFlags(s.flags), approvedByName: approvedBy?.name ?? null, history };
 }
 
 export type StoredFlags = { amber: string[]; red: string[]; incomplete: string[] };

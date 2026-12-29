@@ -54,8 +54,8 @@ export default async function TeamTimesheetsPage({ searchParams }: { searchParam
     const backHref = `/timesheets/team?week=${view.range.fromKey}`;
     return (
       <div>
-        <PageHeader back={<Back href={backHref} label="Team timesheets" />} title={`${view.person.name}'s timesheet`} description={view.role.canApprove ? "Check the hours against the device, then approve or return with a comment." : "Read-only view of this person's hours."} />
-        <TimesheetReview view={view} backHref={backHref} />
+        <PageHeader back={<Back href={backHref} label="Team timesheets" />} title={`${view.person.name}'s timesheet`} description={view.role.canApprove ? "See what they worked on, check the hours against the device, then approve or reject with a reason." : "Read-only view of this person's hours."} />
+        <TimesheetReview view={view} backHref={backHref} history={extras?.history ?? []} />
         <TimesheetWeek view={view} tasks={[]} extras={extras} navBase={`/timesheets/team?employee=${employeeId}&`} readOnly />
       </div>
     );

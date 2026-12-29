@@ -36,7 +36,7 @@ export const TASK_VERIFICATION_MODES = ["OFF", "OPTIONAL", "REQUIRED"] as const;
 
 export const TIMESHEET_STATUSES = ["DRAFT", "SUBMITTED", "RETURNED", "APPROVED", "WITHDRAWN"] as const;
 export type TimesheetStatus = (typeof TIMESHEET_STATUSES)[number];
-export const TIMESHEET_MODES = ["OFF", "TASK", "DAILY_SUMMARY", "SITE"] as const;
+export const TIMESHEET_MODES = ["OFF", "TASK", "DAILY_SUMMARY", "SITE", "QS"] as const;
 export const TIMESHEET_PERIODS = ["WEEKLY", "DAILY"] as const;
 export const TIMESHEET_GAP_FLAGS = ["ok", "amber", "red", "incomplete", "none"] as const;
 export const TIMESHEET_ENTRY_SOURCES = ["MANUAL", "TASK_DONE", "SUGGESTED", "COPIED", "TEAM_ENTRY", "ADJUSTMENT"] as const;
@@ -611,6 +611,10 @@ export const TimesheetEntrySchema = z.object({
   projectId: z.string().nullable(),
   activity: z.object({ id: z.string(), code: z.string(), name: z.string() }).nullable(),
   billable: z.boolean().nullable(),
+  /** QS mode: kind of QS work (RA_BILL, WORK_ORDER, ...), the register item and the stage this line moved it to. */
+  qsKind: z.string().nullable().optional(),
+  qsStage: z.string().nullable().optional(),
+  qsItem: z.object({ id: z.string(), kind: z.string(), refNo: z.string().nullable(), title: z.string(), stage: z.string() }).nullable().optional(),
 });
 export type TimesheetEntry = z.infer<typeof TimesheetEntrySchema>;
 
@@ -646,6 +650,10 @@ const entryFields = {
   activityTypeId: id.nullish(),
   note: z.string().trim().max(500).nullish(),
   billable: z.boolean().nullish(),
+  /** QS mode only. */
+  qsKind: z.string().trim().max(30).nullish(),
+  qsItemId: id.nullish(),
+  qsStage: z.string().trim().max(30).nullish(),
 };
 export const TimesheetEntryRequestSchema = z
   .object({ ...entryFields, /** Manager logging for a team member. */ employeeId: id.nullish() })
@@ -659,12 +667,12 @@ export const TimesheetDateRequestSchema = z.object({ date: dateKey.optional() })
 export const TimesheetSubmitRequestSchema = z.object({ date: dateKey.optional(), note: z.string().trim().max(1000).nullish() });
 export const TimesheetDecisionRequestSchema = z
   .object({
-    decision: z.enum(["approve", "return"], { message: "Send approve or return." }),
+    decision: z.enum(["approve", "reject", "return"], { message: "Send approve or reject." }),
     comment: z.string().trim().max(1000).nullish(),
     /** Entry id -> comment on that line. */
     entryComments: z.record(z.string(), z.string().max(500)).optional(),
   })
-  .refine((v) => v.decision === "approve" || !!v.comment, { path: ["comment"], message: "Say what needs fixing so they can correct it." });
+  .refine((v) => v.decision === "approve" || !!v.comment, { path: ["comment"], message: "Give a reason for rejecting so they can fix it." });
 export const TimesheetUnlockRequestSchema = z.object({ reason: z.string().trim().min(3, "Give a reason for unlocking.").max(500) });
 export const TimesheetStatusResponseSchema = z.object({ id: z.string().nullable(), status: z.enum(TIMESHEET_STATUSES), message: z.string() });
 export type TimesheetStatusResponse = z.infer<typeof TimesheetStatusResponseSchema>;

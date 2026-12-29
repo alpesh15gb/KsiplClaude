@@ -10,6 +10,7 @@ import { addDaysKey, formatMinutes, istDateKey, istTime, weekdayOfKey, type GapF
 import { formatShortDate, to12h } from "./shared";
 import type { weekView } from "@/lib/services/tasks/timesheets";
 import type { TaskOption } from "@/lib/services/tasks/admin";
+import { qsItemLabel, qsKindShort, stageLabel } from "@/shared/qs";
 
 export type WeekView = Awaited<ReturnType<typeof weekView>>;
 export type WeekEntry = WeekView["entries"][number];
@@ -117,8 +118,9 @@ export type Line = {
 export type ProjectLite = { id: string; code: string; name: string };
 export type ActivityLite = { id: string; code: string; name: string };
 
-export function lineKeyOf(e: { task: { id: string } | null; projectId: string | null; activity: { id: string } | null; note: string | null }) {
+export function lineKeyOf(e: { task: { id: string } | null; projectId: string | null; activity: { id: string } | null; note: string | null; qsKind?: string | null; qsItem?: { id?: string } | null }) {
   if (e.task) return `t:${e.task.id}`;
+  if (e.qsKind) return `q:${e.projectId ?? ""}:${e.qsKind}:${e.qsItem?.id ?? ""}`;
   if (e.projectId || e.activity) return `p:${e.projectId ?? ""}:${e.activity?.id ?? ""}`;
   return `n:${(e.note ?? "").trim().toLowerCase()}`;
 }
@@ -127,13 +129,37 @@ export function projectLabel(p: ProjectLite | undefined | null) {
   return p ? `${p.name}` : null;
 }
 
-export function describeLine(
-  seed: { taskId: string | null; taskTitle?: string | null; taskStatus?: string | null; projectId: string | null; activityId: string | null; note: string | null },
-  projects: Map<string, ProjectLite>,
-  activities: Map<string, ActivityLite>,
-): { kind: LineKind; title: string; sub: string | null } {
+export type LineSeed = {
+  taskId: string | null;
+  taskTitle?: string | null;
+  taskStatus?: string | null;
+  projectId: string | null;
+  activityId: string | null;
+  note: string | null;
+  qsKind?: string | null;
+  qsStage?: string | null;
+  qsItem?: { refNo: string | null; title: string } | null;
+};
+
+/** The describeLine seed of a saved entry. */
+export function entrySeed(e: { task: { id: string; title: string } | null; projectId: string | null; activity: { id: string } | null; note: string | null; qsKind?: string | null; qsStage?: string | null; qsItem?: { refNo: string | null; title: string } | null }): LineSeed {
+  return { taskId: e.task?.id ?? null, taskTitle: e.task?.title, projectId: e.projectId, activityId: e.activity?.id ?? null, note: e.note, qsKind: e.qsKind ?? null, qsStage: e.qsStage ?? null, qsItem: e.qsItem ?? null };
+}
+
+/** "RA bill · RA-07 · Block C" for a QS line, or null. */
+export function qsTitle(seed: Pick<LineSeed, "qsKind" | "qsItem">) {
+  if (!seed.qsKind) return null;
+  return [qsKindShort(seed.qsKind), seed.qsItem ? qsItemLabel(seed.qsItem) : null].filter(Boolean).join(" · ");
+}
+
+export function describeLine(seed: LineSeed, projects: Map<string, ProjectLite>, activities: Map<string, ActivityLite>): { kind: LineKind; title: string; sub: string | null } {
   const proj = seed.projectId ? projects.get(seed.projectId) : null;
   const act = seed.activityId ? activities.get(seed.activityId) : null;
+  const qs = qsTitle(seed);
+  if (qs && !seed.taskId) {
+    const stage = seed.qsKind && seed.qsStage ? `Moved to ${stageLabel(seed.qsKind, seed.qsStage)}` : null;
+    return { kind: "project", title: qs, sub: [proj?.name, stage, seed.note].filter(Boolean).join(" · ") || null };
+  }
   if (seed.taskId) return { kind: "task", title: seed.taskTitle ?? "Task", sub: proj ? `${proj.code} · ${proj.name}` : null };
   if (proj || act) {
     const title = [proj?.name, act?.name].filter(Boolean).join(" · ") || "Project";
@@ -150,7 +176,7 @@ export function buildLines(entries: WeekEntry[], projects: ProjectLite[], activi
     const key = lineKeyOf(e);
     let line = lines.get(key);
     if (!line) {
-      const d = describeLine({ taskId: e.task?.id ?? null, taskTitle: e.task?.title, projectId: e.projectId, activityId: e.activity?.id ?? null, note: e.note }, pm, am);
+      const d = describeLine(entrySeed(e), pm, am);
       if (e.activity && !am.has(e.activity.id) && d.kind === "project") d.title = [pm.get(e.projectId ?? "")?.name, e.activity.name].filter(Boolean).join(" · ");
       line = { key, kind: d.kind, taskId: e.task?.id ?? null, projectId: e.projectId, activityId: e.activity?.id ?? null, note: e.task ? null : e.note, title: d.title, sub: d.sub, taskStatus: e.task?.status ?? null, cells: {}, total: 0 };
       lines.set(key, line);
@@ -211,4 +237,4 @@ export function SourceTag({ source }: { source: string }) {
   return null;
 }
 
-export const MODE_LABEL: Record<string, string> = { OFF: "Off", TASK: "Task-based", DAILY_SUMMARY: "Daily summary", SITE: "Site-based" };
+export const MODE_LABEL: Record<string, string> = { OFF: "Off", TASK: "Task-based", DAILY_SUMMARY: "Daily summary", SITE: "Site-based", QS: "QS (bills, work orders, reports)" };

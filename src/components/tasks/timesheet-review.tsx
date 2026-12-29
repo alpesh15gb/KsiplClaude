@@ -1,11 +1,12 @@
 "use client";
 
 // The approver's card for one person's week (spec §8.3): totals, flags, hours
-// by project, the employee's note, then Approve (one tap) or Return (comment
-// required, optional comments on lines). HR Admin can unlock an approved week.
+// by project and by type of work, every line they worked on, the employee's note,
+// then Approve (one tap) or Reject (reason required, optional comments on lines),
+// and the approval history. HR Admin can unlock an approved week.
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, LockOpen, MessageSquarePlus, Undo2 } from "lucide-react";
+import { Check, LockOpen, MessageSquarePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Textarea } from "@/components/ui/input";
@@ -15,9 +16,13 @@ import { cn } from "@/lib/utils";
 import { formatMinutes } from "@/lib/services/tasks/core";
 import { decideTimesheetAction, unlockTimesheetAction } from "@/app/(app)/timesheets/actions";
 import { PersonChip, TimesheetStatusPill } from "./shared";
-import { Metric, dayLabel, describeLine, istDateTime, type WeekView } from "./timesheet-common";
+import { TimesheetHistory, type HistoryRow } from "./timesheet-history";
+import { QsKindChip } from "./timesheet-qs-tone";
+import { qsKindShort, stageLabel } from "@/shared/qs";
+import { Metric, dayLabel, describeLine,
+  entrySeed, istDateTime, type WeekView } from "./timesheet-common";
 
-export function TimesheetReview({ view, backHref }: { view: WeekView; backHref: string }) {
+export function TimesheetReview({ view, backHref, history = [] }: { view: WeekView; backHref: string; history?: HistoryRow[] }) {
   const router = useRouter();
   const [returnOpen, setReturnOpen] = React.useState(false);
   const [unlockOpen, setUnlockOpen] = React.useState(false);
@@ -33,6 +38,13 @@ export function TimesheetReview({ view, backHref }: { view: WeekView; backHref: 
     byProject.set(label, (byProject.get(label) ?? 0) + e.minutes);
   }
   const projectRows = [...byProject.entries()].sort((a, b) => b[1] - a[1]);
+  const byKind = new Map<string, number>();
+  for (const e of view.entries) {
+    const k = e.qsKind ? qsKindShort(e.qsKind) : e.task ? "Tasks" : e.activity ? e.activity.name : "Other work";
+    byKind.set(k, (byKind.get(k) ?? 0) + e.minutes);
+  }
+  const kindRows = [...byKind.entries()].sort((a, b) => b[1] - a[1]);
+  const am = new Map(view.activities.map((a) => [a.id, a]));
   const red = view.days.filter((d) => d.flag === "red");
   const amber = view.days.filter((d) => d.flag === "amber");
   const missing = view.days.filter((d) => d.flag === "incomplete");
@@ -67,7 +79,7 @@ export function TimesheetReview({ view, backHref }: { view: WeekView; backHref: 
             {canDecide && (
               <>
                 <Button variant="secondary" onClick={() => setReturnOpen(true)} disabled={pending}>
-                  <Undo2 /> Return
+                  <X /> Reject
                 </Button>
                 <Button onClick={approve} disabled={pending}>
                   <Check /> {pending ? "Approving…" : "Approve"}
@@ -106,6 +118,7 @@ export function TimesheetReview({ view, backHref }: { view: WeekView; backHref: 
             {empty.length > 0 && <Flag tone="neutral" text={`No entries on ${empty.map((d) => dayLabel(d.key)).join(", ")}`} />}
           </div>
           {projectRows.length > 0 && (
+            <div className="flex flex-col gap-4">
             <div>
               <div className="mb-1.5 text-xs font-medium text-fg-muted">Hours by project or site</div>
               <ul className="flex flex-col gap-1.5">
@@ -120,9 +133,52 @@ export function TimesheetReview({ view, backHref }: { view: WeekView; backHref: 
                 ))}
               </ul>
             </div>
+            {kindRows.length > 1 && (
+              <div>
+                <div className="mb-1.5 text-xs font-medium text-fg-muted">Hours by type of work</div>
+                <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                  {kindRows.map(([label, min]) => (
+                    <li key={label}>
+                      {label} <span className="font-semibold tnum">{formatMinutes(min)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            </div>
           )}
         </div>
       )}
+
+      {view.entries.length > 0 && (
+        <div className="border-t border-border">
+          <div className="px-4 pt-4 text-[15px] font-semibold">What {view.person.name.split(" ")[0]} worked on</div>
+          <ul className="divide-y divide-border px-4 pb-2">
+            {view.entries.map((e) => {
+              const d = describeLine(entrySeed(e), pm, am);
+              return (
+                <li key={e.id} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-start sm:gap-4">
+                  <div className="shrink-0 text-xs text-fg-muted tnum sm:w-24">{dayLabel(e.workDate)}</div>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <QsKindChip kind={e.qsKind} />
+                      <span className="font-medium">{e.qsKind ? d.title.replace(/^[^·]+· ?/, "") || d.title : d.title}</span>
+                      {e.projectId && e.qsKind && <span className="text-fg-muted">· {pm.get(e.projectId)?.name ?? ""}</span>}
+                    </div>
+                    {e.qsKind && e.qsStage && <div className="text-xs text-fg-muted">Moved to {stageLabel(e.qsKind, e.qsStage)}</div>}
+                    {e.note && (e.qsKind || e.task) && <div className="text-fg-muted">{e.note}</div>}
+                    {!e.qsKind && !e.task && d.sub && <div className="text-fg-muted">{d.sub}</div>}
+                    {e.approverComment && <div className="mt-0.5 text-xs text-warning">Your comment: {e.approverComment}</div>}
+                  </div>
+                  <div className="shrink-0 text-right text-sm font-semibold tnum sm:w-16">{formatMinutes(e.minutes)}</div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {history.length > 0 && <TimesheetHistory history={history} className="rounded-none border-x-0 border-b-0 shadow-none" />}
 
       {canDecide && <ReturnSheet open={returnOpen} onOpenChange={setReturnOpen} view={view} onDone={() => router.push(backHref)} />}
       {canUnlock && <UnlockSheet open={unlockOpen} onOpenChange={setUnlockOpen} view={view} />}
@@ -151,15 +207,15 @@ function ReturnSheet({ open, onOpenChange, view, onDone }: { open: boolean; onOp
 
   const send = () => {
     if (!comment.trim()) {
-      setErr("Say what needs fixing so they can correct it.");
+      setErr("Give a reason for rejecting so they can fix it.");
       return;
     }
     const entryComments = Object.fromEntries(Object.entries(lineComments).filter(([, v]) => v.trim()));
     start(async () => {
       try {
-        const r = await decideTimesheetAction({ sheetId: view.sheet!.id, decision: "return", comment: comment.trim(), entryComments });
+        const r = await decideTimesheetAction({ sheetId: view.sheet!.id, decision: "reject", comment: comment.trim(), entryComments });
         if (r.ok) {
-          toast.success(`Sent back to ${view.person.name} with your comment.`);
+          toast.success(`Rejected. ${view.person.name} will see your reason and the marked lines.`);
           onOpenChange(false);
           onDone();
         } else {
@@ -175,27 +231,27 @@ function ReturnSheet({ open, onOpenChange, view, onDone }: { open: boolean; onOp
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        title={`Return to ${view.person.name}`}
-        description="They can fix it and resubmit."
+        title={`Reject ${view.person.name}'s timesheet`}
+        description="They see your reason and the lines you mark, fix them and resubmit."
         footer={
           <Button className="w-full" onClick={send} disabled={pending}>
-            {pending ? "Sending…" : "Send back"}
+            {pending ? "Rejecting…" : "Reject timesheet"}
           </Button>
         }
       >
         <div className="flex flex-col gap-5">
-          <Field label="What needs fixing?" htmlFor="ts-return" required error={err ?? undefined}>
+          <Field label="Reason for rejecting" htmlFor="ts-return" required error={err ?? undefined}>
             <Textarea id="ts-return" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="e.g. Tuesday shows 10h but you punched out at 6 pm. Please correct." autoFocus />
           </Field>
           {view.entries.length > 0 && (
             <div className="flex flex-col gap-2">
               <div>
-                <div className="text-[13px] font-medium">Comment on a line</div>
-                <p className="text-xs text-fg-muted">Optional. Days with a flag are marked.</p>
+                <div className="text-[13px] font-medium">Mark the lines that are wrong</div>
+                <p className="text-xs text-fg-muted">Optional. Add a comment on each line to fix. Days with a flag are marked.</p>
               </div>
               <ul className="divide-y divide-border rounded-[10px] border border-border">
                 {view.entries.map((e) => {
-                  const d = describeLine({ taskId: e.task?.id ?? null, taskTitle: e.task?.title, projectId: e.projectId, activityId: e.activity?.id ?? null, note: e.note }, pm, am);
+                  const d = describeLine(entrySeed(e), pm, am);
                   const isOpen = openLines.has(e.id);
                   return (
                     <li key={e.id} className="px-3 py-2.5">
@@ -261,7 +317,7 @@ function UnlockSheet({ open, onOpenChange, view }: { open: boolean; onOpenChange
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         title="Unlock this approved week?"
-        description={`${view.person.name}'s week goes back to them as Returned. They edit it and submit again for approval.`}
+        description={`${view.person.name}'s week goes back to them as Rejected. They edit it and submit again for approval.`}
         footer={
           <Button variant="danger" className="w-full" onClick={unlock} disabled={pending}>
             <LockOpen /> {pending ? "Unlocking…" : "Unlock week"}

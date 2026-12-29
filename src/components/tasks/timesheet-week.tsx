@@ -6,7 +6,7 @@
 // logging time needs no dialog; the "More options" sheet is kept for notes. Device hours and gap flags sit under every day. The same
 // component renders a person's week read-only for their manager.
 import * as React from "react";
-import { CheckCircle2, ChevronRight, Clock, Copy, Info, Lock, MessageSquareWarning, Plus, RotateCcw, Send, Undo2 } from "lucide-react";
+import { CheckCircle2, ChevronRight, Clock, Copy, Info, Lock, MessageSquareWarning, Pencil, Plus, RotateCcw, Send, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -29,6 +29,7 @@ import {
   dayDot,
   dayLabel,
   describeLine,
+  entrySeed,
   istDateTime,
   punchRange,
   weekdayLong,
@@ -41,6 +42,8 @@ import {
 } from "./timesheet-common";
 import { EntrySheet, useRunner, type EntryDraft } from "./timesheet-client";
 import { DayTimeline } from "./timesheet-day";
+import { QsKindChip } from "./timesheet-qs";
+import { qsItemLabel, stageLabel } from "@/shared/qs";
 
 export type TimesheetExtras = Awaited<ReturnType<typeof timesheetExtras>>;
 
@@ -87,7 +90,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
   };
   const openEdit = (e: WeekEntry) => {
     if (!editable) return;
-    setSheet({ id: e.id, workDate: e.workDate, taskId: e.task?.id ?? null, taskTitle: e.task?.title ?? null, projectId: e.projectId, activityTypeId: e.activity?.id ?? null, note: e.note, minutes: e.minutes, billable: e.billable });
+    setSheet({ id: e.id, workDate: e.workDate, taskId: e.task?.id ?? null, taskTitle: e.task?.title ?? null, projectId: e.projectId, activityTypeId: e.activity?.id ?? null, note: e.note, minutes: e.minutes, billable: e.billable, qsKind: e.qsKind, qsItemId: e.qsItem?.id ?? null, qsStage: e.qsStage });
     setSheetOpen(true);
   };
 
@@ -117,7 +120,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
     addLine({ key: `t:${s.id}`, kind: "task", taskId: s.id, projectId: s.projectId, activityId: null, note: null, title: d.title, sub: d.sub, taskStatus: s.status, cells: {}, total: 0 });
   };
 
-  const adder = editable && mode !== "DAILY_SUMMARY" ? (
+  const adder = editable && mode !== "DAILY_SUMMARY" && mode !== "QS" ? (
     <AddLineInline mode={mode} tasks={tasks} suggestions={view.suggestions} projects={view.projects} activities={view.activities} usedKeys={new Set(allLines.map((l) => l.key))} onAdd={addLine} onMore={() => openAdd({ workDate: mobileDay <= today ? mobileDay : defaultDay })} />
   ) : null;
 
@@ -181,7 +184,8 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
   };
   const weekLogged = days.reduce((s, d) => s + dayLogged(d), 0);
 
-  const showGrid = mode !== "DAILY_SUMMARY";
+  const qsMode = mode === "QS";
+  const showGrid = mode !== "DAILY_SUMMARY" && !qsMode;
   const entriesOf = (key: string) => view.entries.filter((e) => e.workDate === key);
   const openDay = days.find((d) => d.key === dayOpen) ?? null;
 
@@ -363,6 +367,8 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
             </table>
           </div>
         </Card>
+      ) : qsMode ? (
+        <QsLinesTable view={view} editable={editable} onEdit={openEdit} onAdd={(day) => openAdd({ workDate: day })} />
       ) : (
         <SummaryTable view={view} editable={editable} onOpenDay={setDayOpen} />
       )}
@@ -459,7 +465,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
           </div>
           <ul className="divide-y divide-border px-4 pb-2">
             {lineComments.map((e) => {
-              const d = describeLine({ taskId: e.task?.id ?? null, taskTitle: e.task?.title, projectId: e.projectId, activityId: e.activity?.id ?? null, note: e.note }, new Map(view.projects.map((p) => [p.id, p])), new Map(view.activities.map((a) => [a.id, a])));
+              const d = describeLine(entrySeed(e), new Map(view.projects.map((p) => [p.id, p])), new Map(view.activities.map((a) => [a.id, a])));
               return (
                 <li key={e.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
                   <div className="shrink-0 text-xs text-fg-muted sm:w-44">
@@ -491,6 +497,7 @@ export function TimesheetWeek({ view, tasks, extras, navBase, readOnly = false, 
           suggestions={view.suggestions}
           projects={view.projects}
           activities={view.activities}
+          qsItems={view.qsItems}
         />
       )}
 
@@ -873,7 +880,7 @@ function DayPanel({
       {entries.length ? (
         <ul className={cn("divide-y divide-border border-t border-border", bare && "-mx-4 sm:-mx-6")}>
           {entries.map((e) => {
-            const d = describeLine({ taskId: e.task?.id ?? null, taskTitle: e.task?.title, projectId: e.projectId, activityId: e.activity?.id ?? null, note: e.note }, pm, am);
+            const d = describeLine(entrySeed(e), pm, am);
             if (e.activity && !am.has(e.activity.id)) d.title = [pm.get(e.projectId ?? "")?.name, e.activity.name].filter(Boolean).join(" · ") || d.title;
             const sub = d.kind === "task" ? [d.sub, e.note].filter(Boolean).join(" · ") : d.sub;
             const inner = (
@@ -924,6 +931,115 @@ function DayPanel({
 }
 
 // ─── Daily summary mode (desktop) ─────────────────────────────────────────
+
+/** QS timesheet on desktop: every line with its project, type of work, item and stage. */
+function QsLinesTable({ view, editable, onEdit, onAdd }: { view: WeekView; editable: boolean; onEdit: (e: WeekEntry) => void; onAdd: (day: string) => void }) {
+  const pm = new Map(view.projects.map((p) => [p.id, p]));
+  const byKind = new Map<string, number>();
+  for (const e of view.entries) byKind.set(e.qsKind ?? "", (byKind.get(e.qsKind ?? "") ?? 0) + e.minutes);
+  return (
+    <Card className="hidden overflow-hidden lg:block">
+      {byKind.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 text-sm">
+          <span className="text-fg-muted">This {view.days.length === 1 ? "day" : "week"}:</span>
+          {[...byKind.entries()].sort((a, b) => b[1] - a[1]).map(([k, m]) => (
+            <span key={k || "none"} className="inline-flex items-center gap-1.5">
+              {k ? <QsKindChip kind={k} /> : <span className="rounded-full bg-subtle px-2 py-0.5 text-xs text-fg-muted">Other</span>}
+              <span className="font-semibold tnum">{formatMinutes(m)}</span>
+            </span>
+          ))}
+        </div>
+      )}
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-border text-left text-xs text-fg-muted">
+            <th className="w-28 px-4 py-3 font-medium">Day</th>
+            <th className="w-44 px-3 py-3 font-medium">Project</th>
+            <th className="w-32 px-3 py-3 font-medium">Type</th>
+            <th className="px-3 py-3 font-medium">Bill / work order / item and what you did</th>
+            <th className="w-40 px-3 py-3 font-medium">Stage</th>
+            <th className="w-20 px-3 py-3 text-right font-medium">Hours</th>
+            <th className="w-36 px-3 py-3 font-medium">Check</th>
+            <th className="w-10" />
+          </tr>
+        </thead>
+        <tbody>
+          {view.days.map((d) => {
+            const es = view.entries.filter((e) => e.workDate === d.key);
+            const head = (
+              <td rowSpan={Math.max(1, es.length) + (editable && !d.future && es.length ? 1 : 0)} className="border-r border-border px-4 py-3 align-top">
+                <div className={cn("font-medium", d.key === view.today && "text-primary")}>{d.key === view.today ? "Today" : weekdayShort(d.key)}</div>
+                <div className="text-xs text-fg-muted tnum">{formatShortDate(d.key)}</div>
+                {d.loggedMinutes > 0 && <div className="mt-1 text-xs font-semibold tnum">{formatMinutes(d.loggedMinutes)}</div>}
+              </td>
+            );
+            if (!es.length) {
+              return (
+                <tr key={d.key} className={cn("border-b border-border", d.key === view.today && "bg-primary-soft/30")}>
+                  {head}
+                  <td colSpan={5} className="px-3 py-3 text-fg-muted">
+                    {d.future ? "" : d.weekOff ? "Week off" : "Nothing logged"}
+                    {editable && !d.future && (
+                      <Button variant="tertiary" size="sm" className="ml-3" onClick={() => onAdd(d.key)}>
+                        <Plus /> Add work
+                      </Button>
+                    )}
+                  </td>
+                  <td className="px-3 py-3">{!d.future && <FlagPill flag={d.flag} logged={d.loggedMinutes} device={d.deviceMinutes} short />}</td>
+                  <td />
+                </tr>
+              );
+            }
+            return (
+              <React.Fragment key={d.key}>
+                {es.map((e, i) => (
+                  <tr key={e.id} className={cn("border-b border-border align-top", d.key === view.today && "bg-primary-soft/30")}>
+                    {i === 0 && head}
+                    <td className="px-3 py-3">{e.projectId ? (pm.get(e.projectId)?.name ?? "Project") : <span className="text-fg-muted">—</span>}</td>
+                    <td className="px-3 py-3">{e.qsKind ? <QsKindChip kind={e.qsKind} /> : e.task ? <span className="text-xs text-fg-muted">Task</span> : <span className="text-xs text-fg-muted">Other</span>}</td>
+                    <td className="px-3 py-3">
+                      <div className="font-medium">{e.qsItem ? qsItemLabel(e.qsItem) : (e.task?.title ?? e.activity?.name ?? "")}</div>
+                      {e.note && <div className="mt-0.5 text-fg-muted">{e.note}</div>}
+                      {e.approverComment && (
+                        <div className="mt-1 flex items-start gap-1 text-xs text-warning">
+                          <MessageSquareWarning className="mt-0.5 size-3 shrink-0" aria-hidden /> {e.approverComment}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-xs">{e.qsKind && e.qsStage ? <span>Moved to <b className="font-medium">{stageLabel(e.qsKind, e.qsStage)}</b></span> : e.qsItem ? <span className="text-fg-muted">{stageLabel(e.qsItem.kind, e.qsItem.stage)}</span> : null}</td>
+                    <td className="px-3 py-3 text-right font-semibold tnum">{formatMinutes(e.minutes)}</td>
+                    {i === 0 ? (
+                      <td rowSpan={es.length + (editable && !d.future ? 1 : 0)} className="px-3 py-3">
+                        <FlagPill flag={d.flag} logged={d.loggedMinutes} device={d.deviceMinutes} short />
+                      </td>
+                    ) : null}
+                    <td className="pr-3 py-2">
+                      {editable && (
+                        <button type="button" onClick={() => onEdit(e)} className="rounded p-1.5 text-fg-muted hover:bg-subtle hover:text-fg" aria-label="Edit this line">
+                          <Pencil className="size-4" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {editable && !d.future && (
+                  <tr className={cn("border-b border-border", d.key === view.today && "bg-primary-soft/30")}>
+                    <td colSpan={5} className="px-3 py-1.5">
+                      <Button variant="tertiary" size="sm" onClick={() => onAdd(d.key)}>
+                        <Plus /> Add work
+                      </Button>
+                    </td>
+                    <td />
+                  </tr>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
 
 function SummaryTable({ view, editable, onOpenDay }: { view: WeekView; editable: boolean; onOpenDay: (key: string) => void }) {
   return (
@@ -1051,7 +1167,7 @@ function StatusBanner({ view, extras, readOnly, commentCount }: { view: WeekView
   if (view.status === "RETURNED") {
     const unlocked = extras?.unlockReason && extras.unlockedAt;
     return (
-      <Banner tone="warning" icon={unlocked ? RotateCcw : MessageSquareWarning} title={unlocked ? "HR Admin unlocked this week" : `${readOnly ? "Returned" : "Returned to you"}${who ? ` by ${who}` : ""}`}>
+      <Banner tone="warning" icon={unlocked ? RotateCcw : MessageSquareWarning} title={unlocked ? "HR Admin unlocked this week" : `Rejected${who ? ` by ${who}` : ""}`}>
         {unlocked && <p>Reason: &ldquo;{extras.unlockReason}&rdquo;</p>}
         {s?.approverComment && !unlocked && <p className="rounded-md bg-surface/70 px-3 py-2 text-[15px] leading-6">&ldquo;{s.approverComment}&rdquo;</p>}
         {!readOnly && (

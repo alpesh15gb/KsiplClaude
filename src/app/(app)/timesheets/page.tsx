@@ -9,6 +9,7 @@ import { run } from "@/lib/services/tasks/result";
 import { weekView } from "@/lib/services/tasks/timesheets";
 import { timesheetExtras, timesheetTaskOptions } from "@/lib/services/tasks/admin";
 import { TimesheetEmpty, TimesheetWeek } from "@/components/tasks/timesheet-week";
+import { TimesheetHistory } from "@/components/tasks/timesheet-history";
 import { TimesheetExportMenu } from "@/components/tasks/timesheet-export";
 import { MODE_LABEL } from "@/components/tasks/timesheet-common";
 import { Segmented } from "@/components/ui/segmented";
@@ -63,7 +64,9 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
   }
 
   const description =
-    view.policy.mode === "SITE"
+    view.policy.mode === "QS"
+      ? "Log each piece of QS work: the bill, work order, measurement, program, report or meeting, with what you did and where it now stands."
+      : view.policy.mode === "SITE"
       ? "Hours by site and activity, next to the hours your punches show."
       : view.policy.mode === "DAILY_SUMMARY"
         ? "A line and the hours for each day, next to the hours your punches show."
@@ -100,6 +103,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
         />
       </div>
       <TimesheetWeek view={view} tasks={tasks} extras={extras} navBase={`/timesheets?view=${layout}&`} readOnly={view.policy.mode === "OFF"} layout={layout} />
+      {extras?.history && extras.history.length > 0 && <TimesheetHistory history={extras.history} className="mt-4" />}
     </div>
   );
 }

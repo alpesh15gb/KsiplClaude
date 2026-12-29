@@ -88,7 +88,7 @@ export function TeamTimesheets({
   const chips: { key: Filter; label: string; count: number; tone: "info" | "warning" | "neutral" | "success" }[] = [
     { key: "waiting", label: "Waiting", count: data.counts.waiting, tone: "info" },
     { key: "missing", label: "Not submitted", count: data.counts.notSubmitted, tone: "neutral" },
-    { key: "returned", label: "Returned", count: returned, tone: "warning" },
+    { key: "returned", label: "Rejected", count: returned, tone: "warning" },
     { key: "approved", label: "Approved", count: data.counts.approved, tone: "success" },
   ];
 
@@ -186,6 +186,7 @@ export function TeamTimesheets({
                   <tr key={r.person.id} className="cursor-pointer border-b border-border last:border-0 hover:bg-subtle/60" onClick={() => router.push(open(r))}>
                     <td className="px-4 py-2.5">
                       <PersonChip name={r.person.name} photoUrl={r.person.photoUrl} sub={[r.person.designation, r.person.code].filter(Boolean).join(" · ")} />
+                      <WorkChips work={r.work} />
                     </td>
                     <td className="px-4 py-2.5">
                       <TimesheetStatusPill status={r.status} />
@@ -277,4 +278,20 @@ function RowFlag({ row, flags, compact }: { row: Row; flags?: StoredFlags; compa
   }
   if (!row.device) return compact ? null : <span className="text-xs text-muted">No punches</span>;
   return <FlagPill flag={row.flag} logged={row.logged} device={row.device} short={compact} />;
+}
+
+/** What the person worked on this period, biggest first (e.g. "RA bill · RA-07 6h"). */
+function WorkChips({ work }: { work?: { label: string; minutes: number; kind: string | null }[] }) {
+  if (!work?.length) return null;
+  const top = work.slice(0, 3);
+  return (
+    <div className="mt-1 flex flex-wrap gap-1 pl-10 text-xs">
+      {top.map((w, i) => (
+        <span key={i} className="max-w-56 truncate rounded bg-subtle px-1.5 py-0.5 text-fg-muted" title={w.label}>
+          {w.label} <span className="tnum font-medium text-fg">{formatMinutes(w.minutes)}</span>
+        </span>
+      ))}
+      {work.length > 3 && <span className="px-1 py-0.5 text-fg-muted">+{work.length - 3} more</span>}
+    </div>
+  );
 }

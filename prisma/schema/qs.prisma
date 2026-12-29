@@ -1,0 +1,92 @@
+// QS register (quantity surveying): the bills, work orders, measurements,
+// programs, reports and meetings a QS team works on, per project. Timesheet
+// lines point at these so a supervisor sees exactly what each hour was for,
+// and the QS board shows every item by stage.
+
+enum QsWorkKind {
+  RA_BILL
+  SUB_BILL
+  SUPPLIER_BILL
+  WORK_ORDER
+  MEASUREMENT
+  PROGRAM
+  REPORT
+  MEETING
+  SITE_VISIT
+  OTHER
+}
+
+model QsItem {
+  id              String           @id @default(cuid())
+  tenantId        String
+  projectId       String
+  kind            QsWorkKind
+  /// Bill no., WO no., report name or meeting title as the team writes it ("RA-07", "WO/BLK-C/012").
+  refNo           String?
+  title           String
+  /// Client, contractor, supplier or the other side of the meeting.
+  party           String?
+  /// Bill or work order value in paise (gross, as submitted or issued).
+  amountPaise     BigInt?
+  /// Certified / approved value in paise.
+  certifiedPaise  BigInt?
+  /// One of the stages for this kind (src/shared/qs.ts).
+  stage           String
+  /// Billing period or program version, free text ("Nov 2026", "Rev 3").
+  periodLabel     String?
+  dueDate         DateTime?        @db.Date
+  /// Meetings: when it is or was held.
+  meetingAt       DateTime?
+  ownerEmployeeId String?
+  /// Remarks, or the minutes of a meeting.
+  notes           String?
+  /// Meetings: action points agreed, one per line.
+  actionPoints    String?
+  closedAt        DateTime?
+  createdById     String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  entries         TimesheetEntry[]
+  events          QsItemEvent[]
+
+  @@index([tenantId, projectId, kind])
+  @@index([tenantId, kind, stage])
+  @@index([tenantId, ownerEmployeeId])
+}
+
+model QsItemEvent {
+  id           String   @id @default(cuid())
+  tenantId     String
+  itemId       String
+  item         QsItem   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  fromStage    String?
+  toStage      String
+  note         String?
+  byEmployeeId String?
+  byUserId     String
+  /// The timesheet line whose work moved it, if any.
+  entryId      String?
+  at           DateTime @default(now())
+
+  @@index([itemId, at])
+}
+
+/// Every submit, approve, reject, withdraw and unlock of a timesheet, kept per round.
+model TimesheetReview {
+  id           String    @id @default(cuid())
+  tenantId     String
+  timesheetId  String
+  timesheet    Timesheet @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+  round        Int
+  /// SUBMITTED | APPROVED | REJECTED | WITHDRAWN | UNLOCKED
+  action       String
+  comment      String?
+  totalMinutes Int?
+  /// Rejected lines: [{ entryId, workDate, minutes, label, comment }]
+  lines        Json      @default("[]")
+  byEmployeeId String?
+  byUserId     String
+  at           DateTime  @default(now())
+
+  @@index([timesheetId, at])
+}

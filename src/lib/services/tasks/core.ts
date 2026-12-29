@@ -607,7 +607,7 @@ export type TimesheetStatusKey = "DRAFT" | "SUBMITTED" | "RETURNED" | "APPROVED"
 export const TIMESHEET_STATUS_LABEL: Record<TimesheetStatusKey, string> = {
   DRAFT: "Draft",
   SUBMITTED: "Submitted",
-  RETURNED: "Returned",
+  RETURNED: "Rejected",
   APPROVED: "Approved",
   WITHDRAWN: "Withdrawn",
 };

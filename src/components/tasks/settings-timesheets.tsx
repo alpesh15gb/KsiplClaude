@@ -10,9 +10,10 @@ type P = SettingsBundle["policy"];
 
 const MODES: { value: P["mode"]; label: string; hint: string }[] = [
   { value: "OFF", label: "Off", hint: "No timesheets. Attendance hours only." },
-  { value: "TASK", label: "Hours against tasks and projects", hint: "Office and QS staff log time per task or project." },
+  { value: "TASK", label: "Hours against tasks and projects", hint: "Office staff log time per task or project." },
   { value: "DAILY_SUMMARY", label: "Daily summary", hint: "One line a day: what I worked on and how long." },
   { value: "SITE", label: "Site activities", hint: "Site staff log hours by activity; supervisors can log for the crew." },
+  { value: "QS", label: "QS work (bills, work orders, reports)", hint: "QS staff log each line against a project and a bill, work order, program, report or meeting, and move its stage." },
 ];
 
 export function TimesheetPolicyForm({ policy }: { policy: P }) {

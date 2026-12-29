@@ -18,7 +18,7 @@ export function minutesFrom(input: { minutes?: number; hours?: string }): number
 export async function entryOut(ctx: AppContext, id: string): Promise<TimesheetEntry> {
   const e = await prisma.timesheetEntry.findFirst({
     where: { id, tenantId: ctx.tenant.id },
-    include: { task: { select: { id: true, title: true, status: true, projectId: true } }, activityType: { select: { id: true, code: true, name: true } } },
+    include: { task: { select: { id: true, title: true, status: true, projectId: true } }, activityType: { select: { id: true, code: true, name: true } }, qsItem: { select: { id: true, kind: true, refNo: true, title: true, stage: true } } },
   });
   if (!e) throw new ApiError(404, "not_found", "That entry no longer exists.");
   return {
@@ -32,5 +32,8 @@ export async function entryOut(ctx: AppContext, id: string): Promise<TimesheetEn
     projectId: e.projectId ?? e.task?.projectId ?? null,
     activity: e.activityType,
     billable: e.billable,
+    qsKind: e.qsKind,
+    qsStage: e.qsStage,
+    qsItem: e.qsItem,
   };
 }

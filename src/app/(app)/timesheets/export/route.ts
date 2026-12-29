@@ -31,13 +31,17 @@ export async function GET(request: Request) {
   if (daysBetweenKeys(from, to) > 366) return new Response("Pick a range of one year or less.", { status: 400 });
 
   const rows = await exportEntries(ctx, { fromKey: from, toKey: to, scope });
-  const header = ["Date", "Employee ID", "Name", "Department", "Project / site", "Task", "Activity", "Hours", "Note", "Status"];
+  const header = ["Date", "Employee ID", "Name", "Department", "Project / site", "Work type", "Bill / WO / item", "Party", "Stage", "Task", "Activity", "Hours", "Note", "Status"];
   const body = rows.map((r) => [
     new Date(`${r.date}T00:00:00Z`),
     r.code,
     r.name,
     r.department,
     r.project,
+    r.workType,
+    r.item,
+    r.party,
+    r.stage,
     r.task,
     r.activity,
     r.hours,
@@ -45,7 +49,7 @@ export async function GET(request: Request) {
     TIMESHEET_STATUS_LABEL[r.status as TimesheetStatusKey] ?? r.status,
   ]);
   const totalHours = Math.round(rows.reduce((s, r) => s + r.hours, 0) * 100) / 100;
-  const table = [header, ...body, ...(rows.length ? [[null, null, "Total", null, null, null, null, totalHours, null, null]] : [])];
+  const table = [header, ...body, ...(rows.length ? [[null, null, "Total", null, null, null, null, null, null, null, null, totalHours, null, null]] : [])];
 
   try {
     const everyone = scope === "all" && (seesAllTasks(ctx) || ctx.roles.includes("HR_ADMIN"));
@@ -60,7 +64,7 @@ export async function GET(request: Request) {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"`, "Cache-Control": "no-store" },
     });
   }
-  const buf = writeXlsx([{ name: "Timesheets", rows: table, widths: [12, 12, 24, 18, 28, 32, 18, 8, 40, 12] }]);
+  const buf = writeXlsx([{ name: "Timesheets", rows: table, widths: [12, 12, 24, 18, 28, 16, 30, 22, 18, 32, 18, 8, 40, 12] }]);
   return new Response(new Uint8Array(buf), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

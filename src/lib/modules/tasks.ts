@@ -35,6 +35,7 @@ export const tasksModule = defineModule({
     { group: "Team", href: "/tasks/report", label: "Work report", icon: "bar-chart", any: ["tasks.assign", "tasks.viewAll", TASKS_REPORT_VIEW], after: "/team" },
     { group: "Team", href: "/timesheets/team", label: "Team timesheets", icon: "calendar-check", any: ["timesheet.team"], after: "/tasks/report" },
     { group: "Workforce", href: "/timesheets", label: "Timesheets", icon: "clock", any: ["timesheet.self", "timesheet.team"], after: "/leave" },
+    { group: "Workforce", href: "/timesheets/qs", label: "QS board", icon: "receipt", any: ["timesheet.self", "timesheet.team"], after: "/timesheets" },
   ],
   routes: [
     { prefix: "/tasks", any: ["tasks.self", "tasks.assign", "tasks.viewAll"] },
@@ -49,7 +50,7 @@ export const tasksModule = defineModule({
     { href: "/tasks", label: "My tasks", icon: "list-checks", roles: ["EMPLOYEE"], permission: "tasks.self", module: "tasks" },
   ],
   apiLive: true,
-  liveScreens: ["/tasks", "/tasks/report", "/timesheets"],
+  liveScreens: ["/tasks", "/tasks/report", "/timesheets", "/timesheets/qs"],
   endpoints: [
     "GET /api/v1/tasks/mine",
     "POST /api/v1/tasks",
